@@ -68,8 +68,8 @@ function userMenuHtml() {
         </div>
         <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
         ${me.role === 'pending' ? `<a class="dropdown-item" href="#/studio">${icon('clock')}十日打卡</a>` : ''}
-        ${me.role === 'moderator' || me.role === 'admin' ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
-        ${me.role === 'admin' ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
+        ${['moderator', 'lord', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
+        ${['lord', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
         ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
           ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
           : ''}
@@ -152,8 +152,8 @@ function headerTemplate() {
               me
                 ? `
                   <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
-                  ${me.role === 'moderator' || me.role === 'admin' ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
-                  ${me.role === 'admin' ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
+                  ${['moderator', 'lord', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
+                  ${['lord', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
                   ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
                     ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
                     : ''}
@@ -210,8 +210,8 @@ function footerTemplate() {
             <div class="footer-col">
               <h4>岛民</h4>
               ${me ? `<a href="#/studio">创作中心</a>` : `<a href="#/login">登录</a>`}
-              ${me && (me.role === 'moderator' || me.role === 'admin') ? `<a href="#/review">审核台</a>` : `<a href="#/rules">审核团队</a>`}
-              ${me && me.role === 'admin' ? `<a href="#/admin">管理后台</a>` : `<a href="#/settings">账号设置</a>`}
+              ${me && ['moderator', 'lord', 'admin'].includes(me.role) ? `<a href="#/review">审核台</a>` : `<a href="#/rules">审核团队</a>`}
+              ${me && ['lord', 'admin'].includes(me.role) ? `<a href="#/admin">管理后台</a>` : `<a href="#/settings">账号设置</a>`}
             </div>
           </div>
         </div>
@@ -491,7 +491,7 @@ async function routeView() {
   }
   if (pathname === '/review') {
     if (!requireLogin('/review')) return;
-    if (!state.me || (state.me.role !== 'moderator' && state.me.role !== 'admin')) {
+    if (!state.me || !['moderator', 'lord', 'admin'].includes(state.me.role)) {
       root.innerHTML = `
         <div class="page container container--narrow">
           <div class="gallery-empty">
@@ -509,12 +509,12 @@ async function routeView() {
   }
   if (pathname === '/admin') {
     if (!requireLogin('/admin')) return;
-    if (!state.me || state.me.role !== 'admin') {
+    if (!state.me || !['admin', 'lord'].includes(state.me.role)) {
       root.innerHTML = `
         <div class="page container container--narrow">
           <div class="gallery-empty">
             <div class="seal">止</div>
-            <h3>这是屿主的地方</h3>
+            <h3>这里只对屿主和封臣开放</h3>
             <p>当前账号没有管理后台权限。</p>
             <div style="margin-top:18px"><a class="btn btn--ghost btn--small" href="#/studio">回到创作中心</a></div>
           </div>

@@ -68,7 +68,7 @@ export function canFull() {
 }
 
 export function isReviewer() {
-  return state.me && (state.me.role === 'moderator' || state.me.role === 'admin');
+  return state.me && ['moderator', 'lord', 'admin'].includes(state.me.role);
 }
 
 export function isAdmin() {
@@ -76,5 +76,5 @@ export function isAdmin() {
 }
 
 export function roleLabel(role) {
-  return { pending: '预备岛民', member: '岛民', moderator: '审核员', admin: '屿主' }[role] || '';
+  return { pending: '预备岛民', member: '岛民', moderator: '审核员', lord: '封臣', admin: '屿主' }[role] || '';
 }

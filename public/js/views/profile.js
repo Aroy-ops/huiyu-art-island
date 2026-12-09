@@ -5,12 +5,14 @@ import {
   escapeHtml,
   avatarHtml,
   roleBadge,
+  roleLabel,
   formatDate,
   loadingBlock,
   emptyBlock,
   toast,
   confirmDialog,
   onboardingLockHtml,
+  openModal,
 } from '../ui.js';
 import { openReportModal } from '../report.js';
 
@@ -49,6 +51,8 @@ export async function renderProfile(root, id) {
           <div class="profile-hero__meta">
             <span><b>${stats.works}</b> 幅作品</span>
             <span><b>${stats.days}</b> 个创作日</span>
+            <button class="link-btn" type="button" data-follow-list="followers"><b>${stats.followers || 0}</b> 粉丝</button>
+            <button class="link-btn" type="button" data-follow-list="following"><b>${stats.following || 0}</b> 关注</button>
             <span>${formatDate(user.createdAt)} 上岛</span>
             ${user.formalAt ? `<span>${formatDate(user.formalAt)} 正式登岛</span>` : ''}
           </div>
@@ -58,6 +62,11 @@ export async function renderProfile(root, id) {
             ? `<a class="btn btn--ghost btn--small" href="#/studio">进入创作中心</a>`
             : state.me
               ? `<div class="profile-actions">
+                  ${
+                    relationship.canFollow && canFull()
+                      ? `<button class="btn ${relationship.isFollowing ? 'btn--ghost' : 'btn--cinnabar'} btn--small" type="button" data-follow-user>${relationship.isFollowing ? '已关注' : '关注'}</button>`
+                      : ''
+                  }
                   ${
                     relationship.canMessage && canFull()
                       ? `<a class="btn btn--ghost btn--small" href="#/messages/${escapeHtml(user.id)}">${icon('send')}私信</a>`
@@ -125,6 +134,44 @@ export async function renderProfile(root, id) {
       }
     });
   }
+
+  const followButton = root.querySelector('[data-follow-user]');
+  if (followButton) {
+    followButton.addEventListener('click', async () => {
+      try {
+        await api(`/api/users/${encodeURIComponent(user.id)}/follow`, { method: 'POST' });
+        toast(relationship.isFollowing ? '已取消关注。' : '已关注。', 'success');
+        await renderProfile(root, id);
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  }
+
+  root.querySelectorAll('[data-follow-list]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const kind = button.dataset.followList;
+      try {
+        const data = await api(`/api/users/${encodeURIComponent(user.id)}/${kind}`);
+        openModal({
+          title: kind === 'followers' ? '粉丝' : '关注',
+          subtitle: `${data.total} 位岛民`,
+          body: data.users.length
+            ? `<div class="follow-list">${data.users
+                .map(
+                  (item) => `<a class="follow-list__item" href="#/u/${escapeHtml(item.id)}">
+                    ${avatarHtml(item, 'avatar--sm')}
+                    <span><strong>${escapeHtml(item.nickname)}</strong><small>@${escapeHtml(item.username || '')} · ${escapeHtml(roleLabel(item.role))}</small></span>
+                  </a>`,
+                )
+                .join('')}</div>`
+            : `<p class="faint" style="font-size:12px">${kind === 'followers' ? '还没有粉丝。' : '还没有关注任何人。'}</p>`,
+        });
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  });
 
   const reportButton = root.querySelector('[data-report-user]');
   if (reportButton) {

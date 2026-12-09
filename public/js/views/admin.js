@@ -24,21 +24,32 @@ const TABS = [
 ];
 
 function userRow(user) {
-  const isAdmin = user.role === 'admin';
+  const actor = state.me && state.me.role;
+  const isOwner = actor === 'admin';
+  const isLord = actor === 'lord';
   const actions = [];
-  if (!isAdmin) {
+  const targetProtected = user.role === 'admin' || (isLord && user.role === 'lord');
+  if (!targetProtected) {
     if (user.role === 'member') {
       actions.push(`<button class="link-btn" type="button" data-action="promote" data-id="${user.id}">设为审核员</button>`);
     }
     if (user.role === 'moderator') {
       actions.push(`<button class="link-btn" type="button" data-action="demote" data-id="${user.id}">撤销审核员</button>`);
     }
+    if (isOwner && user.role !== 'lord') {
+      actions.push(`<button class="link-btn" type="button" data-action="make-lord" data-id="${user.id}">册封封臣</button>`);
+    }
+    if (isOwner && user.role === 'lord') {
+      actions.push(`<button class="link-btn" type="button" data-action="revoke-lord" data-id="${user.id}">撤销封臣</button>`);
+    }
     if (user.status === 'banned') {
       actions.push(`<button class="link-btn" type="button" data-action="unban" data-id="${user.id}">解封</button>`);
     } else {
       actions.push(`<button class="link-btn link-btn--danger" type="button" data-action="ban" data-id="${user.id}">封禁</button>`);
     }
-    actions.push(`<button class="link-btn" type="button" data-action="reset" data-id="${user.id}">重置密码</button>`);
+    if (isOwner) {
+      actions.push(`<button class="link-btn" type="button" data-action="reset" data-id="${user.id}">重置密码</button>`);
+    }
   }
   return `
     <tr>
@@ -66,6 +77,7 @@ function usersPage(data, query) {
       <div class="admin-stat"><b>${data.stats.pending}</b><span>预备岛民</span></div>
       <div class="admin-stat"><b>${data.stats.members}</b><span>正式岛民</span></div>
       <div class="admin-stat"><b>${data.stats.moderators}</b><span>审核员</span></div>
+      <div class="admin-stat"><b>${data.stats.lords || 0}</b><span>封臣</span></div>
       <div class="admin-stat"><b>${data.stats.banned}</b><span>封禁中</span></div>
       <div class="admin-stat"><b>${data.stats.works}</b><span>作品总数</span></div>
     </div>
@@ -76,6 +88,7 @@ function usersPage(data, query) {
         <option value="pending" ${role === 'pending' ? 'selected' : ''}>预备岛民</option>
         <option value="member" ${role === 'member' ? 'selected' : ''}>岛民</option>
         <option value="moderator" ${role === 'moderator' ? 'selected' : ''}>审核员</option>
+        <option value="lord" ${role === 'lord' ? 'selected' : ''}>封臣</option>
         <option value="admin" ${role === 'admin' ? 'selected' : ''}>屿主</option>
       </select>
       <select class="select" name="status">
@@ -90,7 +103,7 @@ function usersPage(data, query) {
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>岛民</th><th>身份</th><th>状态</th><th>作品</th><th>最后登录</th><th>操作</th></tr></thead>
-        <tbody>${data.users.map(userRow).join('') || '<tr><td colspan="6"><div class="review-empty"><h3>没有符合条件的账号</h3></div></td></tr>'}</tbody>
+        <tbody>${data.users.map((user) => userRow(user)).join('') || '<tr><td colspan="6"><div class="review-empty"><h3>没有符合条件的账号</h3></div></td></tr>'}</tbody>
       </table>
     </div>
     ${
@@ -254,8 +267,10 @@ function auditPage(data) {
 
 export async function renderAdmin(root, query) {
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开管理档案…')}</div>`;
+  const isOwner = Boolean(state.me && state.me.role === 'admin');
+  const visibleTabs = isOwner ? TABS : TABS.filter((item) => item.key !== 'settings');
   let tab = query.get('tab') || 'users';
-  if (!TABS.some((item) => item.key === tab)) tab = 'users';
+  if (!visibleTabs.some((item) => item.key === tab)) tab = 'users';
   const page = query.get('page') || '1';
   const q = query.get('q') || '';
   const role = query.get('role') || '';
@@ -273,7 +288,7 @@ export async function renderAdmin(root, query) {
   try {
     const requests = [api(`/api/admin/users?${userParams.toString()}`)];
     if (tab === 'posts') requests.push(api(`/api/admin/posts?${postParams.toString()}`));
-    if (tab === 'settings') requests.push(api('/api/admin/settings'));
+    if (tab === 'settings' && isOwner) requests.push(api('/api/admin/settings'));
     if (tab === 'audit') requests.push(api('/api/admin/audit?pageSize=60'));
     const [users, extra] = await Promise.all(requests);
     if (!root.isConnected) return;
@@ -285,21 +300,25 @@ export async function renderAdmin(root, query) {
       <div class="page container">
         <div class="page-head">
           <div>
-            <span class="eyebrow">Island keeper</span>
+            <span class="eyebrow">${isOwner ? 'Island keeper' : 'Island warden'}</span>
             <h1>管理后台</h1>
-            <p>岛民身份、安全策略与所有审核动作，都在这里留痕。</p>
+            <p>${isOwner ? '岛民身份、作品与所有审核动作，都在这里留痕。' : '封臣可以管理岛民、封禁违规账号和任命审核员；不能处置屿主和其他封臣。'}</p>
           </div>
-          <div class="page-head__side">${roleBadge('admin')}<div style="margin-top:8px"><a class="link-btn" href="#/review">进入审核台</a></div></div>
+          <div class="page-head__side">${roleBadge(state.me && state.me.role)}<div style="margin-top:8px"><a class="link-btn" href="#/review">进入审核台</a></div></div>
         </div>
-        <div class="status-banner" style="margin-bottom:22px">
-          <div>${icon('shield')}</div>
-          <div>
-            <strong>安全提醒</strong>
-            <span class="muted">初始密码只用于第一次登录，请到「账号设置」修改。公开部署时请配置 HTTPS 与反向代理。</span>
-          </div>
-        </div>
+        ${
+          isOwner
+            ? `<div class="status-banner" style="margin-bottom:22px">
+                <div>${icon('shield')}</div>
+                <div>
+                  <strong>安全提醒</strong>
+                  <span class="muted">初始密码只用于第一次登录，请到「账号设置」修改。公开部署时请配置 HTTPS 与反向代理。</span>
+                </div>
+              </div>`
+            : ''
+        }
         <div class="tabs">
-          ${TABS.map((item) => `<a class="tab ${tab === item.key ? 'is-active' : ''}" href="#/admin?tab=${item.key}">${item.label}</a>`).join('')}
+          ${visibleTabs.map((item) => `<a class="tab ${tab === item.key ? 'is-active' : ''}" href="#/admin?tab=${item.key}">${item.label}</a>`).join('')}
         </div>
         ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : auditPage(audit)}
       </div>`;
@@ -372,7 +391,25 @@ function bindUsers(root, query) {
     const row = button.closest('tr');
     const name = row ? row.querySelector('.user-cell strong').textContent : '该岛民';
     try {
-      if (action === 'promote') {
+      if (action === 'make-lord') {
+        const ok = await confirmDialog({
+          title: `册封「${name}」为封臣？`,
+          message: '封臣可以封禁违规账号、任命审核员，但不能处置屿主和其他封臣。只有屿主可以册封或撤销封臣。',
+          confirmText: '确认册封',
+        });
+        if (!ok) return;
+        await api(`/api/admin/users/${id}/role`, { method: 'POST', body: { role: 'lord' } });
+        toast('已册封为封臣。', 'success');
+      } else if (action === 'revoke-lord') {
+        const ok = await confirmDialog({
+          title: `撤销「${name}」的封臣身份？`,
+          message: '对方将回到正式岛民，失去封禁和任命权限。',
+          confirmText: '确认撤销',
+        });
+        if (!ok) return;
+        await api(`/api/admin/users/${id}/role`, { method: 'POST', body: { role: 'member' } });
+        toast('封臣身份已撤销。');
+      } else if (action === 'promote') {
         const ok = await confirmDialog({
           title: `让「${name}」加入审核团队？`,
           message: '对方将获得审核打卡、作品与转正申请的权限。手动任命不需要满足 30 天发布条件。',

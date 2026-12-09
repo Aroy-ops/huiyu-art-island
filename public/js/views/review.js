@@ -169,7 +169,7 @@ function reportItem(item) {
         : target
           ? `用户：${escapeHtml(target.nickname)}`
           : '对象已不存在';
-  const canBan = state.me && state.me.role === 'admin';
+  const canBan = state.me && ['admin', 'lord'].includes(state.me.role);
   return `
     <article class="review-item review-item--report">
       <div class="review-item__media" style="cursor:default;display:grid;place-items:center;background:rgba(176,57,45,.06)">
@@ -314,7 +314,11 @@ export async function renderReview(root, query) {
   if (!root.isConnected) return;
 
   const isAdmin = state.me && state.me.role === 'admin';
-  const availableTabs = TAB_META.filter((tab) => tab.key !== 'moderators' || isAdmin);
+  const availableTabs = TAB_META.filter(
+    (tab) =>
+      (tab.key !== 'moderators' || isAdmin) &&
+      (tab.key !== 'oversight' || !state.me || state.me.role !== 'lord'),
+  );
   let tab = query.get('tab') || 'checkins';
   if (!availableTabs.some((item) => item.key === tab)) tab = 'checkins';
   const items = data[tab] || [];

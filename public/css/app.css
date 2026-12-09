@@ -5955,3 +5955,62 @@ body.protect-content [contenteditable="true"] {
     color: #7a2a22;
   }
 }
+
+.role-badge--lord {
+  color: #7a4a1f;
+  border-color: rgba(185, 138, 69, 0.42);
+  background: rgba(185, 138, 69, 0.12);
+}
+
+/* ---------------- 关注 / 粉丝 ---------------- */
+
+.follow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.follow-list__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.follow-list__item:last-child {
+  border-bottom: 0;
+}
+
+.follow-list__item:hover {
+  background: rgba(30, 27, 24, 0.035);
+}
+
+.follow-list__item > span {
+  min-width: 0;
+}
+
+.follow-list__item strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.follow-list__item small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.profile-hero__meta .link-btn {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.profile-hero__meta .link-btn b {
+  color: var(--ink);
+  font-family: var(--font-latin);
+  font-weight: 500;
+}
