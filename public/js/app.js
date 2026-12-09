@@ -23,6 +23,7 @@ import { renderMessages, renderConversation } from './views/messages.js';
 import { renderTags, renderTag } from './views/tags.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
+import { applyProtection } from './protection.js';
 
 const CATEGORY_NAV = [
   { key: '', label: '探索' },
@@ -459,7 +460,7 @@ function renderError(root, error) {
   if (button) button.addEventListener('click', () => window.location.reload());
 }
 
-async function route() {
+async function routeView() {
   const { pathname, query } = parseLocation();
   const root = document.getElementById('app');
   closeAllPanels();
@@ -590,6 +591,14 @@ async function route() {
   }
   setTitle('未找到');
   await renderNotFound(root);
+}
+
+async function route() {
+  try {
+    await routeView();
+  } finally {
+    applyProtection();
+  }
 }
 
 async function safeRoute() {

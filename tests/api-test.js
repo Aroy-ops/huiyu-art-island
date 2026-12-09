@@ -171,6 +171,7 @@ async function main() {
 
   const settings = await request('/api/admin/settings', { cookie: adminCookie });
   check('读取安全设置', settings.status === 200 && settings.data.settings.ipDistinctLimit === 3);
+  check('IP 自动封禁默认关闭', settings.data.settings.ipAutoBan === false);
 
   const patchSettings = await request('/api/admin/settings', {
     method: 'PATCH',
@@ -179,6 +180,13 @@ async function main() {
   });
   check('修改安全设置', patchSettings.status === 200 && patchSettings.data.settings.ipDistinctLimit === 4);
   await request('/api/admin/settings', { method: 'PATCH', cookie: adminCookie, body: { ipDistinctLimit: 3 } });
+  const patchAutoBan = await request('/api/admin/settings', {
+    method: 'PATCH',
+    cookie: adminCookie,
+    body: { ipAutoBan: false },
+  });
+  check('可以关闭 IP 自动封禁', patchAutoBan.status === 200 && patchAutoBan.data.settings.ipAutoBan === false);
+  await request('/api/admin/settings', { method: 'PATCH', cookie: adminCookie, body: { ipAutoBan: true } });
 
   const adminUsers = await request('/api/admin/users?q=测试', { cookie: adminCookie });
   check('后台搜索用户', adminUsers.status === 200 && adminUsers.data.users.some((user) => user.nickname === '测试岛民'));
@@ -218,21 +226,32 @@ async function main() {
   });
   check('账号不能占用他人昵称', nicknameAsAccount.status === 409);
 
-  // IP 封禁测试：新账号，在 5 分钟内从 3 个不同 IP 访问。
+  // 同省换 IP（运营商、商场 Wi-Fi）不应封号。
+  const localReg = await request('/api/auth/register', {
+    method: 'POST',
+    body: { username: 'iplocal', password: 'Test12345', nickname: '同省换网测试' },
+    ip: '198.51.100.10',
+  });
+  const localCookie = cookieOf(localReg);
+  await request('/api/auth/me', { cookie: localCookie, ip: '198.51.100.11' });
+  const localThird = await request('/api/auth/me', { cookie: localCookie, ip: '198.51.100.12' });
+  check('同省快速换 IP 不封号', localThird.status === 200, JSON.stringify(localThird.data));
+
+  // 跨省不可能移动才封号。
   const ipUsername = 'iptest';
   const ipReg = await request('/api/auth/register', {
     method: 'POST',
     body: { username: ipUsername, password: 'Test12345', nickname: 'IP测试' },
-    ip: '10.0.0.1',
+    ip: '203.0.113.10',
   });
   const ipCookie = cookieOf(ipReg);
-  await request('/api/auth/me', { cookie: ipCookie, ip: '10.0.0.2' });
-  const third = await request('/api/auth/me', { cookie: ipCookie, ip: '10.0.0.3' });
-  check('分钟级多 IP 自动封禁', third.status === 403, JSON.stringify(third.data));
+  await request('/api/auth/me', { cookie: ipCookie, ip: '203.0.113.11' });
+  const third = await request('/api/auth/me', { cookie: ipCookie, ip: '203.0.113.12' });
+  check('跨省快速变动自动封禁', third.status === 403, JSON.stringify(third.data));
   const bannedLogin = await request('/api/auth/login', {
     method: 'POST',
     body: { username: ipUsername, password: 'Test12345' },
-    ip: '10.0.0.3',
+    ip: '203.0.113.12',
   });
   check('封禁后不能登录', bannedLogin.status === 403);
 

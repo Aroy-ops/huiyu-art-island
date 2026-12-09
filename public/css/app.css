@@ -5850,3 +5850,108 @@ table.data tr:hover td {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* ---------------- v5 · 防截屏（威慑与追溯，不是系统级阻止） ---------------- */
+
+#huiyu-watermark {
+  position: fixed;
+  inset: 0;
+  z-index: 550;
+  pointer-events: none;
+  background-repeat: repeat;
+  background-position: 0 0;
+  opacity: 0.9;
+}
+
+#huiyu-watermark[hidden] {
+  display: none;
+}
+
+body.protect-content img {
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+body.protect-content,
+body.protect-content * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+body.protect-content input,
+body.protect-content textarea,
+body.protect-content select,
+body.protect-content [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#huiyu-privacy-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(700px 360px at 50% 10%, rgba(185, 138, 69, 0.13), transparent 70%),
+    var(--paper);
+}
+
+#huiyu-privacy-screen[hidden] {
+  display: none;
+}
+
+.privacy-screen__card {
+  max-width: 380px;
+  padding: 34px 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.privacy-screen__seal {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cinnabar);
+  color: var(--paper-light);
+  font-family: var(--font-display);
+  font-size: 25px;
+}
+
+.privacy-screen__card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.privacy-screen__card p {
+  margin: 8px 0 18px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+@media print {
+  body.protect-content #app,
+  body.protect-content #huiyu-watermark,
+  body.protect-content #huiyu-privacy-screen {
+    display: none !important;
+  }
+
+  body.protect-content::before {
+    content: "绘屿内容受保护，禁止打印或截屏外传。";
+    display: block;
+    margin: 80px auto;
+    text-align: center;
+    font-family: serif;
+    font-size: 22px;
+    color: #7a2a22;
+  }
+}

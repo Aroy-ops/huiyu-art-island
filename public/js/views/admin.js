@@ -181,6 +181,13 @@ function postsPage(data, query) {
 function settingsPage(settings) {
   return `
     <form class="settings-form" data-settings-form>
+      <div class="setting-row" style="grid-column:1/-1">
+        <label>IP 自动封禁开关</label>
+        <div class="switch-row">
+          <div><strong>启用 IP 自动封禁</strong><span>默认关闭。开启后也只有跨省/跨国、距离超过 300 公里且速度不可能达到时才会封；关闭时只记录最近 IP，由屿主手动处理。</span></div>
+          <label class="switch"><input type="checkbox" name="ipAutoBan" ${settings.ipAutoBan === true ? 'checked' : ''}><i></i></label>
+        </div>
+      </div>
       <div class="setting-row">
         <label for="set-window">IP 变动统计窗口（分钟）</label>
         <input class="input" id="set-window" name="ipWindowMinutes" type="number" min="1" max="60" value="${settings.ipWindowMinutes}">
@@ -454,6 +461,7 @@ function bindSettings(root) {
       const body = {
         ipWindowMinutes: Number(form.ipWindowMinutes.value),
         ipDistinctLimit: Number(form.ipDistinctLimit.value),
+        ipAutoBan: Boolean(form.ipAutoBan.checked),
         moderatorInactiveDays: Number(form.moderatorInactiveDays.value),
         exemptAdminFromIpBan: form.exemptAdminFromIpBan.checked,
         reviewersCanReviewCheckins: form.reviewersCanReviewCheckins.checked,
