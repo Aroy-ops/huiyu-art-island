@@ -1,0 +1,127 @@
+import { api } from '../api.js';
+import { state, canView, canFull } from '../store.js';
+import {
+  icon,
+  escapeHtml,
+  avatarHtml,
+  roleBadge,
+  formatDate,
+  loadingBlock,
+  emptyBlock,
+  toast,
+  confirmDialog,
+  onboardingLockHtml,
+} from '../ui.js';
+import { openReportModal } from '../report.js';
+
+export async function renderProfile(root, id) {
+  if (!canView()) {
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding)}</div>`;
+    return;
+  }
+  root.innerHTML = `<div class="page container">${loadingBlock('正在找这位创作者…')}</div>`;
+  let data;
+  try {
+    data = await api(`/api/users/${encodeURIComponent(id)}`);
+  } catch (error) {
+    root.innerHTML = `<div class="page container container--narrow">${emptyBlock(
+      '没有找到这位创作者',
+      error.message,
+      `<a class="btn btn--ghost btn--small" href="#/">回到画廊</a>`,
+    )}</div>`;
+    return;
+  }
+  if (!root.isConnected) return;
+  const { user, posts, stats } = data;
+  const own = state.me && state.me.id === user.id;
+  const relationship = data.relationship || {};
+  document.title = `${user.nickname} · 绘屿`;
+
+  root.innerHTML = `
+    <div class="page container">
+      <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
+      <div class="profile-hero">
+        ${avatarHtml(user, 'avatar--lg')}
+        <div class="profile-hero__main">
+          <h1 class="profile-hero__name">${escapeHtml(user.nickname)} ${roleBadge(user.role)}</h1>
+          <p class="profile-hero__handle">@${escapeHtml(user.username || '')} <span class="faint">· 账号不可更改</span></p>
+          <p class="profile-hero__bio">${escapeHtml(user.bio || '这位岛民还没有写下简介。')}</p>
+          <div class="profile-hero__meta">
+            <span><b>${stats.works}</b> 幅作品</span>
+            <span><b>${stats.days}</b> 个创作日</span>
+            <span>${formatDate(user.createdAt)} 上岛</span>
+            ${user.formalAt ? `<span>${formatDate(user.formalAt)} 正式登岛</span>` : ''}
+          </div>
+        </div>
+        ${
+          own
+            ? `<a class="btn btn--ghost btn--small" href="#/studio">进入创作中心</a>`
+            : state.me
+              ? `<div class="profile-actions">
+                  ${
+                    relationship.canMessage && canFull()
+                      ? `<a class="btn btn--ghost btn--small" href="#/messages/${escapeHtml(user.id)}">${icon('send')}私信</a>`
+                      : ''
+                  }
+                  <button class="btn btn--ghost btn--small" type="button" data-block-user>${relationship.blockedByMe ? '解除拉黑' : '拉黑'}</button>
+                  <button class="link-btn" type="button" data-report-user>举报</button>
+                </div>`
+              : ''
+        }
+      </div>
+
+      <div class="section-head" style="margin-top:42px">
+        <div><h2>作品</h2><p>${posts.length} 幅公开作品</p></div>
+      </div>
+      ${
+        posts.length
+          ? `<div class="works-grid profile-grid">
+              ${posts
+                .map(
+                  (post) => `
+                    <a class="work-tile" href="#/work/${escapeHtml(post.id)}">
+                      <div class="work-tile__media" style="aspect-ratio:3/4">
+                        <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy">
+                      </div>
+                      <div class="work-tile__body">
+                        <div class="work-tile__title">${escapeHtml(post.title)}</div>
+                        <div class="work-tile__meta"><span>${formatDate(post.createdAt)}</span><span>${post.category === 'fanart' ? '同人' : post.category === 'oc' ? 'OC' : '艺术'}</span></div>
+                      </div>
+                    </a>`,
+                )
+                .join('')}
+            </div>`
+          : emptyBlock('还没有公开作品', own ? '去创作中心发布第一幅作品吧。' : '这位创作者还在酝酿第一幅画。')
+      }
+    </div>`;
+
+  const blockButton = root.querySelector('[data-block-user]');
+  if (blockButton) {
+    blockButton.addEventListener('click', async () => {
+      const blocked = relationship.blockedByMe;
+      const ok = await confirmDialog({
+        title: blocked ? `解除对 ${user.nickname} 的拉黑？` : `拉黑 ${user.nickname}？`,
+        message: blocked
+          ? '解除后对方可以再次给你发私信、评论你的作品。'
+          : '拉黑后，对方将无法给你发私信，也不能评论你的作品。',
+        confirmText: blocked ? '解除拉黑' : '确认拉黑',
+        danger: !blocked,
+      });
+      if (!ok) return;
+      try {
+        const result = await api(`/api/blocks/${encodeURIComponent(user.id)}`, { method: 'POST' });
+        toast(result.message || '操作完成。', 'success');
+        await renderProfile(root, id);
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  }
+
+  const reportButton = root.querySelector('[data-report-user]');
+  if (reportButton) {
+    reportButton.addEventListener('click', () => {
+      openReportModal({ type: 'user', id: user.id, title: user.nickname });
+    });
+  }
+}

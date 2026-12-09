@@ -1,0 +1,493 @@
+const ICONS = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  'arrow-left': '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+  'arrow-right': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  shield: '<path d="M12 3 5 6v5c0 5 3.5 8 7 10 3.5-2 7-5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a1.7 1.7 0 0 0-1.6-1H1.3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 3 8.6a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 7 4.6h.1A1.7 1.7 0 0 0 8.6 3V2.9a2 2 0 1 1 4 0V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/><path d="M10 11v6M14 11v6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  'eye-off': '<path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.1 4.2M6.3 6.3A17.9 17.9 0 0 0 2 12s3.5 7 10 7a10.8 10.8 0 0 0 4.7-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
+  'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+  spark: '<path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4a5 5 0 0 0 5-5 4 4 0 0 0-4-4Z"/><circle cx="7.5" cy="10.5" r=".8"/><circle cx="9" cy="6.5" r=".8"/><circle cx="14" cy="6" r=".8"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',
+  external: '<path d="M15 3h6v6M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  inbox: '<path d="M4 4h16v16H4z"/><path d="M4 14h4l2 3h4l2-3h4"/>',
+  filter: '<path d="M3 5h18l-7 8v6l-4 2v-8Z"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>',
+  crown: '<path d="m3 7 4 4 5-7 5 7 4-4-2 12H5Z"/>',
+};
+
+export function icon(name, className = '') {
+  const body = ICONS[name] || ICONS.spark;
+  return `<svg class="icon ${className}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+}
+
+export function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[char]));
+}
+
+export function categoryName(category) {
+  return { fanart: '同人', oc: 'OC', art: '艺术' }[category] || category;
+}
+
+export function roleLabel(role) {
+  return { pending: '预备岛民', member: '岛民', moderator: '审核员', admin: '屿主' }[role] || role;
+}
+
+export function roleBadge(role) {
+  const cls = role === 'admin' ? 'role-badge--admin' : role === 'moderator' ? 'role-badge--moderator' : role === 'pending' ? 'role-badge--pending' : '';
+  return `<span class="role-badge ${cls}">${escapeHtml(roleLabel(role))}</span>`;
+}
+
+export function statusChip(status) {
+  const label = { approved: '已通过', pending: '待审核', rejected: '已驳回' }[status] || status;
+  return `<span class="status-chip status-chip--${escapeHtml(status)}">${escapeHtml(label)}</span>`;
+}
+
+export function avatarHtml(user, size = '') {
+  if (!user) return '';
+  const hue = Number.isFinite(Number(user.hue)) ? Number(user.hue) : 20;
+  const name = String(user.nickname || '?');
+  const first = Array.from(name)[0] || '?';
+  if (user.avatar) {
+    return `<img class="avatar avatar--image ${size}" style="--hue:${hue}" src="${escapeHtml(user.avatar)}" alt="${escapeHtml(name)}" title="${escapeHtml(name)}" loading="lazy">`;
+  }
+  return `<span class="avatar ${size}" style="--hue:${hue}" title="${escapeHtml(name)}">${escapeHtml(first)}</span>`;
+}
+
+export function formatDate(iso, withTime = false) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const options = withTime
+    ? { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }
+    : { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' };
+  return new Intl.DateTimeFormat('zh-CN', options).format(date).replace(/\//g, '.');
+}
+
+export function relativeTime(iso) {
+  if (!iso) return '';
+  const diff = Date.now() - new Date(iso).getTime();
+  if (Number.isNaN(diff)) return '';
+  if (diff < 60 * 1000) return '刚刚';
+  if (diff < 3600 * 1000) return `${Math.floor(diff / 60000)} 分钟前`;
+  if (diff < 86400 * 1000) return `${Math.floor(diff / 3600000)} 小时前`;
+  if (diff < 30 * 86400 * 1000) return `${Math.floor(diff / 86400000)} 天前`;
+  return formatDate(iso);
+}
+
+export function truncate(text, max = 80) {
+  const value = String(text || '');
+  return value.length > max ? `${value.slice(0, max)}…` : value;
+}
+
+export function toast(message, type = 'default') {
+  const root = document.getElementById('toast-root');
+  if (!root) return;
+  const node = document.createElement('div');
+  node.className = `toast ${type === 'error' ? 'toast--error' : type === 'success' ? 'toast--success' : ''}`;
+  node.innerHTML = `${icon(type === 'error' ? 'alert' : type === 'success' ? 'check' : 'spark')}<span></span>`;
+  node.querySelector('span').textContent = message;
+  root.appendChild(node);
+  setTimeout(() => {
+    node.classList.add('is-leaving');
+    setTimeout(() => node.remove(), 260);
+  }, 3400);
+}
+
+export function openModal({ title = '', subtitle = '', body = '', footer = '', wide = false, onMount = null } = {}) {
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.innerHTML = `
+    <div class="modal ${wide ? 'modal--wide' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
+      <div class="modal-head">
+        <div>
+          <h3>${escapeHtml(title)}</h3>
+          ${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ''}
+        </div>
+        <button class="modal-close" type="button" aria-label="关闭">${icon('close')}</button>
+      </div>
+      <div class="modal-body">${body}</div>
+      ${footer ? `<div class="modal-foot">${footer}</div>` : ''}
+    </div>`;
+  document.getElementById('modal-root').appendChild(backdrop);
+
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKey);
+    backdrop.remove();
+  };
+  const onKey = (event) => {
+    if (event.key === 'Escape') close();
+  };
+  document.addEventListener('keydown', onKey);
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop) close();
+  });
+  backdrop.querySelector('.modal-close').addEventListener('click', close);
+  if (typeof onMount === 'function') onMount(backdrop.querySelector('.modal'), close);
+  const focusable = backdrop.querySelector('textarea, input, button.btn--cinnabar, button');
+  if (focusable) setTimeout(() => focusable.focus(), 30);
+  return { close, element: backdrop };
+}
+
+export function confirmDialog({
+  title,
+  message,
+  confirmText = '确认',
+  cancelText = '取消',
+  danger = false,
+} = {}) {
+  return new Promise((resolve) => {
+    const modal = openModal({
+      title,
+      body: `<p>${escapeHtml(message)}</p>`,
+      footer: `
+        <button class="btn btn--ghost btn--small" data-cancel type="button">${escapeHtml(cancelText)}</button>
+        <button class="btn ${danger ? 'btn--cinnabar' : 'btn--cinnabar'} btn--small" data-confirm type="button">${escapeHtml(confirmText)}</button>`,
+      onMount(element, close) {
+        element.querySelector('[data-cancel]').addEventListener('click', () => {
+          close();
+          resolve(false);
+        });
+        element.querySelector('[data-confirm]').addEventListener('click', () => {
+          close();
+          resolve(true);
+        });
+      },
+    });
+    modal.element.addEventListener('click', (event) => {
+      if (event.target === modal.element) resolve(false);
+    });
+  });
+}
+
+export function promptDialog({
+  title,
+  message = '',
+  label = '审核意见',
+  placeholder = '写一句原因…',
+  required = false,
+  confirmText = '提交',
+  multiline = true,
+  maxLength = 500,
+} = {}) {
+  return new Promise((resolve) => {
+    const input = multiline
+      ? `<textarea class="textarea" name="note" maxlength="${maxLength}" placeholder="${escapeHtml(placeholder)}"></textarea>`
+      : `<input class="input" name="note" maxlength="${maxLength}" placeholder="${escapeHtml(placeholder)}">`;
+    const modal = openModal({
+      title,
+      body: `
+        ${message ? `<p style="margin-bottom:14px" class="muted">${escapeHtml(message)}</p>` : ''}
+        <label class="field">
+          <span class="field-label">${escapeHtml(label)}${required ? ' <span class="req">*</span>' : ''}</span>
+          ${input}
+          <span class="field-error" data-error></span>
+        </label>`,
+      footer: `
+        <button class="btn btn--ghost btn--small" data-cancel type="button">取消</button>
+        <button class="btn btn--cinnabar btn--small" data-confirm type="button">${escapeHtml(confirmText)}</button>`,
+      onMount(element, close) {
+        const field = element.querySelector('[name="note"]');
+        const error = element.querySelector('[data-error]');
+        element.querySelector('[data-cancel]').addEventListener('click', () => {
+          close();
+          resolve(null);
+        });
+        const submit = () => {
+          const value = field.value.trim();
+          if (required && !value) {
+            error.textContent = '请填写这一段内容。';
+            field.focus();
+            return;
+          }
+          close();
+          resolve(value);
+        };
+        element.querySelector('[data-confirm]').addEventListener('click', submit);
+        field.addEventListener('keydown', (event) => {
+          if (!multiline && event.key === 'Enter') {
+            event.preventDefault();
+            submit();
+          }
+        });
+      },
+    });
+    modal.element.addEventListener('click', (event) => {
+      if (event.target === modal.element) resolve(null);
+    });
+  });
+}
+
+export function lightbox(src, alt = '') {
+  const node = document.createElement('div');
+  node.className = 'lightbox';
+  node.innerHTML = `<button class="lightbox__close" type="button" aria-label="关闭">${icon('close')}</button><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}">`;
+  document.body.appendChild(node);
+  const close = () => {
+    document.removeEventListener('keydown', onKey);
+    node.remove();
+  };
+  const onKey = (event) => {
+    if (event.key === 'Escape') close();
+  };
+  document.addEventListener('keydown', onKey);
+  node.addEventListener('click', (event) => {
+    if (event.target !== node && !event.target.closest('.lightbox__close')) return;
+    close();
+  });
+}
+
+export function dropzoneMarkup({ label = '上传绘画记录', hint = 'JPG / PNG / WebP，单张不超过 8MB', aspect = '' } = {}) {
+  return `
+    <div class="dropzone" data-dropzone ${aspect ? `style="min-height:${aspect}"` : ''}>
+      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="${escapeHtml(label)}">
+      <div class="dz-empty">
+        <span class="dropzone__icon">${icon('upload')}</span>
+        <strong>${escapeHtml(label)}</strong>
+        <span>${escapeHtml(hint)}</span>
+      </div>
+      <div class="dropzone__preview" hidden>
+        <img alt="预览">
+        <button class="dropzone__replace" type="button">更换图片</button>
+      </div>
+    </div>`;
+}
+
+export function initDropzone(root, { onChange = null } = {}) {
+  if (!root || root.dataset.ready === '1') return;
+  root.dataset.ready = '1';
+  const input = root.querySelector('input[type="file"]');
+  const preview = root.querySelector('.dropzone__preview');
+  const previewImg = preview.querySelector('img');
+  const replace = preview.querySelector('.dropzone__replace');
+
+  const setBusy = (busy) => {
+    root.classList.toggle('is-busy', busy);
+    root.style.pointerEvents = busy ? 'none' : '';
+  };
+
+  const handleFile = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      root.dataset.value = dataUrl;
+      previewImg.src = dataUrl;
+      preview.hidden = false;
+      root.classList.add('has-image');
+      if (onChange) onChange(dataUrl);
+    } catch (error) {
+      toast(error.message || '图片处理失败。', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    handleFile(file);
+    input.value = '';
+  });
+  replace.addEventListener('click', (event) => {
+    event.stopPropagation();
+    input.click();
+  });
+  root.addEventListener('click', (event) => {
+    if (event.target.closest('.dropzone__replace')) return;
+    input.click();
+  });
+  for (const eventName of ['dragenter', 'dragover']) {
+    root.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      root.classList.add('is-drag');
+    });
+  }
+  for (const eventName of ['dragleave', 'drop']) {
+    root.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      root.classList.remove('is-drag');
+    });
+  }
+  root.addEventListener('drop', (event) => {
+    const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    handleFile(file);
+  });
+}
+
+export function getDropzoneValue(root) {
+  return root ? root.dataset.value || '' : '';
+}
+
+export function resetDropzone(root) {
+  if (!root) return;
+  const input = root.querySelector('input[type="file"]');
+  const preview = root.querySelector('.dropzone__preview');
+  if (input) input.value = '';
+  if (preview) preview.hidden = true;
+  delete root.dataset.value;
+  root.classList.remove('has-image');
+}
+
+export async function fileToDataUrl(file) {
+  if (!file.type.startsWith('image/')) throw new Error('请选择图片文件。');
+  if (file.size > 25 * 1024 * 1024) throw new Error('原图不能超过 25MB，请压缩后再上传。');
+  if (file.size < 1.2 * 1024 * 1024 && file.size > 0) {
+    // 小图直接使用，避免二次压缩损失线条。
+    return readAsDataUrl(file);
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(url);
+    const max = 1800;
+    const scale = Math.min(1, max / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height));
+    const width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale));
+    const height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#f7f1e6';
+    context.fillRect(0, 0, width, height);
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(image, 0, 0, width, height);
+    return canvas.toDataURL('image/jpeg', 0.88);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function readAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('读取图片失败，请重试。'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('无法识别这张图片，请更换文件。'));
+    image.src = src;
+  });
+}
+
+export function bindPasswordToggles(root = document) {
+  root.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    if (button.dataset.bound === '1') return;
+    button.dataset.bound = '1';
+    const wrapper = button.closest('.password-wrap');
+    const input = wrapper ? wrapper.querySelector('input') : null;
+    if (!input) return;
+    button.addEventListener('click', () => {
+      const visible = input.type === 'text';
+      input.type = visible ? 'password' : 'text';
+      button.innerHTML = icon(visible ? 'eye' : 'eye-off');
+      button.setAttribute('aria-label', visible ? '显示密码' : '隐藏密码');
+      button.setAttribute('aria-pressed', String(!visible));
+      input.focus({ preventScroll: true });
+    });
+  });
+}
+
+export function setBusy(button, busy, busyText = '处理中…') {
+  if (!button) return;
+  if (busy) {
+    button.dataset.original = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = `<span class="spinner"></span><span>${escapeHtml(busyText)}</span>`;
+  } else {
+    button.disabled = false;
+    if (button.dataset.original) {
+      button.innerHTML = button.dataset.original;
+      delete button.dataset.original;
+    }
+  }
+}
+
+export function showFormError(container, message) {
+  if (!container) return;
+  let node = container.querySelector('.form-error');
+  if (!node) {
+    node = document.createElement('div');
+    node.className = 'form-error';
+    node.setAttribute('role', 'alert');
+    container.appendChild(node);
+  }
+  node.textContent = message || '';
+  node.hidden = !message;
+}
+
+export function loadingBlock(text = '正在取画…') {
+  return `<div class="loading-block"><span class="spinner"></span><span>${escapeHtml(text)}</span></div>`;
+}
+
+export function onboardingLockHtml(info, { title = '先画两天，再看海。', message = '' } = {}) {
+  const approved = info ? info.approved || 0 : 0;
+  const steps = [
+    { days: 2, label: '解锁看画', done: info && info.canView, remain: info ? info.viewRemaining : 2 },
+    { days: 4, label: '解锁点赞', done: info && info.canLike, remain: info ? info.likeRemaining : 4 },
+    { days: 10, label: '解锁评论、收藏、私信', done: info && info.canFull, remain: info ? info.fullRemaining : 10 },
+  ];
+  return `
+    <div class="onboarding-lock">
+      <span class="onboarding-lock__seal">${icon('eye')}</span>
+      <h2>${escapeHtml(title)}</h2>
+      <p>${escapeHtml(message || `你已通过 ${approved} 天打卡。画满 2 天可以先看画，画满 4 天可以点赞，画满 10 天解锁全部功能。`)}</p>
+      <div class="unlock-steps">
+        ${steps
+          .map(
+            (step) => `
+              <div class="unlock-step ${step.done ? 'is-done' : ''}">
+                <span class="unlock-step__day">${step.days} 天</span>
+                <strong>${step.label}</strong>
+                <span>${step.done ? '已解锁' : `还差 ${Math.max(0, step.remain)} 天`}</span>
+              </div>`,
+          )
+          .join('')}
+      </div>
+      <a class="btn btn--cinnabar" href="#/studio">去完成今日打卡 ${icon('arrow-right')}</a>
+    </div>`;
+}
+
+export function emptyBlock(title, message, action = '') {
+  return `
+    <div class="gallery-empty">
+      <div class="seal">空</div>
+      <h3>${escapeHtml(title)}</h3>
+      <p>${escapeHtml(message)}</p>
+      ${action ? `<div style="margin-top:18px">${action}</div>` : ''}
+    </div>`;
+}

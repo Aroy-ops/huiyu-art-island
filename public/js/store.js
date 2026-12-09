@@ -1,0 +1,80 @@
+import { api } from './api.js';
+
+export const state = {
+  me: null,
+  site: null,
+  unread: 0,
+  unreadMessages: 0,
+  onboarding: null,
+};
+
+export function setMe(payload) {
+  state.me = payload.user || null;
+  state.onboarding = payload.onboarding || null;
+  state.unread = Number.isFinite(payload.unread) ? payload.unread : state.unread;
+  state.unreadMessages = Number.isFinite(payload.unreadMessages)
+    ? payload.unreadMessages
+    : state.unreadMessages;
+}
+
+export async function refreshMe() {
+  try {
+    const data = await api('/api/auth/me');
+    setMe(data);
+    return data;
+  } catch (error) {
+    if (error.status === 401) {
+      state.me = null;
+      state.unread = 0;
+      state.unreadMessages = 0;
+      state.onboarding = null;
+    }
+    return null;
+  }
+}
+
+export function navigate(path, { replace = false } = {}) {
+  const target = path.startsWith('#') ? path : `#${path}`;
+  if (replace) {
+    history.replaceState(null, '', target);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  } else if (window.location.hash === target) {
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  } else {
+    window.location.hash = target;
+  }
+}
+
+export function currentPath() {
+  return window.location.hash.replace(/^#/, '') || '/';
+}
+
+export function parseLocation() {
+  const raw = currentPath();
+  const [pathname, search = ''] = raw.split('?');
+  return { pathname: pathname || '/', query: new URLSearchParams(search) };
+}
+
+export function canView() {
+  return !state.me || state.me.role !== 'pending' || Boolean(state.onboarding && state.onboarding.canView);
+}
+
+export function canLike() {
+  return !state.me || state.me.role !== 'pending' || Boolean(state.onboarding && state.onboarding.canLike);
+}
+
+export function canFull() {
+  return !state.me || state.me.role !== 'pending' || Boolean(state.onboarding && state.onboarding.canFull);
+}
+
+export function isReviewer() {
+  return state.me && (state.me.role === 'moderator' || state.me.role === 'admin');
+}
+
+export function isAdmin() {
+  return state.me && state.me.role === 'admin';
+}
+
+export function roleLabel(role) {
+  return { pending: '预备岛民', member: '岛民', moderator: '审核员', admin: '屿主' }[role] || '';
+}

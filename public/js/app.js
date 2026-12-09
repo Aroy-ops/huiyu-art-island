@@ -1,0 +1,649 @@
+import { api } from './api.js';
+import { state, setMe, navigate, parseLocation, refreshMe } from './store.js';
+import {
+  icon,
+  escapeHtml,
+  avatarHtml,
+  roleBadge,
+  roleLabel,
+  toast,
+  formatDate,
+  openModal,
+} from './ui.js';
+import { renderHome } from './views/home.js';
+import { renderLogin, renderRegister } from './views/auth.js';
+import { renderWork } from './views/work.js';
+import { renderStudio } from './views/studio.js';
+import { renderReview } from './views/review.js';
+import { renderAdmin } from './views/admin.js';
+import { renderSettings } from './views/settings.js';
+import { renderNotifications } from './views/notifications.js';
+import { renderProfile } from './views/profile.js';
+import { renderMessages, renderConversation } from './views/messages.js';
+import { renderTags, renderTag } from './views/tags.js';
+import { renderEvents, renderEvent } from './views/events.js';
+import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
+
+const CATEGORY_NAV = [
+  { key: '', label: '探索' },
+  { key: 'fanart', label: '同人' },
+  { key: 'oc', label: 'OC' },
+  { key: 'art', label: '艺术' },
+];
+
+function activeCategory() {
+  const { pathname, query } = parseLocation();
+  if (pathname !== '/') return null;
+  return query.get('category') || '';
+}
+
+function navHtml() {
+  const active = activeCategory();
+  const { pathname } = parseLocation();
+  const categoryLinks = CATEGORY_NAV.map((item) => {
+    const href = item.key ? `#/?category=${item.key}` : '#/';
+    const isActive = item.key === active && (active !== null || item.key === '');
+    return `<a class="nav-link ${isActive ? 'is-active' : ''}" href="${href}">${item.label}</a>`;
+  }).join('');
+  return `${categoryLinks}
+    <a class="nav-link ${pathname === '/events' || pathname.startsWith('/events/') ? 'is-active' : ''}" href="#/events">活动</a>
+    <a class="nav-link ${pathname === '/tags' || pathname.startsWith('/tag/') ? 'is-active' : ''}" href="#/tags">标签</a>`;
+}
+
+function userMenuHtml() {
+  const me = state.me;
+  if (!me) return '';
+  return `
+    <div class="menu-wrap" data-menu-root="user">
+      <button class="user-chip" type="button" data-user-toggle aria-expanded="false" aria-label="账号菜单">
+        ${avatarHtml(me, 'avatar--sm')}
+        <span class="user-chip-name">${escapeHtml(me.nickname)}</span>
+        ${icon('chevron-down')}
+      </button>
+      <div class="dropdown" data-panel="user" hidden>
+        <div class="dropdown-head">
+          <strong>${escapeHtml(me.nickname)}</strong>
+          <span>${escapeHtml(roleLabel(me.role))}${me.username ? ` · @${escapeHtml(me.username)}` : ''}</span>
+        </div>
+        <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
+        ${me.role === 'pending' ? `<a class="dropdown-item" href="#/studio">${icon('clock')}十日打卡</a>` : ''}
+        ${me.role === 'moderator' || me.role === 'admin' ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
+        ${me.role === 'admin' ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
+        ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
+          ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
+          : ''}
+        ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
+          ? `<a class="dropdown-item" href="#/studio?tab=favorites">${icon('book')}我的收藏</a>`
+          : ''}
+        <a class="dropdown-item" href="#/notifications">${icon('bell')}通知${state.unread ? `（${state.unread}）` : ''}</a>
+        <a class="dropdown-item" href="#/settings">${icon('user')}账号设置</a>
+        <div class="dropdown-sep"></div>
+        <button class="dropdown-item dropdown-item--danger" type="button" data-logout>${icon('logout')}退出登录</button>
+      </div>
+    </div>`;
+}
+
+function headerTemplate() {
+  const me = state.me;
+  const { pathname } = parseLocation();
+  const reviewActive = pathname === '/review' || pathname === '/admin';
+  return `
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#/" aria-label="绘屿首页">
+          <img class="brand-mark" src="/logo.svg" alt="" width="40" height="40">
+          <span class="brand-text">
+            <span class="brand-name">绘屿</span>
+            <span class="brand-en">HUIYU ART ISLAND</span>
+          </span>
+        </a>
+        <nav class="site-nav" aria-label="主导航">${navHtml()}</nav>
+        <div class="header-spacer"></div>
+        <form class="header-search" data-search-form role="search">
+          ${icon('search')}
+          <input type="search" name="q" placeholder="搜索作品、作者、标签…" aria-label="搜索作品" value="${escapeHtml(new URLSearchParams(window.location.hash.split('?')[1] || '').get('q') || '')}">
+        </form>
+        <div class="header-actions">
+          ${
+            me
+              ? `
+                <button class="icon-btn mobile-only" type="button" data-mobile-toggle aria-label="打开菜单">${icon('menu')}</button>
+                ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
+                  ? `<a class="icon-btn msg-btn" href="#/messages" aria-label="私信" title="私信">
+                      ${icon('send')}
+                      ${state.unreadMessages ? '<span class="unread-dot"></span>' : ''}
+                    </a>`
+                  : ''}
+                <div class="menu-wrap" data-menu-root="bell">
+                  <button class="icon-btn" type="button" data-bell-toggle aria-label="通知" aria-expanded="false">
+                    ${icon('bell')}
+                    ${state.unread ? '<span class="unread-dot"></span>' : ''}
+                  </button>
+                  <div class="dropdown bell-panel" data-panel="bell" hidden>
+                    <div class="bell-head">
+                      <strong>通知</strong>
+                      <button type="button" data-read-all>全部已读</button>
+                    </div>
+                    <div class="bell-list" data-bell-list><div class="bell-empty">正在取信…</div></div>
+                  </div>
+                </div>
+                <a class="btn btn--ghost btn--small desktop-only" href="#/studio">${me.role === 'pending' ? '继续打卡' : '发布作品'}</a>
+                ${userMenuHtml()}
+              `
+              : `
+                <button class="icon-btn mobile-only" type="button" data-mobile-toggle aria-label="打开菜单">${icon('menu')}</button>
+                <a class="btn btn--quiet btn--small desktop-only" href="#/login">登录</a>
+                <a class="btn btn--cinnabar btn--small" href="#/register">申请登岛</a>
+              `
+          }
+          <div class="dropdown mobile-menu" data-panel="mobile" data-menu-root="mobile" hidden>
+            <form class="mobile-search" data-search-form>
+              <input class="input" type="search" name="q" placeholder="搜索作品、作者、标签…" value="${escapeHtml(new URLSearchParams(window.location.hash.split('?')[1] || '').get('q') || '')}">
+            </form>
+            <a class="dropdown-item" href="#/">${icon('home')}探索</a>
+            <a class="dropdown-item" href="#/?category=fanart">${icon('palette')}同人</a>
+            <a class="dropdown-item" href="#/?category=oc">${icon('palette')}OC</a>
+            <a class="dropdown-item" href="#/?category=art">${icon('palette')}艺术</a>
+            <a class="dropdown-item" href="#/events">${icon('spark')}活动</a>
+            <a class="dropdown-item" href="#/tags">${icon('book')}标签</a>
+            <div class="dropdown-sep"></div>
+            ${
+              me
+                ? `
+                  <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
+                  ${me.role === 'moderator' || me.role === 'admin' ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
+                  ${me.role === 'admin' ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
+                  ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
+                    ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
+                    : ''}
+                  ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
+                    ? `<a class="dropdown-item" href="#/studio?tab=favorites">${icon('book')}我的收藏</a>`
+                    : ''}
+                  <a class="dropdown-item" href="#/notifications">${icon('bell')}通知${state.unread ? `（${state.unread}）` : ''}</a>
+                  <a class="dropdown-item" href="#/settings">${icon('user')}账号设置</a>
+                  <button class="dropdown-item dropdown-item--danger" type="button" data-logout>${icon('logout')}退出登录</button>
+                `
+                : `
+                  <a class="dropdown-item" href="#/login">${icon('user')}登录</a>
+                  <a class="dropdown-item" href="#/register">${icon('spark')}申请登岛</a>
+                  <a class="dropdown-item" href="#/announcements">${icon('book')}社区公告</a>
+                `
+            }
+          </div>
+        </div>
+      </div>
+    </header>`;
+}
+
+function footerTemplate() {
+  const me = state.me;
+  return `
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-inner">
+          <div class="footer-brand">
+            <a class="brand" href="#/">
+              <img class="brand-mark" src="/logo.svg" alt="" width="40" height="40">
+              <span class="brand-text">
+                <span class="brand-name">绘屿</span>
+                <span class="brand-en">HUIYU ART ISLAND</span>
+              </span>
+            </a>
+            <p>一座需要十日之约才能登岛的小岛。这里只做三件事：画画、看画、认真对待每一幅画。</p>
+          </div>
+          <div class="footer-links">
+            <div class="footer-col">
+              <h4>岛屿</h4>
+              <a href="#/">探索画廊</a>
+              <a href="#/?category=fanart">同人</a>
+              <a href="#/?category=oc">OC</a>
+              <a href="#/?category=art">艺术</a>
+            </div>
+            <div class="footer-col">
+              <h4>约定</h4>
+              <a href="#/announcements">社区公告</a>
+              <a href="#/rules">十日之约</a>
+              <a href="#/rules">社区规则</a>
+              <a href="#/register">申请登岛</a>
+            </div>
+            <div class="footer-col">
+              <h4>岛民</h4>
+              ${me ? `<a href="#/studio">创作中心</a>` : `<a href="#/login">登录</a>`}
+              ${me && (me.role === 'moderator' || me.role === 'admin') ? `<a href="#/review">审核台</a>` : `<a href="#/rules">审核团队</a>`}
+              ${me && me.role === 'admin' ? `<a href="#/admin">管理后台</a>` : `<a href="#/settings">账号设置</a>`}
+            </div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© ${new Date().getFullYear()} HUIYU · 绘屿</span>
+          <span>把每一笔，留在屿上。</span>
+        </div>
+      </div>
+    </footer>`;
+}
+
+function maybeShowAnnouncement() {
+  const announcement = state.site && state.site.announcements;
+  if (!announcement) return;
+  const key = `huiyu_announcement_v${announcement.version || 1}`;
+  try {
+    const acceptedAt = localStorage.getItem(key);
+    if (acceptedAt && Date.now() - new Date(acceptedAt).getTime() < 7 * 86400000) return;
+  } catch {
+    /* 无痕模式无法写入，本次仍然展示 */
+  }
+  const body = `
+    <div class="announcement-list">
+      ${announcement.items
+        .map(
+          (item, index) => `
+            <div class="announcement-item">
+              <span class="announcement-num">${index + 1}</span>
+              <div>
+                <strong>${escapeHtml(item.title)}</strong>
+                <p>${escapeHtml(item.body)}</p>
+              </div>
+            </div>`,
+        )
+        .join('')}
+    </div>
+    <p class="announcement-footer">${escapeHtml(announcement.footer || '')}</p>
+    <p class="announcement-more"><a href="#/announcements" data-open-rules>查看完整社区规则 →</a></p>`;
+  const modal = openModal({
+    title: announcement.title,
+    subtitle: announcement.subtitle,
+    body,
+    wide: true,
+    footer: `<button class="btn btn--cinnabar" type="button" data-accept>我已知晓，进入绘屿</button>`,
+    onMount(element, close) {
+      element.querySelector('[data-accept]').addEventListener('click', () => {
+        try {
+          localStorage.setItem(key, new Date().toISOString());
+        } catch {
+          /* ignore */
+        }
+        close();
+      });
+      element.querySelector('[data-open-rules]').addEventListener('click', () => {
+        try {
+          localStorage.setItem(key, new Date().toISOString());
+        } catch {
+          /* ignore */
+        }
+        close();
+      });
+    },
+  });
+  return modal;
+}
+
+function closeAllPanels(except = null) {
+  document.querySelectorAll('[data-panel]').forEach((panel) => {
+    if (except && panel === except) return;
+    panel.hidden = true;
+  });
+  document.querySelectorAll('[data-user-toggle],[data-bell-toggle],[data-mobile-toggle]').forEach((button) => {
+    button.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function bindHeader() {
+  const header = document.getElementById('header');
+  if (!header) return;
+  header.querySelectorAll('[data-search-form]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const input = form.querySelector('input[name="q"]');
+      const value = input ? input.value.trim() : '';
+      navigate(value ? `/?q=${encodeURIComponent(value)}` : '/');
+    });
+  });
+
+  const userToggle = header.querySelector('[data-user-toggle]');
+  const userPanel = header.querySelector('[data-panel="user"]');
+  if (userToggle && userPanel) {
+    userToggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const willOpen = userPanel.hidden;
+      closeAllPanels(userPanel);
+      userPanel.hidden = !willOpen;
+      userToggle.setAttribute('aria-expanded', String(willOpen));
+    });
+  }
+
+  const mobileToggle = header.querySelector('[data-mobile-toggle]');
+  const mobilePanel = header.querySelector('[data-panel="mobile"]');
+  if (mobileToggle && mobilePanel) {
+    mobileToggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const willOpen = mobilePanel.hidden;
+      closeAllPanels(mobilePanel);
+      mobilePanel.hidden = !willOpen;
+      mobileToggle.setAttribute('aria-expanded', String(willOpen));
+    });
+  }
+
+  const bellToggle = header.querySelector('[data-bell-toggle]');
+  const bellPanel = header.querySelector('[data-panel="bell"]');
+  if (bellToggle && bellPanel) {
+    bellToggle.addEventListener('click', async (event) => {
+      event.stopPropagation();
+      const willOpen = bellPanel.hidden;
+      closeAllPanels(bellPanel);
+      bellPanel.hidden = !willOpen;
+      bellToggle.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) loadBell();
+    });
+    bellPanel.querySelector('[data-read-all]').addEventListener('click', async (event) => {
+      event.stopPropagation();
+      await markAllRead();
+      renderHeader();
+    });
+  }
+
+  header.querySelectorAll('[data-logout]').forEach((button) => {
+    button.addEventListener('click', async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      try {
+        await api('/api/auth/logout', { method: 'POST' });
+      } catch {
+        /* 忽略退出接口异常 */
+      }
+      state.me = null;
+      state.unread = 0;
+      closeAllPanels();
+      renderHeader();
+      renderFooter();
+      toast('已退出登录。');
+      navigate('/');
+    });
+  });
+}
+
+async function loadBell() {
+  const list = document.querySelector('[data-bell-list]');
+  if (!list) return;
+  try {
+    const data = await api('/api/notifications');
+    if (!data.notifications.length) {
+      list.innerHTML = '<div class="bell-empty">还没有收到信。</div>';
+      return;
+    }
+    list.innerHTML = data.notifications
+      .slice(0, 8)
+      .map(
+        (item) => `
+          <button class="bell-item ${item.readAt ? '' : 'is-unread'}" type="button" data-notice-link="${escapeHtml(item.link || '#/notifications')}">
+            <strong>${escapeHtml(item.title)}</strong>
+            <p>${escapeHtml(item.body)}</p>
+            <time>${escapeHtml(item.when || '')}</time>
+          </button>`,
+      )
+      .join('');
+    list.querySelectorAll('[data-notice-link]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const link = button.dataset.noticeLink || '#/notifications';
+        await markAllRead();
+        closeAllPanels();
+        navigate(link.replace(/^#/, ''));
+      });
+    });
+    if (data.unread) {
+      await markAllRead();
+    }
+    if (state.unread) {
+      state.unread = 0;
+      updateUnreadDot();
+    }
+  } catch (error) {
+    list.innerHTML = `<div class="bell-empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+function updateUnreadDot() {
+  const bell = document.querySelector('[data-bell-toggle]');
+  if (!bell) return;
+  const dot = bell.querySelector('.unread-dot');
+  if (state.unread && !dot) {
+    bell.insertAdjacentHTML('beforeend', '<span class="unread-dot"></span>');
+  } else if (!state.unread && dot) {
+    dot.remove();
+  }
+}
+
+async function markAllRead() {
+  try {
+    await api('/api/notifications/read', { method: 'POST', body: {} });
+    state.unread = 0;
+    updateUnreadDot();
+  } catch {
+    /* 静默失败 */
+  }
+}
+
+export function renderHeader() {
+  const header = document.getElementById('header');
+  if (!header) return;
+  header.innerHTML = headerTemplate();
+  bindHeader();
+}
+
+function renderFooter() {
+  const footer = document.getElementById('footer');
+  if (!footer) return;
+  footer.innerHTML = footerTemplate();
+}
+
+function setTitle(title) {
+  document.title = title ? `${title} · 绘屿` : '绘屿 · 把每一笔，留在屿上';
+}
+
+function requireLogin(next) {
+  if (state.me) return true;
+  navigate(`/login?next=${encodeURIComponent(next)}`);
+  return false;
+}
+
+function renderError(root, error) {
+  root.innerHTML = `
+    <div class="page container container--narrow">
+      <div class="gallery-empty">
+        <div class="seal">误</div>
+        <h3>这一页暂时看不了</h3>
+        <p>${escapeHtml(error.message || '发生了一点小问题。')}</p>
+        <div style="margin-top:18px"><button class="btn btn--ghost btn--small" type="button" data-reload>重新加载</button></div>
+      </div>
+    </div>`;
+  const button = root.querySelector('[data-reload]');
+  if (button) button.addEventListener('click', () => window.location.reload());
+}
+
+async function route() {
+  const { pathname, query } = parseLocation();
+  const root = document.getElementById('app');
+  closeAllPanels();
+  renderHeader();
+  root.innerHTML = '';
+  window.scrollTo({ top: 0, behavior: 'auto' });
+
+  if (pathname === '/') {
+    setTitle('');
+    await renderHome(root, query);
+    return;
+  }
+  if (pathname === '/login') {
+    setTitle('登录');
+    await renderLogin(root, query);
+    return;
+  }
+  if (pathname === '/register') {
+    setTitle('申请登岛');
+    await renderRegister(root, query);
+    return;
+  }
+  if (pathname === '/studio') {
+    if (!requireLogin('/studio')) return;
+    setTitle('创作中心');
+    await renderStudio(root);
+    return;
+  }
+  if (pathname === '/review') {
+    if (!requireLogin('/review')) return;
+    if (!state.me || (state.me.role !== 'moderator' && state.me.role !== 'admin')) {
+      root.innerHTML = `
+        <div class="page container container--narrow">
+          <div class="gallery-empty">
+            <div class="seal">止</div>
+            <h3>这里的门还关着</h3>
+            <p>审核台只对审核团队开放。满足条件后，可以在创作中心申请加入。</p>
+            <div style="margin-top:18px"><a class="btn btn--ghost btn--small" href="#/studio">回到创作中心</a></div>
+          </div>
+        </div>`;
+      return;
+    }
+    setTitle('审核台');
+    await renderReview(root, query);
+    return;
+  }
+  if (pathname === '/admin') {
+    if (!requireLogin('/admin')) return;
+    if (!state.me || state.me.role !== 'admin') {
+      root.innerHTML = `
+        <div class="page container container--narrow">
+          <div class="gallery-empty">
+            <div class="seal">止</div>
+            <h3>这是屿主的地方</h3>
+            <p>当前账号没有管理后台权限。</p>
+            <div style="margin-top:18px"><a class="btn btn--ghost btn--small" href="#/studio">回到创作中心</a></div>
+          </div>
+        </div>`;
+      return;
+    }
+    setTitle('管理后台');
+    await renderAdmin(root, query);
+    return;
+  }
+  if (pathname === '/settings') {
+    if (!requireLogin('/settings')) return;
+    setTitle('账号设置');
+    await renderSettings(root, query);
+    return;
+  }
+  if (pathname === '/notifications') {
+    if (!requireLogin('/notifications')) return;
+    setTitle('通知');
+    await renderNotifications(root, query);
+    return;
+  }
+  if (pathname === '/messages') {
+    if (!requireLogin('/messages')) return;
+    setTitle('私信');
+    await renderMessages(root);
+    return;
+  }
+  if (pathname.startsWith('/messages/')) {
+    if (!requireLogin(pathname)) return;
+    setTitle('私信');
+    await renderConversation(root, decodeURIComponent(pathname.slice('/messages/'.length)));
+    return;
+  }
+  if (pathname === '/tags') {
+    setTitle('标签');
+    await renderTags(root);
+    return;
+  }
+  if (pathname.startsWith('/tag/')) {
+    setTitle('标签');
+    await renderTag(root, decodeURIComponent(pathname.slice('/tag/'.length)));
+    return;
+  }
+  if (pathname === '/events') {
+    setTitle('活动');
+    await renderEvents(root);
+    return;
+  }
+  if (pathname.startsWith('/events/')) {
+    setTitle('活动');
+    await renderEvent(root, decodeURIComponent(pathname.slice('/events/'.length)));
+    return;
+  }
+  if (pathname === '/rules') {
+    setTitle('十日之约');
+    await renderRules(root, query);
+    return;
+  }
+  if (pathname === '/announcements') {
+    setTitle('社区公告');
+    await renderAnnouncements(root, query);
+    return;
+  }
+  if (pathname.startsWith('/work/')) {
+    setTitle('作品');
+    await renderWork(root, decodeURIComponent(pathname.slice('/work/'.length)), query);
+    return;
+  }
+  if (pathname.startsWith('/u/')) {
+    setTitle('创作者');
+    await renderProfile(root, decodeURIComponent(pathname.slice('/u/'.length)), query);
+    return;
+  }
+  setTitle('未找到');
+  await renderNotFound(root);
+}
+
+async function safeRoute() {
+  const root = document.getElementById('app');
+  try {
+    await route();
+  } catch (error) {
+    console.error(error);
+    if (root) renderError(root, error);
+  }
+}
+
+function bindGlobal() {
+  window.addEventListener('hashchange', safeRoute);
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-menu-root]')) closeAllPanels();
+  });
+  window.addEventListener(
+    'scroll',
+    () => {
+      const header = document.getElementById('site-header');
+      if (header) header.classList.toggle('is-scrolled', window.scrollY > 8);
+    },
+    { passive: true },
+  );
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '/') {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      const search = document.querySelector('.header-search input');
+      if (search) {
+        event.preventDefault();
+        search.focus();
+      }
+    }
+  });
+}
+
+async function boot() {
+  const results = await Promise.allSettled([api('/api/site'), api('/api/auth/me')]);
+  if (results[0].status === 'fulfilled') state.site = results[0].value;
+  if (results[1].status === 'fulfilled') setMe(results[1].value);
+  renderHeader();
+  renderFooter();
+  window.Huiyu = {
+    refreshShell() {
+      renderHeader();
+      renderFooter();
+    },
+    navigate,
+    toast,
+  };
+  bindGlobal();
+  safeRoute();
+  window.setTimeout(maybeShowAnnouncement, 700);
+}
+
+boot();

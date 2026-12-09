@@ -1,0 +1,72 @@
+import { api } from '../api.js';
+import { state, navigate } from '../store.js';
+import { icon, escapeHtml, loadingBlock, emptyBlock, formatDate } from '../ui.js';
+
+export async function renderNotifications(root) {
+  root.innerHTML = `<div class="page container container--narrow">${loadingBlock('正在取信…')}</div>`;
+  let data;
+  try {
+    data = await api('/api/notifications');
+  } catch (error) {
+    root.innerHTML = `<div class="page container container--narrow">${emptyBlock('信箱打不开', error.message)}</div>`;
+    return;
+  }
+  if (!root.isConnected) return;
+
+  if (data.unread) {
+    api('/api/notifications/read', { method: 'POST', body: {} }).then(() => {
+      state.unread = 0;
+      window.Huiyu?.refreshShell?.();
+    }).catch(() => {});
+  }
+
+  root.innerHTML = `
+    <div class="page container container--narrow">
+      <div class="page-head">
+        <div>
+          <span class="eyebrow">Letters</span>
+          <h1>通知</h1>
+          <p>审核结果、转正消息和岛屿上的重要提醒。</p>
+        </div>
+        <div class="page-head__side">
+          <button class="btn btn--ghost btn--small" type="button" data-read-all>全部标为已读</button>
+        </div>
+      </div>
+      ${
+        data.notifications.length
+          ? `<div class="notice-list">
+              ${data.notifications
+                .map(
+                  (item) => `
+                    <div class="notice-item ${item.readAt ? '' : 'is-unread'}">
+                      <span class="notice-dot"></span>
+                      <div class="notice-main">
+                        <strong>${escapeHtml(item.title)}</strong>
+                        <p>${escapeHtml(item.body)}</p>
+                        <time>${escapeHtml(item.when || formatDate(item.createdAt, true))}</time>
+                      </div>
+                      ${item.link ? `<button class="btn btn--quiet btn--small" type="button" data-link="${escapeHtml(item.link)}">查看 ${icon('arrow-right')}</button>` : ''}
+                    </div>`,
+                )
+                .join('')}
+            </div>`
+          : emptyBlock('信箱是空的', '完成打卡、发布作品或收到审核结果时，信会送到这里。')
+      }
+    </div>`;
+
+  root.querySelectorAll('[data-link]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const link = button.dataset.link || '#/';
+      navigate(link.replace(/^#/, ''));
+    });
+  });
+  const readAll = root.querySelector('[data-read-all]');
+  if (readAll) {
+    readAll.addEventListener('click', async () => {
+      await api('/api/notifications/read', { method: 'POST', body: {} });
+      state.unread = 0;
+      window.Huiyu?.refreshShell?.();
+      await renderNotifications(root);
+    });
+  }
+}

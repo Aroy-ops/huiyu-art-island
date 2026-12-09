@@ -1,0 +1,719 @@
+import { api } from '../api.js';
+import { state, navigate, refreshMe } from '../store.js';
+import {
+  icon,
+  escapeHtml,
+  avatarHtml,
+  roleBadge,
+  roleLabel,
+  statusChip,
+  formatDate,
+  relativeTime,
+  toast,
+  setBusy,
+  showFormError,
+  dropzoneMarkup,
+  initDropzone,
+  getDropzoneValue,
+  resetDropzone,
+  lightbox,
+  loadingBlock,
+  emptyBlock,
+  promptDialog,
+} from '../ui.js';
+
+function stampsHtml(summary) {
+  const run = summary.run || [];
+  const items = [];
+  for (let index = 0; index < summary.daysRequired; index += 1) {
+    const checkin = run[index];
+    const status = checkin ? checkin.status : 'empty';
+    const isToday = checkin && checkin.dayKey === summary.today;
+    const label = { approved: '通过', pending: '待审', rejected: '驳回', empty: '待画' }[status];
+    items.push(`
+      <div class="stamp ${status !== 'empty' ? `stamp--${status}` : ''} ${isToday ? 'stamp--today' : ''}" title="第 ${index + 1} 天 · ${label}">
+        <b>${index + 1}</b>
+        <small>${label}</small>
+      </div>`);
+  }
+  return items.join('');
+}
+
+function todayPanel(summary) {
+  let title = '今天还没有留下画';
+  let text = '从一幅小稿开始也可以。打卡看的是持续，不是完成度。';
+  let action = `<button class="btn btn--cinnabar btn--small" type="button" data-scroll-checkin>去打卡</button>`;
+  if (summary.todayStatus === 'pending') {
+    title = '今天的画已经交上去了';
+    text = '正在等审核团队查看。审核通过后，这一天会被盖上朱印。';
+    action = '';
+  } else if (summary.todayStatus === 'approved') {
+    title = '今天的画通过了';
+    text = '这一笔已经留在屿上。明天再来，连续记录不要断。';
+    action = '';
+  } else if (summary.todayStatus === 'rejected') {
+    title = '今天的画被驳回了';
+    text = summary.todayCheckin && summary.todayCheckin.reviewNote
+      ? `原因：${summary.todayCheckin.reviewNote}。今天还可以重新提交一次。`
+      : '今天还可以重新提交一次，别让连续记录断在这里。';
+    action = `<button class="btn btn--cinnabar btn--small" type="button" data-scroll-checkin>重新提交</button>`;
+  } else if (!summary.canCheckin) {
+    action = '';
+  }
+  return `
+    <div class="today-panel">
+      <span class="today-panel__icon">${icon(summary.todayStatus === 'approved' ? 'check' : summary.todayStatus === 'rejected' ? 'alert' : 'palette')}</span>
+      <div class="today-panel__text"><strong>${title}</strong><span>${escapeHtml(text)}</span></div>
+      ${action}
+    </div>`;
+}
+
+function applicationCard(application) {
+  if (!application) return '';
+  if (application.status === 'pending') {
+    return `
+      <div class="status-banner status-banner--pending">
+        <div>${icon('clock')}</div>
+        <div>
+          <strong>转正申请正在审核中</strong>
+          <span class="muted">十日记录已经全部通过。审核团队会再看一遍你的十幅画，决定是否让你正式登岛。</span>
+        </div>
+      </div>`;
+  }
+  if (application.status === 'rejected') {
+    return `
+      <div class="status-banner status-banner--rejected">
+        <div>${icon('alert')}</div>
+        <div style="flex:1">
+          <strong>转正申请被驳回</strong>
+          <span class="muted">${escapeHtml(application.reviewNote || '审核团队没有留下具体意见。')}</span>
+          <div style="margin-top:10px"><button class="btn btn--ghost btn--small" type="button" data-reapply-formal>重新提交转正申请</button></div>
+        </div>
+      </div>`;
+  }
+  return '';
+}
+
+function historyHtml(checkins) {
+  if (!checkins.length) {
+    return emptyBlock('还没有打卡记录', '第一天的画，会成为这条时间线的起点。');
+  }
+  return `
+    <div class="history-list">
+      ${[...checkins]
+        .reverse()
+        .map(
+          (item) => `
+            <div class="history-item">
+              <div class="history-thumbs">
+                <div class="history-thumb" data-lightbox="${escapeHtml(item.image)}" data-lightbox-alt="第 ${item.seq} 天">
+                  <img src="${escapeHtml(item.image)}" alt="第 ${item.seq} 天打卡" loading="lazy">
+                </div>
+                ${
+                  item.processImage
+                    ? `<div class="history-thumb history-thumb--process" data-lightbox="${escapeHtml(item.processImage)}" data-lightbox-alt="第 ${item.seq} 天过程图"><img src="${escapeHtml(item.processImage)}" alt="过程图" loading="lazy"><span>过程</span></div>`
+                    : ''
+                }
+              </div>
+              <div class="history-main">
+                <div class="history-top">
+                  <span class="history-day">第 ${item.seq} 天</span>
+                  ${statusChip(item.status)}
+                  ${item.medium === 'digital' ? '<span class="medium-tag">板绘</span>' : item.medium === 'hand' ? '<span class="medium-tag">手绘</span>' : ''}
+                  <span class="faint" style="font-size:10.5px">${formatDate(item.dayKey)}</span>
+                </div>
+                ${item.note ? `<p class="history-note">${escapeHtml(item.note)}</p>` : '<p class="history-note faint">没有留下随记。</p>'}
+                ${
+                  item.status === 'rejected' && item.reviewNote
+                    ? `<p class="history-review">驳回原因：<b>${escapeHtml(item.reviewNote)}</b></p>`
+                    : item.reviewerName
+                      ? `<p class="history-review">${item.status === 'approved' ? '通过' : '审核'}：${escapeHtml(item.reviewerName)} · ${formatDate(item.reviewedAt, true)}</p>`
+                      : ''
+                }
+              </div>
+            </div>`,
+        )
+        .join('')}
+    </div>`;
+}
+
+function accountCard(me, extra = '') {
+  return `
+    <div class="card">
+      <div class="card-head"><h3>我的岛民证</h3><a class="link-btn" href="#/settings">设置</a></div>
+      <div class="card-body">
+        <div class="application-profile" style="margin-top:0">
+          ${avatarHtml(me, 'avatar--lg')}
+          <div>
+            <div class="name">${escapeHtml(me.nickname)}</div>
+            <div class="meta">${escapeHtml(roleLabel(me.role))}${me.username ? ` · @${escapeHtml(me.username)}` : ''}</div>
+            <div class="meta">${formatDate(me.createdAt)} 上岛</div>
+          </div>
+        </div>
+        ${extra}
+      </div>
+    </div>`;
+}
+
+function rulesMini() {
+  return `
+    <div class="rules-mini">
+      <h4>${icon('book')}十日之约</h4>
+      <ul>
+        <li>每天只能提交 1 次，以站点时区的自然日为准。</li>
+        <li>中断一天，连续记录归零，从第 1 天重来。</li>
+        <li>被驳回不算通过，但当天可以重新提交。</li>
+        <li>十幅全部通过后，转正申请自动进入审核台。</li>
+      </ul>
+    </div>`;
+}
+
+function unlockRoadmap(info) {
+  if (!info) return '';
+  const steps = [
+    { days: 2, label: '看作品', done: info.canView },
+    { days: 4, label: '点赞', done: info.canLike },
+    { days: 10, label: '评论 / 收藏 / 私信', done: info.canFull },
+  ];
+  return `
+    <div class="unlock-roadmap">
+      <div class="unlock-roadmap__head">
+        <strong>登岛解锁进度</strong>
+        <span>已通过 ${info.approved} 天</span>
+      </div>
+      <div class="unlock-roadmap__steps">
+        ${steps
+          .map(
+            (step) => `<div class="unlock-roadmap__step ${step.done ? 'is-done' : ''}">
+              <span>${step.days} 天</span><b>${step.label}</b><i>${step.done ? '已解锁' : '未解锁'}</i>
+            </div>`,
+          )
+          .join('')}
+      </div>
+      ${!info.canView ? '<p>先完成 2 天审核通过的打卡，才能看到画廊里的作品。</p>' : !info.canLike ? '<p>再完成 2 天，解锁点赞。</p>' : !info.canFull ? '<p>再坚持几天，解锁评论、收藏与私信。</p>' : '<p>所有社交功能已解锁；发布作品仍需等转正审核通过。</p>'}
+    </div>`;
+}
+
+function pendingView(me, summary, checkins) {
+  const streak = Math.min(summary.streak, summary.daysRequired);
+  const formDay = summary.checkedToday ? streak : Math.min(summary.streak + 1, summary.daysRequired);
+  const percent = Math.min(100, Math.round((summary.streak / summary.daysRequired) * 100));
+  return `
+    <div class="dash-grid">
+      <div class="stack">
+        <section class="card progress-card card-pad">
+          <div class="progress-card__head">
+            <div>
+              <span class="eyebrow">Ten-day ritual</span>
+              <h2>十日之约</h2>
+              <p class="muted" style="font-size:12px;margin-top:4px">连续十天的绘画记录，由审核团队逐幅查看。</p>
+            </div>
+            <div class="progress-number">${streak}<small> / ${summary.daysRequired} 天</small></div>
+          </div>
+          <div class="progress-track"><span style="width:${percent}%"></span></div>
+          <div class="stamps">${stampsHtml(summary)}</div>
+          ${todayPanel(summary)}
+        </section>
+
+        ${unlockRoadmap(state.onboarding)}
+
+        ${applicationCard(summary.formalApplication)}
+
+        ${
+          summary.canCheckin
+            ? `<section class="card" id="checkin-form">
+                <div class="card-head">
+                  <div><h3>第 ${formDay} 天 · 今日打卡</h3><p>只交今天画的，不补交昨天。</p></div>
+                  <span class="role-badge role-badge--pending">${summary.todayStatus === 'rejected' ? '重新提交' : '待提交'}</span>
+                </div>
+                <div class="card-body">
+                  <form data-checkin-form novalidate>
+                    <div class="checkin-form">
+                      <div class="checkin-media">
+                        <div class="medium-field">
+                          <span class="field-label">今天用什么画的</span>
+                          <div class="segmented" data-medium-switch>
+                            <label><input type="radio" name="medium" value="hand" checked><span>手绘</span></label>
+                            <label><input type="radio" name="medium" value="digital"><span>板绘</span></label>
+                          </div>
+                          <p class="field-hint" data-medium-hint>手绘请直接拍纸，不要只发截图。</p>
+                        </div>
+                        ${dropzoneMarkup({ label: '上传今天的绘画记录', hint: '手绘拍纸；板绘导出成图，最长边 1800px' })}
+                        <div data-process-zone>
+                          ${dropzoneMarkup({ label: '绘画过程 / 软件截图', hint: '板绘必填：请拍到过程或所用软件界面' })}
+                        </div>
+                      </div>
+                      <div class="checkin-aside">
+                        <div class="field">
+                          <label for="checkin-note">今天画了什么 <span class="faint">（选填）</span></label>
+                          <textarea class="textarea" id="checkin-note" name="note" maxlength="500" placeholder="今天的练习、卡住的地方、想记住的一笔…"></textarea>
+                        </div>
+                        ${
+                          summary.todayStatus === 'rejected' && summary.todayCheckin && summary.todayCheckin.reviewNote
+                            ? `<div class="status-banner status-banner--rejected" style="margin:0"><div>${icon('alert')}</div><div><strong>上次的驳回意见</strong><span class="muted">${escapeHtml(summary.todayCheckin.reviewNote)}</span></div></div>`
+                            : ''
+                        }
+                        <div class="rules-mini">
+                          <h4>${icon('clock')}提交之后</h4>
+                          <ul>
+                            <li>手绘请直接拍纸；板绘请同时拍到过程和所用软件。</li>
+                            <li>审核通过后，这一天才算真正完成。</li>
+                            <li>审核通常不会太久；通过或驳回都会有通知。</li>
+                            <li>驳回后当天可重新提交一次。</li>
+                          </ul>
+                        </div>
+                        <div class="form-actions">
+                          <button class="btn btn--cinnabar" type="submit">提交今日打卡</button>
+                          <span class="faint" style="font-size:11px">图片必须上传</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="form-error" hidden></div>
+                  </form>
+                </div>
+              </section>`
+            : ''
+        }
+
+        <section class="card">
+          <div class="card-head">
+            <div><h3>打卡记录</h3><p>共 ${checkins.length} 幅，连续记录会在这里累积。</p></div>
+          </div>
+          <div class="card-body">${historyHtml(checkins)}</div>
+        </section>
+      </div>
+      <aside class="stack">
+        ${accountCard(me)}
+        ${rulesMini()}
+        <div class="rules-mini">
+          <h4>${icon('shield')}关于审核</h4>
+          <ul>
+            <li>审核团队由满足条件的岛民组成，屿主保留最终决定。</li>
+            <li>所有作品与打卡都需要审核，没有例外。</li>
+            <li>短时间多 IP 变动会触发账号封禁。</li>
+          </ul>
+        </div>
+      </aside>
+    </div>`;
+}
+
+function memberWorks(posts, { manage = true } = {}) {
+  if (!posts.length) {
+    return emptyBlock('还没有作品', '正式岛民的第一幅作品，会出现在这里，也会出现在画廊。');
+  }
+  return `
+    <div class="works-grid">
+      ${posts
+        .map(
+          (post) => `
+            <article class="work-tile">
+              <a class="work-tile__media" href="#/work/${escapeHtml(post.id)}">
+                <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy">
+                ${manage ? `<span class="work-tile__status">${statusChip(post.status)}</span>` : ''}
+              </a>
+              <div class="work-tile__body">
+                <a class="work-tile__title" href="#/work/${escapeHtml(post.id)}">${escapeHtml(post.title)}</a>
+                <div class="work-tile__meta">
+                  <span>${escapeHtml(post.category === 'fanart' ? '同人' : post.category === 'oc' ? 'OC' : '艺术')} · ${formatDate(post.createdAt)}</span>
+                  ${manage ? `<button type="button" data-delete-post="${escapeHtml(post.id)}">删除</button>` : ''}
+                </div>
+                ${manage && post.status === 'rejected' && post.reviewNote ? `<p class="history-review" style="margin-top:4px">${escapeHtml(post.reviewNote)}</p>` : ''}
+              </div>
+            </article>`,
+        )
+        .join('')}
+    </div>`;
+}
+
+function moderatorCard(me, eligibility) {
+  if (!eligibility) return '';
+  if (me.role === 'moderator' || me.role === 'admin') {
+    return `
+      <div class="apply-card">
+        <span class="apply-card__icon">${icon('shield')}</span>
+        <div class="apply-card__text">
+          <h3>${me.role === 'admin' ? '你是屿主' : '你在审核团队'}</h3>
+          <p>${me.role === 'admin' ? '审核台对所有作品、打卡与转正申请开放。' : `审核台已为你开放。若超过 ${state.site ? state.site.constants.moderatorInactiveDays : 30} 天未登录，审核员资格会自动失效。`}</p>
+        </div>
+        <a class="btn btn--ghost btn--small" href="#/review">进入审核台</a>
+      </div>`;
+  }
+  if (eligibility.pendingApplication) {
+    return `
+      <div class="apply-card">
+        <span class="apply-card__icon">${icon('clock')}</span>
+        <div class="apply-card__text">
+          <h3>审核员申请正在审核</h3>
+          <p>屿主会查看你的作品与发布记录，通过后会收到通知。</p>
+        </div>
+      </div>`;
+  }
+  const remaining = Math.max(0, eligibility.required - eligibility.distinctDays);
+  return `
+    <div class="card card-pad">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="apply-card__icon" style="width:42px;height:42px">${icon('shield')}</span>
+        <div style="flex:1">
+          <h3 style="font-size:18px">加入审核团队</h3>
+          <p class="muted" style="font-size:11.5px;margin-top:3px">在不同的 ${eligibility.required} 天发布作品后，可以申请成为审核员。</p>
+        </div>
+      </div>
+      <div class="mini-track" style="max-width:none"><span style="width:${Math.min(100, (eligibility.distinctDays / eligibility.required) * 100)}%"></span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:12px">
+        <span class="faint" style="font-size:11px">${eligibility.distinctDays} / ${eligibility.required} 天${remaining ? ` · 还差 ${remaining} 天` : ' · 已满足条件'}</span>
+        ${
+          eligibility.eligible
+            ? `<button class="btn btn--cinnabar btn--small" type="button" data-apply-moderator>申请审核员</button>`
+            : `<button class="btn btn--ghost btn--small" type="button" disabled>还差 ${remaining} 天</button>`
+        }
+      </div>
+    </div>`;
+}
+
+function memberView(me, postsData, checkins, meData, favoritesData, eventsData) {
+  const eligibility = meData.eligibility;
+  const counts = postsData.counts || {};
+  const approved = counts.approved || 0;
+  const pending = counts.pending || 0;
+  const favorites = (favoritesData && favoritesData.posts) || [];
+  const myEvents = (eventsData && eventsData.events) || [];
+  return `
+    <div class="stat-strip" style="margin-bottom:22px">
+      <div><b>${approved}</b><span>已公开作品</span></div>
+      <div><b>${pending}</b><span>待审核作品</span></div>
+      <div><b>${eligibility ? eligibility.distinctDays : 0}</b><span>发布作品的不同天</span></div>
+      <div><b>${me.role === 'member' ? '岛民' : me.role === 'moderator' ? '审核员' : '屿主'}</b><span>当前身份</span></div>
+    </div>
+    <div class="dash-grid">
+      <div class="stack">
+        ${
+          me.role === 'pending'
+            ? ''
+            : `<section class="card" id="post-form">
+                <div class="card-head">
+                  <div><h3>发布新作品</h3><p>同人、OC、艺术都可以。所有作品审核后才会公开。</p></div>
+                  <span class="role-badge">${roleLabel(me.role)}</span>
+                </div>
+                <div class="card-body">
+                  <form data-post-form novalidate>
+                    <div class="checkin-form">
+                      <div>
+                        ${dropzoneMarkup({ label: '上传作品图片', hint: '手绘直接拍纸；板绘建议同时附上绘画过程与软件截图' })}
+                      </div>
+                      <div class="checkin-aside">
+                        <div class="field">
+                          <label for="post-title">作品名 <span class="req">*</span></label>
+                          <input class="input" id="post-title" name="title" maxlength="60" placeholder="给这幅画起个名字" required>
+                        </div>
+                        <div class="field">
+                          <label for="post-category">分类 <span class="req">*</span></label>
+                          <select class="select" id="post-category" name="category">
+                            <option value="fanart">同人</option>
+                            <option value="oc">OC</option>
+                            <option value="art">艺术</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label for="post-description">作品说明 <span class="faint">（选填）</span></label>
+                          <textarea class="textarea" id="post-description" name="description" maxlength="3000" placeholder="关于这幅画，想说的都可以写在这里。"></textarea>
+                        </div>
+                        <div class="field">
+                          <label for="post-tags">标签 <span class="faint">（选填，用逗号分隔；新标签会自动建立）</span></label>
+                          <input class="input" id="post-tags" name="tags" maxlength="160" placeholder="例如：厚涂，海边，原创角色">
+                        </div>
+                        <label class="checkbox policy-check">
+                          <input type="checkbox" name="policyAgreed" required>
+                          <span>我确认：这不是 AI 融图或 AI 生图；作品为本人原创，或搬运已获得作者本人明确授权；我不会将站内画作截图外传。</span>
+                        </label>
+                        <div class="form-actions">
+                          <button class="btn btn--cinnabar" type="submit">提交审核</button>
+                          <span class="faint" style="font-size:11px">审核通过后才会出现在画廊</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="form-error" hidden></div>
+                  </form>
+                </div>
+              </section>`
+        }
+
+        <section class="card">
+          <div class="card-head">
+            <div><h3>我的作品</h3><p>${approved} 幅已公开 · ${pending} 幅待审核</p></div>
+          </div>
+          <div class="card-body">${memberWorks(postsData.posts)}</div>
+        </section>
+
+        <section class="card" id="favorites">
+          <div class="card-head">
+            <div><h3>我的收藏</h3><p>${favorites.length} 幅喜欢的画</p></div>
+            <a class="link-btn" href="#/studio?tab=favorites">查看全部</a>
+          </div>
+          <div class="card-body">
+            ${
+              favorites.length
+                ? memberWorks(favorites.slice(0, 6), { manage: false })
+                : emptyBlock('还没有收藏', '在作品页点「收藏」，喜欢的画会留在这里。')
+            }
+          </div>
+        </section>
+
+        <section class="card" id="my-events">
+          <div class="card-head">
+            <div><h3>我的活动申请</h3><p>发起一个主题，让岛民一起画。</p></div>
+            <a class="link-btn" href="#/events">活动页</a>
+          </div>
+          <div class="card-body">
+            ${
+              myEvents.length
+                ? `<div class="event-application-list">
+                    ${myEvents
+                      .map(
+                        (event) => `
+                          <a class="event-application" href="#/events/${escapeHtml(event.id)}">
+                            <div>
+                              <strong>${escapeHtml(event.title)}</strong>
+                              <span>${formatDate(event.startDate)} — ${formatDate(event.endDate)}</span>
+                            </div>
+                            ${statusChip(event.status)}
+                          </a>`,
+                      )
+                      .join('')}
+                  </div>`
+                : emptyBlock('还没有申请过活动', '在活动页点「申请活动」，写下你想发起的主题。')
+            }
+          </div>
+        </section>
+      </div>
+      <aside class="stack">
+        ${accountCard(me)}
+        ${moderatorCard(me, eligibility)}
+        ${
+          me.role === 'moderator' || me.role === 'admin'
+            ? `<a class="rules-mini" href="#/review?tab=oversight" style="display:block;text-decoration:none"><h4>${icon('shield')}审核员监督</h4><ul><li>对不合格的审核员发起监督投票，超过 80% 同意后撤销身份。</li><li>屿主也可以直接撤销审核员。</li></ul></a>`
+            : ''
+        }
+        ${
+          me.role === 'moderator' || me.role === 'admin'
+            ? `<div class="rules-mini"><h4>${icon('shield')}审核提醒</h4><ul><li>作品、打卡与转正申请都在审核台处理。</li><li>不能审核自己的作品。</li><li>驳回时请写清楚原因。</li></ul></div>`
+            : `<div class="rules-mini"><h4>${icon('palette')}发布守则</h4><ul><li>只发布自己的作品；转载、描图、AI 直出请勿提交。</li><li>同人请尊重原作与角色。</li><li>作品会经过审核，审核意见只对作者和审核团队可见。</li></ul></div>`
+        }
+      </aside>
+    </div>`;
+}
+
+export async function renderStudio(root) {
+  root.innerHTML = `<div class="page container">${loadingBlock('正在铺开你的画纸…')}</div>`;
+  const meData = await refreshMe();
+  if (!meData) {
+    navigate('/login?next=%2Fstudio', { replace: true });
+    return;
+  }
+  let checkinData;
+  let postsData;
+  let favoritesData;
+  let eventsData;
+  try {
+    [checkinData, postsData, favoritesData, eventsData] = await Promise.all([
+      api('/api/checkins'),
+      api('/api/my/posts'),
+      api('/api/my/favorites'),
+      api('/api/my/events'),
+    ]);
+  } catch (error) {
+    root.innerHTML = `<div class="page container">${emptyBlock('画纸没铺开', error.message)}</div>`;
+    return;
+  }
+  if (!root.isConnected) return;
+  const me = meData.user;
+  const summary = meData.summary;
+  const checkins = checkinData.checkins || [];
+  const isPending = me.role === 'pending';
+
+  root.innerHTML = `
+    <div class="page container">
+      <div class="page-head">
+        <div>
+          <span class="eyebrow">${isPending ? 'Ten-day ritual' : 'Your island studio'}</span>
+          <h1>创作中心</h1>
+          <p>${isPending ? `你好，${escapeHtml(me.nickname)}。今天是十日之约的第 ${Math.min(summary.streak + (summary.checkedToday ? 0 : 1), summary.daysRequired)} 天。` : `你好，${escapeHtml(me.nickname)}。慢慢画，认真看。`}</p>
+        </div>
+        <div class="page-head__side">
+          ${roleBadge(me.role)}
+          <div style="margin-top:8px"><a class="link-btn" href="#/settings">账号设置</a></div>
+        </div>
+      </div>
+      ${
+        isPending
+          ? pendingView(me, summary, checkins)
+          : memberView(me, postsData, checkins, meData, favoritesData, eventsData)
+      }
+    </div>`;
+
+  root.querySelectorAll('[data-lightbox]').forEach((node) => {
+    node.addEventListener('click', () => lightbox(node.dataset.lightbox, node.dataset.lightboxAlt || ''));
+  });
+
+  const scrollButton = root.querySelector('[data-scroll-checkin]');
+  if (scrollButton) {
+    scrollButton.addEventListener('click', () => {
+      const form = root.querySelector('#checkin-form');
+      if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  if (isPending) {
+    const dropzones = root.querySelectorAll('[data-dropzone]');
+    dropzones.forEach((dropzone) => initDropzone(dropzone));
+    const form = root.querySelector('[data-checkin-form]');
+    if (form) {
+      const mediumHint = form.querySelector('[data-medium-hint]');
+      const mediumSwitch = form.querySelector('[data-medium-switch]');
+      const updateMediumHint = () => {
+        const medium = form.querySelector('input[name="medium"]:checked').value;
+        if (mediumHint) {
+          mediumHint.textContent =
+            medium === 'digital'
+              ? '板绘必须上传绘画过程或所用软件的截图；只交成图会被驳回。'
+              : '手绘请直接拍纸，不要只发截图。';
+        }
+      };
+      mediumSwitch.addEventListener('change', updateMediumHint);
+      updateMediumHint();
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        showFormError(form, '');
+        const medium = form.querySelector('input[name="medium"]:checked').value;
+        const image = getDropzoneValue(dropzones[0]);
+        const processImage = getDropzoneValue(dropzones[1]);
+        if (!image) {
+          showFormError(form, '请先上传今天的绘画记录。');
+          return;
+        }
+        if (medium === 'digital' && !processImage) {
+          showFormError(form, '板绘请同时上传绘画过程或所用软件的截图。');
+          return;
+        }
+        const button = form.querySelector('button[type="submit"]');
+        setBusy(button, true, '正在提交…');
+        try {
+          const data = await api('/api/checkins', {
+            method: 'POST',
+            body: { image, processImage, medium, note: form.note.value.trim() },
+          });
+          toast(data.message || '打卡已提交。', 'success');
+          window.Huiyu?.refreshShell?.();
+          await renderStudio(root);
+        } catch (error) {
+          showFormError(form, error.message);
+          setBusy(button, false);
+        }
+      });
+    }
+    const reapply = root.querySelector('[data-reapply-formal]');
+    if (reapply) {
+      reapply.addEventListener('click', async () => {
+        setBusy(reapply, true);
+        try {
+          await api('/api/applications/formal/reapply', { method: 'POST' });
+          toast('转正申请已重新提交。', 'success');
+          await renderStudio(root);
+        } catch (error) {
+          toast(error.message, 'error');
+          setBusy(reapply, false);
+        }
+      });
+    }
+    return;
+  }
+
+  const postDropzone = root.querySelector('[data-dropzone]');
+  if (postDropzone) initDropzone(postDropzone);
+  const postForm = root.querySelector('[data-post-form]');
+  if (postForm) {
+    postForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showFormError(postForm, '');
+      const image = getDropzoneValue(postForm.querySelector('[data-dropzone]'));
+      const title = postForm.title.value.trim();
+      if (!title || title.length < 2) return showFormError(postForm, '作品名至少需要 2 个字符。');
+      if (!image) return showFormError(postForm, '请上传作品图片。');
+      if (!postForm.policyAgreed.checked) {
+        return showFormError(postForm, '请先确认原创与内容规则。');
+      }
+      const tags = postForm.tags.value
+        .split(/[,，\s#]+/)
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+        .slice(0, 8);
+      const button = postForm.querySelector('button[type="submit"]');
+      setBusy(button, true, '正在提交…');
+      try {
+        await api('/api/posts', {
+          method: 'POST',
+          body: {
+            image,
+            title,
+            category: postForm.category.value,
+            description: postForm.description.value.trim(),
+            tags,
+            policyAgreed: true,
+          },
+        });
+        toast('作品已提交审核。', 'success');
+        await renderStudio(root);
+      } catch (error) {
+        showFormError(postForm, error.message);
+        setBusy(button, false);
+      }
+    });
+  }
+
+  root.querySelectorAll('[data-delete-post]').forEach((button) => {
+    button.addEventListener('click', async (event) => {
+      event.preventDefault();
+      const id = button.dataset.deletePost;
+      const ok = await promptDialog({
+        title: '删除这幅作品？',
+        message: '删除后无法恢复。已经公开的作品也会从画廊消失。',
+        label: '输入「删除」确认',
+        placeholder: '删除',
+        required: true,
+        confirmText: '确认删除',
+      });
+      if (ok !== '删除') return;
+      try {
+        await api(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        toast('作品已删除。');
+        await renderStudio(root);
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  });
+
+  const applyButton = root.querySelector('[data-apply-moderator]');
+  if (applyButton) {
+    applyButton.addEventListener('click', async () => {
+      const note = await promptDialog({
+        title: '申请加入审核团队',
+        message: '请简单说说你的创作经历，以及为什么想做审核员。屿主会看到这段话。',
+        label: '申请理由',
+        placeholder: '例如：画画五年，主要画 OC 和厚涂，想帮社区把好内容关。',
+        required: true,
+        confirmText: '提交申请',
+      });
+      if (!note) return;
+      setBusy(applyButton, true);
+      try {
+        await api('/api/applications/moderator', { method: 'POST', body: { note } });
+        toast('审核员申请已提交。', 'success');
+        await renderStudio(root);
+      } catch (error) {
+        toast(error.message, 'error');
+        setBusy(applyButton, false);
+      }
+    });
+  }
+}
