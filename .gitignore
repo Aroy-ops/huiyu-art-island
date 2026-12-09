@@ -1,0 +1,9 @@
+node_modules/
+data/db.json
+data/uploads/*
+!data/uploads/.gitkeep
+.tmp/
+.tmp2/
+.tmp-*/
+.testdata*/
+*.log
