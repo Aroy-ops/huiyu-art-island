@@ -108,7 +108,7 @@ export async function renderHome(root, query) {
   const showHero = !q && !category && !tag && page === 1;
 
   if (!canView()) {
-    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding)}</div>`;
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
 
@@ -126,7 +126,7 @@ export async function renderHome(root, query) {
     state.site = site;
   } catch (error) {
     if (error.code === 'onboarding_view') {
-      root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding)}</div>`;
+      root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
       return;
     }
     root.innerHTML = `<div class="page container">${emptyBlock('海面起雾了', error.message)}</div>`;

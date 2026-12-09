@@ -100,7 +100,7 @@ function commentsHtml(comments, total, sort, post) {
 
 export async function renderWork(root, id) {
   if (!canView()) {
-    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding)}</div>`;
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
 
@@ -117,7 +117,7 @@ export async function renderWork(root, id) {
     }
   } catch (error) {
     if (error.code === 'onboarding_view') {
-      root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding)}</div>`;
+      root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
       return;
     }
     root.innerHTML = `<div class="page container container--narrow">${emptyBlock(
@@ -137,6 +137,15 @@ export async function renderWork(root, id) {
   const isAdmin = me && me.role === 'admin';
   const likeAllowed = Boolean(me && canLike());
   const fullAllowed = Boolean(me && canFull());
+  const hiddenNote = post.author.hideWorks
+    ? `<div class="status-banner status-banner--pending">
+        <div>${icon('eye-off')}</div>
+        <div>
+          <strong>${own ? '你已隐藏这幅作品' : '作者已隐藏作品'}</strong>
+          <span class="muted">${own ? '其他人看不到它；你可以在账号设置里重新公开。' : '只有作者、屿主和审核员可以看到。'}</span>
+        </div>
+      </div>`
+    : '';
   const statusNote = post.status !== 'approved'
     ? `
       <div class="status-banner status-banner--${post.status}">
@@ -153,6 +162,7 @@ export async function renderWork(root, id) {
   root.innerHTML = `
     <div class="work-page container">
       <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
+      ${hiddenNote}
       ${statusNote}
       <div class="work-layout">
         <div>

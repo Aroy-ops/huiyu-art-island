@@ -56,7 +56,7 @@ export function parseLocation() {
 }
 
 export function canView() {
-  return !state.me || state.me.role !== 'pending' || Boolean(state.onboarding && state.onboarding.canView);
+  return Boolean(state.me) && (state.me.role !== 'pending' || Boolean(state.onboarding && state.onboarding.canView));
 }
 
 export function canLike() {

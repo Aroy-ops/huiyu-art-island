@@ -82,6 +82,15 @@ export async function renderSettings(root) {
             </form>
           </section>
 
+          <section class="settings-section" id="works-visibility">
+            <h3>作品可见性</h3>
+            <p>开启后，其他人无法在画廊、搜索、标签页和你的主页看到你的作品；你自己、屿主和审核员仍然可以看到。</p>
+            <div class="switch-row" style="padding-top:0">
+              <div><strong>隐藏我的作品</strong><span>你的作品不会被删除，只是对外隐藏；随时可以重新公开。</span></div>
+              <label class="switch"><input type="checkbox" data-hide-works ${me.hideWorks ? 'checked' : ''}><i></i></label>
+            </div>
+          </section>
+
           <section class="settings-section" id="privacy">
             <h3>防骚扰</h3>
             <p>你可以关闭私信，只接受自己愿意的交流；也可以拉黑具体的人。</p>
@@ -240,6 +249,28 @@ export async function renderSettings(root) {
         window.Huiyu?.refreshShell?.();
         await renderSettings(root);
       } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  }
+
+  const hideWorks = root.querySelector('[data-hide-works]');
+  if (hideWorks) {
+    hideWorks.addEventListener('change', async () => {
+      try {
+        const data = await api('/api/auth/preferences', {
+          method: 'PATCH',
+          body: { hideWorks: hideWorks.checked },
+        });
+        if (state.me) state.me.hideWorks = data.user.hideWorks;
+        toast(
+          hideWorks.checked
+            ? '已隐藏你的作品，其他人不会再看到它们。'
+            : '作品已重新公开。',
+          'success',
+        );
+      } catch (error) {
+        hideWorks.checked = !hideWorks.checked;
         toast(error.message, 'error');
       }
     });

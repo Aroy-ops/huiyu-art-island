@@ -113,7 +113,7 @@ export async function renderTags(root) {
 
 export async function renderTag(root, name) {
   if (!canView()) {
-    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding)}</div>`;
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开这个抽屉…')}</div>`;

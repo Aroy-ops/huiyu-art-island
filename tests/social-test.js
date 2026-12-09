@@ -118,8 +118,10 @@ async function main() {
   });
   check('发表评论', comment.status === 200);
   const commentId = comment.data.comment.id;
-  const commentList = await request(`/api/posts/${postId}/comments`);
-  check('未登录也可以查看评论', commentList.status === 200 && commentList.data.comments.length === 1);
+  const guestComments = await request(`/api/posts/${postId}/comments`);
+  check('未登录不能查看评论', guestComments.status === 401 && guestComments.data.code === 'login_required');
+  const commentList = await request(`/api/posts/${postId}/comments`, { cookie: userB.cookie });
+  check('登录后可以查看评论', commentList.status === 200 && commentList.data.comments.length === 1);
 
   const likePost = await request(`/api/posts/${postId}/like`, { method: 'POST', cookie: userB.cookie });
   check('点赞作品', likePost.status === 200 && likePost.data.liked === true && likePost.data.count === 1);
@@ -131,7 +133,7 @@ async function main() {
     body: { content: '谢谢，光是从窗边来的。', parentId: commentId },
   });
   check('回复评论', reply.status === 200 && reply.data.comment.parentId === commentId);
-  const threaded = await request(`/api/posts/${postId}/comments?sort=hot`);
+  const threaded = await request(`/api/posts/${postId}/comments?sort=hot`, { cookie: userB.cookie });
   check(
     '评论区按热度聚合回复',
     threaded.status === 200 &&
@@ -157,7 +159,7 @@ async function main() {
     body: { decision: 'resolve', note: '测试处理：隐藏评论。' },
   });
   check('举报成立并处理评论', resolveComment.status === 200);
-  const commentAfter = await request(`/api/posts/${postId}/comments`);
+  const commentAfter = await request(`/api/posts/${postId}/comments`, { cookie: userB.cookie });
   check('被处理评论不再公开', commentAfter.data.comments.length === 0);
 
   // 头像
@@ -167,7 +169,7 @@ async function main() {
     body: { image: IMAGE },
   });
   check('上传头像', avatar.status === 200 && Boolean(avatar.data.user.avatar));
-  const profile = await request(`/api/users/${userA.data.user.id}`);
+  const profile = await request(`/api/users/${userA.data.user.id}`, { cookie: userB.cookie });
   check('头像显示在创作者页', Boolean(profile.data.user.avatar));
 
   // 活动
@@ -189,7 +191,7 @@ async function main() {
     body: { decision: 'approve' },
   });
   check('屿主通过活动', eventApprove.status === 200);
-  const eventList = await request('/api/events');
+  const eventList = await request('/api/events', { cookie: userB.cookie });
   check('活动出现在公开页', eventList.data.events.some((item) => item.title === '社交测试活动'));
 
   // 私信
@@ -255,7 +257,7 @@ async function main() {
       body: { decision: 'resolve', note: '测试处理：移除作品。' },
     });
     check('举报成立并移除作品', resolvePost.status === 200);
-    const hiddenPost = await request(`/api/posts/${postId}`);
+    const hiddenPost = await request(`/api/posts/${postId}`, { cookie: userB.cookie });
     check('被移除作品不再公开', hiddenPost.status === 404);
   }
 

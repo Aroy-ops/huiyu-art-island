@@ -454,7 +454,7 @@ export function loadingBlock(text = '正在取画…') {
   return `<div class="loading-block"><span class="spinner"></span><span>${escapeHtml(text)}</span></div>`;
 }
 
-export function onboardingLockHtml(info, { title = '先画两天，再看海。', message = '' } = {}) {
+export function onboardingLockHtml(info, { title = '先画两天，再看海。', message = '', guest = false } = {}) {
   const approved = info ? info.approved || 0 : 0;
   const steps = [
     { days: 2, label: '解锁看画', done: info && info.canView, remain: info ? info.viewRemaining : 2 },
@@ -464,8 +464,13 @@ export function onboardingLockHtml(info, { title = '先画两天，再看海。'
   return `
     <div class="onboarding-lock">
       <span class="onboarding-lock__seal">${icon('eye')}</span>
-      <h2>${escapeHtml(title)}</h2>
-      <p>${escapeHtml(message || `你已通过 ${approved} 天打卡。画满 2 天可以先看画，画满 4 天可以点赞，画满 10 天解锁全部功能。`)}</p>
+      <h2>${escapeHtml(guest ? '先登岛，再画两天。' : title)}</h2>
+      <p>${escapeHtml(
+        message ||
+          (guest
+            ? '登录后完成 2 天审核通过的打卡，才能看到其他人的作品。画满 4 天可以点赞，画满 10 天解锁全部功能。'
+            : `你已通过 ${approved} 天打卡。画满 2 天可以先看画，画满 4 天可以点赞，画满 10 天解锁全部功能。`),
+      )}</p>
       <div class="unlock-steps">
         ${steps
           .map(
@@ -478,7 +483,14 @@ export function onboardingLockHtml(info, { title = '先画两天，再看海。'
           )
           .join('')}
       </div>
-      <a class="btn btn--cinnabar" href="#/studio">去完成今日打卡 ${icon('arrow-right')}</a>
+      ${
+        guest
+          ? `<div class="onboarding-lock__actions">
+              <a class="btn btn--cinnabar" href="#/register">申请登岛 ${icon('arrow-right')}</a>
+              <a class="btn btn--ghost" href="#/login">已有账号，去登录</a>
+            </div>`
+          : `<a class="btn btn--cinnabar" href="#/studio">去完成今日打卡 ${icon('arrow-right')}</a>`
+      }
     </div>`;
 }
 

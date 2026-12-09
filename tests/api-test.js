@@ -51,9 +51,8 @@ async function main() {
   const health = await request('/api/health');
   check('健康检查', health.status === 200 && health.data.ok, JSON.stringify(health.data));
 
-  const gallery = await request('/api/gallery?pageSize=3');
-  check('公开画廊返回示例作品', gallery.status === 200 && gallery.data.items.length === 3, `status=${gallery.status}`);
-  check('画廊分类计数', gallery.data.items.every((item) => ['fanart', 'oc', 'art'].includes(item.category)));
+  const guestGallery = await request('/api/gallery?pageSize=3');
+  check('未登录不能查看画廊', guestGallery.status === 401 && guestGallery.data.code === 'login_required');
 
   const badLogin = await request('/api/auth/login', { method: 'POST', body: { username: 'yuzhu', password: 'wrong' } });
   check('错误密码被拒绝', badLogin.status === 401);
@@ -67,6 +66,10 @@ async function main() {
 
   const me = await request('/api/auth/me', { cookie: adminCookie });
   check('获取当前账号', me.status === 200 && me.data.user.id === 'u_admin');
+
+  const gallery = await request('/api/gallery?pageSize=3', { cookie: adminCookie });
+  check('登录后可以查看画廊', gallery.status === 200 && gallery.data.items.length === 3, `status=${gallery.status}`);
+  check('画廊分类正确', gallery.data.items.every((item) => ['fanart', 'oc', 'art'].includes(item.category)));
 
   const username = 'testislander';
   const register = await request('/api/auth/register', {
@@ -148,7 +151,7 @@ async function main() {
   const postId = post.data.post.id;
 
   const publicBefore = await request(`/api/posts/${postId}`);
-  check('待审作品不对外公开', publicBefore.status === 404);
+  check('未登录看不到待审作品', publicBefore.status === 401);
 
   const approvePost = await request(`/api/review/posts/${postId}`, {
     method: 'POST',
@@ -157,13 +160,13 @@ async function main() {
   });
   check('作品审核通过', approvePost.status === 200);
 
-  const publicAfter = await request(`/api/posts/${postId}`);
-  check('通过后作品公开', publicAfter.status === 200 && publicAfter.data.post.status === 'approved');
+  const publicAfter = await request(`/api/posts/${postId}`, { cookie: userCookie2 });
+  check('通过后作品对登录用户公开', publicAfter.status === 200 && publicAfter.data.post.status === 'approved');
 
-  const search = await request('/api/gallery?q=' + encodeURIComponent('海风'));
+  const search = await request('/api/gallery?q=' + encodeURIComponent('海风'), { cookie: adminCookie });
   check('搜索到新作品', search.status === 200 && search.data.total === 1, JSON.stringify(search.data));
 
-  const category = await request('/api/gallery?category=oc');
+  const category = await request('/api/gallery?category=oc', { cookie: adminCookie });
   check('按分类筛选', category.status === 200 && category.data.items.every((item) => item.category === 'oc'));
 
   const settings = await request('/api/admin/settings', { cookie: adminCookie });
@@ -294,6 +297,21 @@ async function main() {
     body: { image: IMAGE, processImage: IMAGE, medium: 'digital', note: '附上软件截图' },
   });
   check('板绘附过程图后可以提交', withProcess.status === 200 && withProcess.data.checkin.medium === 'digital');
+
+  const hideWorks = await request('/api/auth/preferences', {
+    method: 'PATCH',
+    cookie: userCookie2,
+    body: { hideWorks: true },
+  });
+  check('可以隐藏自己的作品', hideWorks.status === 200 && hideWorks.data.user.hideWorks === true);
+  const hiddenGallery = await request('/api/gallery?pageSize=48', { cookie: adminCookie });
+  check('隐藏作品不出现在画廊', hiddenGallery.status === 200 && !hiddenGallery.data.items.some((item) => item.id === postId));
+  const showWorks = await request('/api/auth/preferences', {
+    method: 'PATCH',
+    cookie: userCookie2,
+    body: { hideWorks: false },
+  });
+  check('可以重新公开作品', showWorks.status === 200 && showWorks.data.user.hideWorks === false);
 
   const adminPosts = await request('/api/admin/posts?pageSize=50', { cookie: adminCookie });
   check('后台可以看到作品列表', adminPosts.status === 200 && adminPosts.data.posts.some((item) => item.id === postId));

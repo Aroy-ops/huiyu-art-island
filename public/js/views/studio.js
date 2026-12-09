@@ -384,6 +384,11 @@ function memberView(me, postsData, checkins, meData, favoritesData, eventsData) 
       <div><b>${eligibility ? eligibility.distinctDays : 0}</b><span>发布作品的不同天</span></div>
       <div><b>${me.role === 'member' ? '岛民' : me.role === 'moderator' ? '审核员' : '屿主'}</b><span>当前身份</span></div>
     </div>
+    ${
+      me.hideWorks
+        ? `<div class="status-banner" style="margin-bottom:18px"><div>${icon('eye-off')}</div><div><strong>你的作品当前已隐藏</strong><span class="muted">其他人无法在画廊、搜索、标签和你的主页看到它们。<a href="#/settings">去设置重新公开</a></span></div></div>`
+        : ''
+    }
     <div class="dash-grid">
       <div class="stack">
         ${

@@ -5842,3 +5842,11 @@ table.data tr:hover td {
 .admin-post-table {
   min-width: 900px;
 }
+
+.onboarding-lock__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}

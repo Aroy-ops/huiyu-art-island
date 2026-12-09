@@ -16,7 +16,7 @@ import { openReportModal } from '../report.js';
 
 export async function renderProfile(root, id) {
   if (!canView()) {
-    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding)}</div>`;
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
   root.innerHTML = `<div class="page container">${loadingBlock('正在找这位创作者…')}</div>`;
@@ -70,11 +70,19 @@ export async function renderProfile(root, id) {
         }
       </div>
 
+      ${
+        user.hideWorks && own
+          ? `<div class="status-banner" style="margin-top:26px"><div>${icon('eye-off')}</div><div><strong>你的作品当前已隐藏</strong><span class="muted">其他人无法在画廊、搜索和你的主页看到它们。可以到账号设置重新公开。</span></div></div>`
+          : ''
+      }
+
       <div class="section-head" style="margin-top:42px">
-        <div><h2>作品</h2><p>${posts.length} 幅公开作品</p></div>
+        <div><h2>作品</h2><p>${data.worksHidden ? '作品已隐藏' : `${posts.length} 幅公开作品`}</p></div>
       </div>
       ${
-        posts.length
+        data.worksHidden
+          ? emptyBlock('这位创作者隐藏了作品', '作品暂时不公开，等创作者重新公开后再来看吧。')
+          : posts.length
           ? `<div class="works-grid profile-grid">
               ${posts
                 .map(

@@ -78,7 +78,7 @@ function applyEventModal(onCreated) {
 
 export async function renderEvents(root) {
   if (!canView()) {
-    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding)}</div>`;
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
   root.innerHTML = `<div class="page container">${loadingBlock('正在布置活动场地…')}</div>`;
@@ -137,7 +137,7 @@ export async function renderEvents(root) {
 
 export async function renderEvent(root, id) {
   if (!canView()) {
-    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding)}</div>`;
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开活动…')}</div>`;
