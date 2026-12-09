@@ -1,0 +1,239 @@
+# 绘屿 · Huiyu
+
+![绘屿首页](docs/preview-home.png)
+
+一座需要「十日之约」才能登岛的绘画社区。注册账号后连续 10 天上传绘画记录，由屿主/审核员逐幅审核，全部通过并转正后才算正式岛民；正式岛民可以发布同人、OC、艺术作品，所有作品先审后发。
+
+当前版本是可直接运行的完整原型：零第三方依赖，Node.js 原生 HTTP 服务 + JSON 数据文件 + 原生 ES Modules 前端。
+
+## 快速开始
+
+双击 `start.cmd`，或在项目目录运行：
+
+```powershell
+node server.js
+```
+
+本机没有全局 Node 时，`start.cmd` 会使用 DeepSeek Harness 自带的 Node（`C:\Users\33925\.dsh\...\node.exe`）。也可以手动：
+
+```powershell
+& "C:\Users\33925\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe" server.js
+```
+
+打开 <http://127.0.0.1:3000>。
+
+### 初始账号
+
+| 身份 | 登录账号 | 昵称 | 初始密码 |
+| --- | --- | --- |
+| 屿主（管理员 / 审核权限） | `yuzhu` | `屿主` | `Huiyu@2026` |
+
+屿主账号拥有审核台与后台的全部权限，就是你要的「审核员账号」。首次登录后请到「账号设置」修改密码。忘记密码可运行：
+
+```powershell
+node scripts/reset-admin.js "新的密码"
+```
+
+## 上传到 GitHub
+
+这是一个完整的 Node.js 全栈项目，**不是纯静态网页**。`public/` 里是 HTML/CSS/JS 前端，`lib/` 和 `server.js` 是登录、数据库、审核、上传图片等后端。
+
+```powershell
+cd C:\Users\33925\Downloads\huiyu
+git init
+git add .
+git commit -m "绘屿：十日之约绘画社区"
+git branch -M main
+git remote add origin https://github.com/你的用户名/你的仓库名.git
+git push -u origin main
+```
+
+- `.gitignore` 已排除 `data/db.json`、`data/uploads/*`，不会把本机账号和上传图片传上去。
+- 仓库根目录直接是 `server.js`、`public/`、`lib/`、`package.json`，克隆后运行 `npm start`。
+- GitHub Pages 只能托管静态文件，**不能**运行这个项目的登录、数据库和审核接口。请部署到支持 Node.js 的平台（Render、Railway、Fly.io、VPS 等），或在本地运行。
+
+## 免费部署选择
+
+这个项目把数据存在本地 `data/`（JSON + 上传图片），所以平台必须提供**持久磁盘**，否则重启后账号和作品会丢。
+
+| 平台 | 免费额度 | 是否持久 | 适合 |
+|---|---|---|---|
+| Railway Free | 每月 $5 额度，1 个 0.5GB 卷 | 是 | 最省事，小流量 |
+| Fly.io Free | 每月 $5 额度，可创建卷 | 是 | 想常驻不休眠 |
+| Oracle Cloud Always Free | 4 OCPU / 24GB ARM 或 2 台微型 x86 | 是 | 长期免费，需自己装环境 |
+| Render Free | 750 小时/月 | 否 | 只适合演示，数据会丢 |
+| Koyeb Free | 512MB / 2GB 本地盘 | 否 | 只适合演示，不能挂卷 |
+| Cloudflare Pages / GitHub Pages | 静态托管 | 否 | 只能放静态展示版 |
+
+### Railway（推荐先试）
+
+1. 把完整源码推到 GitHub。
+2. Railway → New Project → Deploy from GitHub repo。
+3. Start Command 填 `node server.js`。
+4. 添加 Volume，Mount Path 填 `/data`。
+5. Variables 设置：
+
+```text
+HUIYU_DATA_DIR=/data
+HUIYU_ADMIN_USERNAME=yuzhu
+HUIYU_ADMIN_PASSWORD=换成你自己的强密码
+HUIYU_TRUST_PROXY=1
+HUIYU_COOKIE_SECURE=1
+```
+
+平台会自动提供 `PORT`，程序已兼容。免费卷只有 0.5GB，图片多了需要升级。
+
+### Fly.io
+
+```powershell
+fly launch
+fly volumes create huiyu_data --size 1
+```
+
+在 `fly.toml` 里挂载：
+
+```toml
+[mounts]
+  source = "huiyu_data"
+  destination = "/data"
+```
+
+设置同样的环境变量并 `fly deploy`。每月 $5 免费额度，1GB 卷 + 256MB 机器通常够用。
+
+### Oracle Cloud
+
+申请 Always Free 的 ARM 实例，安装 Node 20+，把项目放上去，用 systemd 守护 `node server.js` 即可。免费且磁盘持久，但申请和配置最折腾。
+
+> Render Free 和 Koyeb Free 没有持久卷，**不要**用来存真实账号、作品和上传图片。
+
+## 已实现的规则
+
+- **标志**：深色圆底上的单一白色「月亮 + F」块，不再使用多色羽毛。
+- **账号 + 昵称**：账号唯一、不可更改，只用于登录；昵称唯一、可修改，只用于展示。登录只用账号 + 密码，不再需要手机号或验证码。
+- **密码小眼睛**：登录、注册与修改密码时都可以切换显示/隐藏密码。
+- **严格渐进解锁**：未登录访客也不能查看作品；登录后通过 2 天审核打卡才能看画，通过 4 天解锁点赞，通过 10 天解锁评论、收藏、私信、标签与活动；发布作品仍需转正审核通过。
+- **隐藏作品**：在「账号设置 → 作品可见性」可以一键隐藏自己的全部作品；其他人无法在画廊、搜索、标签和主页看到，作者本人、屿主和审核员仍可见。
+- **点赞**：作品、评论都可以点赞；评论区按点赞数与时间排序，也可切换「最新」。
+- **评论区**：一级评论 + 折叠回复，回复按时间排列；评论可点赞、举报、删除。
+- **十日之约**：预备岛民每天只能提交 1 幅绘画记录；中断一天连续记录归零；被驳回当天可以重新提交；连续 10 天且 10 幅全部通过后自动生成转正申请。
+- **过程提示**：手绘请直接拍纸，不要只发截图；板绘必须同时上传绘画过程或所用软件截图，否则审核会驳回。
+- **亲审与团队审核**：屿主可审核打卡、作品、举报、活动与转正申请；审核员可审核作品、打卡（开关可关闭）、举报、活动与转正申请；审核员任命与账号封禁仅屿主可操作。
+- **作品画廊**：同人 / OC / 艺术三类；所有作品审核通过后才公开；作者可删除自己的作品；分类在桌面端改为左侧竖排导航，移动端为横排。
+- **搜索与标签**：按作品名、说明、标签、作者昵称搜索；岛民可以建立标签，发布作品时输入新标签也会自动建立。
+- **收藏 / 评论 / 举报**：作品可收藏、评论；作品、评论、用户都可以举报，审核团队在审核台处理并留痕。
+- **私信与防骚扰**：站内私信、关闭私信、拉黑用户；拉黑后对方不能发私信或评论你的作品。
+- **头像**：所有登录用户可以在账号设置上传/移除头像，头像会出现在评论、私信、创作者页。
+- **活动**：正式岛民可以申请活动，屿主/审核员通过后显示在活动页。
+- **审核记录**：每次作品审核都会记录审核员、决定、时间与意见，并展示在作品页。
+- **审核员监督**：审核员可对其他审核员发起监督审核，所有在职审核员投票，超过 80% 同意后撤销身份；屿主也可以直接任命或直接撤销。
+- **审核员晋升**：正式岛民在 **30 个不同日期**发布过审核通过的作品后，可以在创作中心申请；屿主在审核台确认后加入审核团队。
+- **审核员闲置降级**：审核员超过 **30 天**未登录，资格自动失效并降为正式岛民；屿主账号不受影响。
+- **IP 快速变动封禁**：同一账号在 **5 分钟**内出现 **3 个不同 IP** 时自动封禁并退出所有设备。屿主默认豁免，可在「管理后台 → 安全设置」关闭豁免或调整阈值。
+- **管理后台**：岛民搜索/筛选、作品管理、任命/撤销审核员、封禁/解封、重置密码、安全策略、操作日志。
+- **删除他人作品**：屿主可以在作品页直接删除任何人的作品，也可以在「管理后台 → 作品管理」搜索并删除；操作会记入日志。
+- **公告**：首次进入会弹出 AI、搬运、截图外传、描图抄袭、不良言论五条社区红线；每 7 天再次提醒，也可从页脚进入公告页。AI 条目注明「不代表否定 AI，融图和生图功能在本网站不支持」。
+
+## 数据与备份
+
+- 数据文件：`data/db.json`
+- 上传图片：`data/uploads/`
+- 示例插画：`public/demo/`
+
+备份时把 `data/` 整个目录复制走即可。删除 `data/db.json` 会重新初始化示例数据（会清空账号与审核记录，请先备份）。
+
+## 配置
+
+通过环境变量启动：
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `HUIYU_PORT` | `3000` | 监听端口 |
+| `HUIYU_HOST` | `0.0.0.0` | 监听地址 |
+| `HUIYU_DATA_DIR` | `./data` | 数据目录 |
+| `HUIYU_ADMIN_USERNAME` | `yuzhu` | 首次初始化时的屿主登录账号 |
+| `HUIYU_ADMIN_PASSWORD` | `Huiyu@2026` | 首次初始化时的屿主密码（仅首次生效） |
+| `HUIYU_ADMIN_NICKNAME` | `屿主` | 屿主昵称 |
+| `HUIYU_SESSION_DAYS` | `30` | 登录会话有效天数 |
+| `HUIYU_UPLOAD_MB` | `8` | 单张图片上限（MB） |
+| `HUIYU_TRUST_PROXY` | `0` | 部署在反向代理后设为 `1`，才会读取 `X-Forwarded-For` |
+| `HUIYU_COOKIE_SECURE` | `0` | HTTPS 部署时设为 `1` |
+
+示例：
+
+```powershell
+$env:HUIYU_PORT=8080
+$env:HUIYU_ADMIN_USERNAME="yuzhu"
+$env:HUIYU_ADMIN_PASSWORD="换成你自己的强密码"
+node server.js
+```
+
+## 账号与昵称规则
+
+- 账号（登录名）3–20 位，只能包含文字、字母、数字、下划线；大小写不敏感，保存时转为小写。
+- 账号唯一、注册后不可更改，只用于登录。
+- 昵称（展示名）2–16 字，全局唯一，可以随时在账号设置里修改。
+- **昵称不能与任何人的账号相同，账号也不能与任何人的昵称相同**，避免用展示名冒充账号。
+- 修改昵称后，旧昵称会保留 30 天，期间其他人不能抢注，防止冒用身份。
+- 修改昵称不会影响登录：例如账号 `yuzhu` 可以把昵称改成 `Aroy`，之后仍用 `yuzhu` 登录；`Aroy` 也不能再被其他人使用。
+
+不再需要短信服务商或手机号。早期带手机号的账号会自动获得一个登录账号（屿主为 `HUIYU_ADMIN_USERNAME`，其他账号为 `user_手机号后四位`），也可以继续用原手机号作为登录标识。
+
+## 上线部署建议
+
+1. 使用 `HUIYU_COOKIE_SECURE=1` + HTTPS；
+2. 反向代理（Nginx/Caddy）后设置 `HUIYU_TRUST_PROXY=1`，否则 IP 记录会全部是代理地址；
+3. 修改默认管理员密码；
+4. 定期备份 `data/`；
+5. 当前是单进程、JSON 文件存储，适合小规模社区。用户量上来后建议迁移到 SQLite/PostgreSQL，并把图片放到对象存储。
+
+> IP 快速变动规则对使用移动网络、公共 Wi-Fi、频繁切换代理的用户可能误伤。上线后如误封较多，可在后台把「不同 IP 数量阈值」调高，或关闭审核员/屿主的自动封禁豁免策略。
+
+## 测试
+
+```powershell
+# 业务规则测试（连续打卡、转正、晋升、闲置降级）
+node tests/domain-test.js
+
+# 接口与社交功能测试：需要另起一个测试服务
+$env:HUIYU_PORT=3100
+$env:HUIYU_DATA_DIR=".\.tmp\test-data"
+$env:HUIYU_TRUST_PROXY=1
+node server.js
+# 另开终端
+$env:TEST_BASE="http://127.0.0.1:3100"
+node tests/api-test.js
+node tests/social-test.js
+node tests/oversight-test.js
+```
+
+## 目录结构
+
+```text
+huiyu/
+├─ server.js                 HTTP 服务与静态资源
+├─ lib/
+│  ├─ routes/                auth / content / checkins / review / admin
+│  ├─ domain.js              十日之约、晋升、闲置降级、序列化
+│  ├─ auth.js                会话、密码、IP 封禁
+│  ├─ store.js               JSON 持久化
+│  ├─ seed.js                初始数据
+│  └─ images.js              图片校验与落盘
+├─ public/
+│  ├─ index.html
+│  ├─ css/app.css
+│  ├─ js/                    原生 SPA（api/state/ui/views）
+│  └─ demo/                  示例画作
+├─ data/                     db.json + uploads（运行时生成）
+├─ scripts/                  重置密码 / 手动解封
+├─ tests/                    业务与接口测试
+└─ start.cmd
+```
+
+## 后续可以继续加
+
+- 关注创作者、作品点赞与动态流
+- 举报申诉与审核员操作统计（完整审计已记录在后台日志）
+- 活动参与作品归档与活动专属页面
+- 标签合并、别名与更细的标签权限
+- 数据库迁移、对象存储与多实例部署
+- 对象存储、CDN、数据库迁移

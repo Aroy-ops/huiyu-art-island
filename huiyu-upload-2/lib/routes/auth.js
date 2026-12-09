@@ -1,0 +1,268 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const config = require('../config');
+const { ApiError, clientMeta } = require('../http');
+const { get, post, patch } = require('../router');
+const { hashPassword, verifyPassword } = require('../passwords');
+const { createSession, destroySession, publicUser } = require('../auth');
+const { parseCookies } = require('../http');
+const validate = require('../validate');
+const rateLimit = require('../ratelimit');
+const { nowIso, dayKey, formatDate } = require('../time');
+const domain = require('../domain');
+const { SESSION_COOKIE } = require('../auth');
+const {
+  findUsernameConflict,
+  findNicknameConflict,
+  identityMessage,
+  reserveNickname,
+  nameKey,
+} = require('../identity');
+
+const DUMMY = hashPassword('not-a-real-password-123');
+
+function unreadCount(store, userId) {
+  return store.db.notifications.filter((item) => item.userId === userId && !item.readAt).length;
+}
+
+function mePayload(store, user) {
+  const summary = user.role === 'pending' ? domain.checkinSummary(store, user) : null;
+  return {
+    ok: true,
+    user: publicUser(user, user),
+    summary,
+    onboarding: domain.onboarding(store, user),
+    eligibility: ['member', 'moderator', 'admin'].includes(user.role)
+      ? domain.moderatorEligibility(store, user)
+      : null,
+    unread: unreadCount(store, user.id),
+    unreadMessages: store.db.messages.filter(
+      (message) => message.toId === user.id && !message.readAt,
+    ).length,
+    review: ['moderator', 'admin'].includes(user.role) ? domain.reviewSummary(store) : null,
+    constants: {
+      checkinDays: config.constants.checkinDays,
+      moderatorWorks: config.constants.moderatorWorks,
+      moderatorInactiveDays: store.settings.moderatorInactiveDays,
+      ipWindowMinutes: store.settings.ipWindowMinutes,
+      ipDistinctLimit: store.settings.ipDistinctLimit,
+    },
+  };
+}
+
+function registerAuthRoutes() {
+  get(
+    '/api/site',
+    async (ctx) => {
+      return {
+        ok: true,
+        siteName: config.siteName,
+        stats: domain.publicStats(ctx.store),
+        registrationOpen: ctx.store.settings.registrationOpen !== false,
+        constants: {
+          checkinDays: config.constants.checkinDays,
+          moderatorWorks: config.constants.moderatorWorks,
+          moderatorInactiveDays: ctx.store.settings.moderatorInactiveDays,
+          ipWindowMinutes: ctx.store.settings.ipWindowMinutes,
+          ipDistinctLimit: ctx.store.settings.ipDistinctLimit,
+        },
+        announcements: {
+          version: 3,
+          title: '上岛之前，请读这几条',
+          subtitle: '绘屿只接受真实、原创、被尊重的画。',
+          items: [
+            {
+              title: '禁止 AI 融图与 AI 生图',
+              body: '不接受 AI 融合、AI 生成、AI 扩图或把 AI 结果当作手绘作品发布。请让每一笔都来自你自己的手。（备注：这不代表否定 AI；融图和生图功能在本网站不支持。）',
+            },
+            {
+              title: '禁止搬运与盗图',
+              body: '发布他人作品必须获得作者本人明确授权，并注明出处。未经授权的转载、二改都构成侵权。',
+            },
+            {
+              title: '禁止将画作截图外传',
+              body: '未经作者同意，不得把站内画作截图、保存或转发到其他网站、群聊和社交平台。',
+            },
+            {
+              title: '禁止描图与抄袭',
+              body: '描图、抄袭、未经授权的二改都不被接受。请尊重他人的作品与创作过程。',
+            },
+            {
+              title: '尊重他人，不发布不良言论',
+              body: '不攻击、侮辱、歧视或骚扰其他岛民。可以讨论作品，但不要伤害创作者。',
+            },
+          ],
+          footer: '违反以上规则的作品会被移除，账号可能被限制或封禁。举报入口在每幅作品与每条评论旁。',
+        },
+      };
+    },
+    { public: true },
+  );
+
+  post(
+    '/api/auth/register',
+    async (ctx) => {
+      if (ctx.store.settings.registrationOpen === false) {
+        throw new ApiError(403, '当前暂停开放注册，请稍后再来。', 'closed');
+      }
+      const username = validate.username(ctx.body.username);
+      const nickname = validate.nickname(ctx.body.nickname);
+      const password = validate.password(ctx.body.password);
+      const bucket = rateLimit.check(`register:ip:${ctx.ip}`, 12, 60 * 60 * 1000);
+      if (!bucket.allowed) throw new ApiError(429, '注册太频繁了，请稍后再试。', 'rate_limit');
+      if (nameKey(username) === nameKey(nickname)) {
+        throw new ApiError(400, '昵称不能与账号相同，请换一个展示名。', 'nickname_same');
+      }
+      const usernameConflict = findUsernameConflict(ctx.store, username);
+      if (usernameConflict) {
+        throw new ApiError(409, identityMessage('username', usernameConflict), 'username_exists');
+      }
+      const nicknameConflict = findNicknameConflict(ctx.store, nickname);
+      if (nicknameConflict) {
+        throw new ApiError(409, identityMessage('nickname', nicknameConflict), 'nickname_exists');
+      }
+      const { salt, hash } = hashPassword(password);
+      const user = {
+        id: ctx.store.nextId('u'),
+        username,
+        nickname,
+        phone: '',
+        bio: '',
+        passwordSalt: salt,
+        passwordHash: hash,
+        role: 'pending',
+        status: 'active',
+        createdAt: nowIso(),
+        formalAt: null,
+        lastLoginAt: nowIso(),
+        lastIp: ctx.ip,
+        ipEvents: [{ ip: ctx.ip, at: nowIso() }],
+        hue: crypto.randomInt(0, 360),
+        demo: false,
+        allowMessages: true,
+        nicknameHistory: [],
+        bannedReason: '',
+        bannedAt: null,
+      };
+      ctx.store.db.users.push(user);
+      ctx.store.addNotification(
+        user.id,
+        'welcome',
+        '欢迎来到绘屿',
+        `从今天开始，连续 ${config.constants.checkinDays} 天上传你的绘画记录，由审核团队逐幅查看。十日之后，正式登岛。`,
+        '#/studio',
+      );
+      ctx.store.addNotification(
+        'u_admin',
+        'new_user',
+        '新的预备岛民',
+        `@${username}（${nickname}）刚刚注册，等待第一幅打卡。`,
+        '#/admin',
+      );
+      ctx.store.audit(user, 'register', 'user', user.id, `用户名 @${username} 注册为预备岛民`, ctx.ip);
+      createSession(ctx.store, user, ctx.req, ctx.res);
+      ctx.store.save();
+      return { ...mePayload(ctx.store, user), status: 201 };
+    },
+    { public: true },
+  );
+
+  post(
+    '/api/auth/login',
+    async (ctx) => {
+      const identifier = String(ctx.body.username || ctx.body.identifier || ctx.body.phone || '').trim();
+      const password = String(ctx.body.password || '');
+      if (!identifier || identifier.length > 64) {
+        throw new ApiError(400, '请输入账号。', 'username');
+      }
+      const ipBucket = rateLimit.check(`login:ip:${ctx.ip}`, 30, 10 * 60 * 1000);
+      if (!ipBucket.allowed) throw new ApiError(429, '尝试次数过多，请稍后再试。', 'rate_limit');
+      const userBucket = rateLimit.check(`login:user:${identifier.toLowerCase()}`, 10, 10 * 60 * 1000);
+      if (!userBucket.allowed) throw new ApiError(429, '该账号尝试次数过多，请 10 分钟后再试。', 'rate_limit');
+
+      const user =
+        ctx.store.userByUsername(identifier) ||
+        (/^1[3-9]\d{9}$/.test(identifier) ? ctx.store.userByPhone(identifier) : null);
+      if (!user) {
+        verifyPassword(password, DUMMY.salt, DUMMY.hash);
+        throw new ApiError(401, '账号或密码不正确。', 'credentials');
+      }
+      if (!verifyPassword(password, user.passwordSalt, user.passwordHash)) {
+        throw new ApiError(401, '账号或密码不正确。', 'credentials');
+      }
+      if (user.status !== 'active') {
+        throw new ApiError(403, user.bannedReason || '账号已被限制，请联系屿主。', 'banned');
+      }
+
+      // 登录时也执行一次闲置审核员降级检查。
+      domain.sweepInactiveModerators(ctx.store);
+
+      const { trackIp } = require('../auth');
+      const guard = trackIp(ctx.store, user, ctx.req);
+      if (guard.banned) {
+        ctx.store.save();
+        throw new ApiError(403, user.bannedReason, 'banned');
+      }
+      user.lastLoginAt = nowIso();
+      user.lastIp = ctx.ip;
+      createSession(ctx.store, user, ctx.req, ctx.res);
+      ctx.store.audit(user, 'login', 'user', user.id, '登录成功', ctx.ip);
+      ctx.store.save();
+      return mePayload(ctx.store, user);
+    },
+    { public: true },
+  );
+
+  post('/api/auth/logout', async (ctx) => {
+    destroySession(ctx.store, ctx.req, ctx.res);
+    return { ok: true };
+  });
+
+  get('/api/auth/me', async (ctx) => {
+    return mePayload(ctx.store, ctx.user);
+  });
+
+  patch('/api/auth/profile', async (ctx) => {
+    const nickname = validate.nickname(ctx.body.nickname);
+    const bio = validate.text(ctx.body.bio, { max: 160, label: '简介' });
+    if (nickname !== ctx.user.nickname) {
+      const conflict = findNicknameConflict(ctx.store, nickname, { excludeId: ctx.user.id });
+      if (conflict) {
+        throw new ApiError(409, identityMessage('nickname', conflict), 'nickname_exists');
+      }
+      const previousNickname = ctx.user.nickname;
+      ctx.user.nickname = nickname;
+      reserveNickname(ctx.user, previousNickname);
+    }
+    ctx.user.bio = bio;
+    ctx.store.save();
+    return {
+      ok: true,
+      user: publicUser(ctx.user, ctx.user),
+      message: '资料已保存。账号不变，新昵称立即生效。',
+    };
+  });
+
+  post('/api/auth/password', async (ctx) => {
+    const current = String(ctx.body.current || '');
+    const next = validate.password(ctx.body.next);
+    if (!verifyPassword(current, ctx.user.passwordSalt, ctx.user.passwordHash)) {
+      throw new ApiError(400, '当前密码不正确。', 'password');
+    }
+    if (current === next) throw new ApiError(400, '新密码不能与当前密码相同。', 'password');
+    const { salt, hash } = hashPassword(next);
+    ctx.user.passwordSalt = salt;
+    ctx.user.passwordHash = hash;
+    const cookies = parseCookies(ctx.req.headers.cookie);
+    const currentToken = cookies[SESSION_COOKIE];
+    for (const [token, session] of Object.entries(ctx.store.db.sessions)) {
+      if (session.userId === ctx.user.id && token !== currentToken) delete ctx.store.db.sessions[token];
+    }
+    ctx.store.audit(ctx.user, 'change_password', 'user', ctx.user.id, '修改密码', ctx.ip);
+    ctx.store.save();
+    return { ok: true, message: '密码已更新，其他设备上的登录已退出。' };
+  });
+}
+
+module.exports = { registerAuthRoutes, mePayload };

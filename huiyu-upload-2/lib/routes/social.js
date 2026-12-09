@@ -1,0 +1,530 @@
+'use strict';
+
+const { ApiError } = require('../http');
+const { get, post, patch, del } = require('../router');
+const { userFromRequest, publicUser } = require('../auth');
+const { saveImage, deleteImage } = require('../images');
+const { nowIso } = require('../time');
+const validate = require('../validate');
+const rateLimit = require('../ratelimit');
+const domain = require('../domain');
+const { requireLevel } = require('../access');
+
+const REPORT_REASONS = new Set(['ai', 'repost', 'screenshot', 'harassment', 'other']);
+
+function blockedBetween(store, a, b) {
+  if (!a || !b || a === b) return false;
+  return store.db.blocks.some(
+    (block) =>
+      (block.userId === a && block.blockedId === b) || (block.userId === b && block.blockedId === a),
+  );
+}
+
+function requirePostVisible(store, viewer, post) {
+  const author = store.userById(post.userId);
+  if (
+    author &&
+    author.hideWorks &&
+    (!viewer || (viewer.id !== author.id && !['admin', 'moderator'].includes(viewer.role)))
+  ) {
+    throw new ApiError(404, '这幅作品已隐藏。', 'not_found');
+  }
+}
+
+function toggleLike(store, user, targetType, targetId) {
+  const existing = store.db.likes.find(
+    (like) =>
+      like.userId === user.id &&
+      like.targetType === targetType &&
+      like.targetId === targetId,
+  );
+  if (existing) {
+    store.db.likes = store.db.likes.filter((like) => like.id !== existing.id);
+    return {
+      liked: false,
+      count: domain.likeCount(store, targetType, targetId),
+    };
+  }
+  store.db.likes.push({
+    id: store.nextId('lk'),
+    userId: user.id,
+    targetType,
+    targetId,
+    createdAt: nowIso(),
+  });
+  return {
+    liked: true,
+    count: domain.likeCount(store, targetType, targetId),
+  };
+}
+
+function miniUser(user) {
+  if (!user) return { id: '', username: '', nickname: '已注销', hue: 14, avatar: '', role: 'member' };
+  return {
+    id: user.id,
+    username: user.username || '',
+    nickname: user.nickname,
+    hue: user.hue || 14,
+    avatar: user.avatar || '',
+    role: user.role,
+  };
+}
+
+function registerSocialRoutes() {
+  /* ---------------- 收藏 ---------------- */
+  post(
+    '/api/posts/:id/favorite',
+    async (ctx) => {
+      requireLevel(ctx.store, ctx.user, 'full');
+      const post = ctx.store.postById(ctx.params.id);
+      if (!post || post.status !== 'approved') throw new ApiError(404, '这幅作品不存在。', 'not_found');
+      requirePostVisible(ctx.store, ctx.user, post);
+      const existing = ctx.store.db.favorites.find(
+        (favorite) => favorite.postId === post.id && favorite.userId === ctx.user.id,
+      );
+      let favorited;
+      if (existing) {
+        ctx.store.db.favorites = ctx.store.db.favorites.filter((favorite) => favorite.id !== existing.id);
+        favorited = false;
+      } else {
+        ctx.store.db.favorites.push({
+          id: ctx.store.nextId('f'),
+          userId: ctx.user.id,
+          postId: post.id,
+          createdAt: nowIso(),
+        });
+        favorited = true;
+        if (post.userId !== ctx.user.id) {
+          ctx.store.addNotification(
+            post.userId,
+            'favorite',
+            '有人收藏了你的作品',
+            `${ctx.user.nickname} 收藏了《${post.title}》。`,
+            `#/work/${post.id}`,
+          );
+        }
+      }
+      ctx.store.save();
+      return { ok: true, favorited, count: domain.favoriteCount(ctx.store, post.id) };
+    },
+  );
+
+  get('/api/my/favorites', async (ctx) => {
+    const favorites = ctx.store.db.favorites
+      .filter((favorite) => favorite.userId === ctx.user.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((favorite) => ctx.store.postById(favorite.postId))
+      .filter((post) => post && post.status === 'approved')
+      .map((post) => domain.serializePost(ctx.store, post, ctx.user));
+    return { ok: true, posts: favorites, total: favorites.length };
+  });
+
+  /* ---------------- 评论 ---------------- */
+  get(
+    '/api/posts/:id/comments',
+    async (ctx) => {
+      const post = ctx.store.postById(ctx.params.id);
+      if (!post || post.status !== 'approved') throw new ApiError(404, '这幅作品不存在。', 'not_found');
+      const viewer = userFromRequest(ctx.store, ctx.req);
+      requireLevel(ctx.store, viewer, 'view');
+      requirePostVisible(ctx.store, viewer, post);
+      const sort = ctx.query.get('sort') === 'new' ? 'new' : 'hot';
+      const all = ctx.store.db.comments
+        .filter((comment) => comment.postId === post.id && comment.status === 'visible')
+        .filter((comment) => {
+          if (!viewer) return true;
+          if (comment.userId === viewer.id) return true;
+          return !blockedBetween(ctx.store, viewer.id, comment.userId);
+        })
+        .map((comment) => domain.serializeComment(ctx.store, comment, viewer));
+      const byId = new Map(all.map((comment) => [comment.id, comment]));
+      const top = [];
+      const replies = new Map();
+      for (const comment of all) {
+        const parent = comment.parentId ? byId.get(comment.parentId) : null;
+        if (parent && parent.id !== comment.id) {
+          if (!replies.has(parent.id)) replies.set(parent.id, []);
+          replies.get(parent.id).push(comment);
+        } else {
+          top.push(comment);
+        }
+      }
+      for (const [parentId, list] of replies) {
+        list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        const parent = byId.get(parentId);
+        if (parent) {
+          parent.replies = list;
+          parent.replyCount = list.length;
+        }
+      }
+      top.sort((a, b) => {
+        if (sort === 'new') return b.createdAt.localeCompare(a.createdAt);
+        if (b.likeCount !== a.likeCount) return b.likeCount - a.likeCount;
+        return b.createdAt.localeCompare(a.createdAt);
+      });
+      for (const comment of top) {
+        if (!comment.replies) {
+          comment.replies = [];
+          comment.replyCount = 0;
+        }
+      }
+      return { ok: true, comments: top, total: all.length, sort };
+    },
+    { public: true },
+  );
+
+  post(
+    '/api/posts/:id/comments',
+    async (ctx) => {
+      requireLevel(ctx.store, ctx.user, 'full');
+      const post = ctx.store.postById(ctx.params.id);
+      if (!post || post.status !== 'approved') throw new ApiError(404, '这幅作品不存在。', 'not_found');
+      requirePostVisible(ctx.store, ctx.user, post);
+      if (blockedBetween(ctx.store, ctx.user.id, post.userId)) {
+        throw new ApiError(403, '你与作者之间存在拉黑关系，暂时不能评论。', 'blocked');
+      }
+      const bucket = rateLimit.check(`comment:${ctx.user.id}`, 30, 60 * 60 * 1000);
+      if (!bucket.allowed) throw new ApiError(429, '评论太频繁了，休息一下。', 'rate_limit');
+      const content = validate.text(ctx.body.content, { min: 1, max: 500, label: '评论', required: true });
+      let parentId = null;
+      if (ctx.body.parentId) {
+        const parent = ctx.store.db.comments.find(
+          (item) => item.id === String(ctx.body.parentId) && item.postId === post.id && item.status === 'visible',
+        );
+        if (!parent) throw new ApiError(400, '要回复的评论不存在。', 'parent');
+        parentId = parent.parentId || parent.id;
+      }
+      const comment = {
+        id: ctx.store.nextId('cm'),
+        postId: post.id,
+        userId: ctx.user.id,
+        parentId,
+        content,
+        status: 'visible',
+        createdAt: nowIso(),
+        hiddenAt: null,
+        hiddenBy: null,
+      };
+      ctx.store.db.comments.push(comment);
+      if (post.userId !== ctx.user.id) {
+        ctx.store.addNotification(
+          post.userId,
+          'comment',
+          '有新的评论',
+          `${ctx.user.nickname} 评论了《${post.title}》：${content.slice(0, 60)}`,
+          `#/work/${post.id}`,
+        );
+      }
+      if (parentId) {
+        const parent = ctx.store.db.comments.find((item) => item.id === parentId);
+        if (parent && parent.userId !== ctx.user.id && parent.userId !== post.userId) {
+          ctx.store.addNotification(
+            parent.userId,
+            'reply',
+            '有人回复了你的评论',
+            `${ctx.user.nickname}：${content.slice(0, 60)}`,
+            `#/work/${post.id}`,
+          );
+        }
+      }
+      ctx.store.audit(ctx.user, 'comment_create', 'comment', comment.id, `评论《${post.title}》`, ctx.ip);
+      ctx.store.save();
+      return {
+        ok: true,
+        comment: domain.serializeComment(ctx.store, comment, ctx.user),
+        count: domain.visibleCommentCount(ctx.store, post.id),
+      };
+    },
+  );
+
+  post('/api/posts/:id/like', async (ctx) => {
+    requireLevel(ctx.store, ctx.user, 'like');
+    const post = ctx.store.postById(ctx.params.id);
+    if (!post || post.status !== 'approved') throw new ApiError(404, '这幅作品不存在。', 'not_found');
+    requirePostVisible(ctx.store, ctx.user, post);
+    const result = toggleLike(ctx.store, ctx.user, 'post', post.id);
+    ctx.store.save();
+    return { ok: true, ...result };
+  });
+
+  post('/api/comments/:id/like', async (ctx) => {
+    requireLevel(ctx.store, ctx.user, 'like');
+    const comment = ctx.store.db.comments.find((item) => item.id === ctx.params.id);
+    if (!comment || comment.status !== 'visible') throw new ApiError(404, '评论不存在。', 'not_found');
+    const commentPost = ctx.store.postById(comment.postId);
+    if (commentPost) requirePostVisible(ctx.store, ctx.user, commentPost);
+    const result = toggleLike(ctx.store, ctx.user, 'comment', comment.id);
+    ctx.store.save();
+    return { ok: true, ...result };
+  });
+
+  del('/api/comments/:id', async (ctx) => {
+    const comment = ctx.store.db.comments.find((item) => item.id === ctx.params.id);
+    if (!comment) throw new ApiError(404, '评论不存在。', 'not_found');
+    const post = ctx.store.postById(comment.postId);
+    const canDelete =
+      ctx.user.id === comment.userId ||
+      ctx.user.role === 'admin' ||
+      ctx.user.role === 'moderator' ||
+      (post && post.userId === ctx.user.id);
+    if (!canDelete) throw new ApiError(403, '没有权限删除这条评论。', 'forbidden');
+    comment.status = 'hidden';
+    comment.hiddenAt = nowIso();
+    comment.hiddenBy = ctx.user.id;
+    for (const reply of ctx.store.db.comments) {
+      if (reply.parentId === comment.id && reply.status === 'visible') {
+        reply.status = 'hidden';
+        reply.hiddenAt = nowIso();
+        reply.hiddenBy = ctx.user.id;
+      }
+    }
+    if (comment.userId !== ctx.user.id) {
+      ctx.store.addNotification(
+        comment.userId,
+        'comment_removed',
+        '一条评论被移除',
+        '你的评论已被作者或审核团队移除。',
+        post ? `#/work/${post.id}` : '#/notifications',
+      );
+    }
+    ctx.store.audit(ctx.user, 'comment_hide', 'comment', comment.id, '移除评论', ctx.ip);
+    ctx.store.save();
+    return { ok: true, count: post ? domain.visibleCommentCount(ctx.store, post.id) : 0 };
+  });
+
+  /* ---------------- 举报 ---------------- */
+  post(
+    '/api/reports',
+    async (ctx) => {
+      requireLevel(ctx.store, ctx.user, 'full');
+      const targetType = validate.oneOf(ctx.body.targetType, ['post', 'comment', 'user'], '举报对象');
+      const targetId = String(ctx.body.targetId || '');
+      const reason = validate.oneOf(ctx.body.reason, [...REPORT_REASONS], '举报原因');
+      const detail = validate.text(ctx.body.detail, { max: 500, label: '补充说明' });
+      let target = null;
+      if (targetType === 'post') target = ctx.store.postById(targetId);
+      if (targetType === 'comment') target = ctx.store.db.comments.find((item) => item.id === targetId);
+      if (targetType === 'user') target = ctx.store.userById(targetId);
+      if (!target) throw new ApiError(404, '举报对象不存在。', 'not_found');
+      if (targetType === 'user' && target.id === ctx.user.id) {
+        throw new ApiError(400, '不能举报自己。', 'self');
+      }
+      const bucket = rateLimit.check(`report:${ctx.user.id}`, 10, 24 * 60 * 60 * 1000);
+      if (!bucket.allowed) throw new ApiError(429, '今天提交的举报太多了。', 'rate_limit');
+      const duplicate = ctx.store.db.reports.find(
+        (report) =>
+          report.reporterId === ctx.user.id &&
+          report.targetType === targetType &&
+          report.targetId === targetId &&
+          report.status === 'pending',
+      );
+      if (duplicate) throw new ApiError(409, '你已举报过这个对象，审核团队正在处理。', 'duplicate');
+      const report = {
+        id: ctx.store.nextId('rp'),
+        reporterId: ctx.user.id,
+        targetType,
+        targetId,
+        reason,
+        detail,
+        status: 'pending',
+        createdAt: nowIso(),
+        handledBy: null,
+        handlerName: '',
+        handleNote: '',
+        handledAt: null,
+      };
+      ctx.store.db.reports.push(report);
+      for (const reviewer of ctx.store.db.users.filter(
+        (user) => user.role === 'admin' || user.role === 'moderator',
+      )) {
+        ctx.store.addNotification(
+          reviewer.id,
+          'report_pending',
+          '有新的举报',
+          `一条${targetType === 'post' ? '作品' : targetType === 'comment' ? '评论' : '用户'}举报等待处理。`,
+          '#/review?tab=reports',
+        );
+      }
+      ctx.store.audit(ctx.user, 'report_create', targetType, targetId, `举报原因：${reason}`, ctx.ip);
+      ctx.store.save();
+      return { ok: true, message: '举报已提交，审核团队会尽快处理。' };
+    },
+  );
+
+  /* ---------------- 拉黑 ---------------- */
+  get('/api/blocks', async (ctx) => {
+    const blocked = ctx.store.db.blocks
+      .filter((block) => block.userId === ctx.user.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((block) => {
+        const user = ctx.store.userById(block.blockedId);
+        return {
+          id: block.id,
+          createdAt: block.createdAt,
+          user: user ? miniUser(user) : null,
+        };
+      })
+      .filter((item) => item.user);
+    return { ok: true, blocks: blocked };
+  });
+
+  post('/api/blocks/:userId', async (ctx) => {
+    const target = ctx.store.userById(ctx.params.userId);
+    if (!target) throw new ApiError(404, '用户不存在。', 'not_found');
+    if (target.id === ctx.user.id) throw new ApiError(400, '不能拉黑自己。', 'self');
+    const existing = ctx.store.db.blocks.find(
+      (block) => block.userId === ctx.user.id && block.blockedId === target.id,
+    );
+    if (existing) {
+      ctx.store.db.blocks = ctx.store.db.blocks.filter((block) => block.id !== existing.id);
+      ctx.store.save();
+      return { ok: true, blocked: false, message: '已解除拉黑。' };
+    }
+    ctx.store.db.blocks.push({
+      id: ctx.store.nextId('b'),
+      userId: ctx.user.id,
+      blockedId: target.id,
+      createdAt: nowIso(),
+    });
+    ctx.store.audit(ctx.user, 'block_user', 'user', target.id, `拉黑 ${target.nickname}`, ctx.ip);
+    ctx.store.save();
+    return { ok: true, blocked: true, message: '已拉黑。对方将无法给你发私信或评论你的作品。' };
+  });
+
+  /* ---------------- 私信 ---------------- */
+  get('/api/messages/threads', async (ctx) => {
+    requireLevel(ctx.store, ctx.user, 'full');
+    const mine = ctx.store.db.messages.filter(
+      (message) => message.fromId === ctx.user.id || message.toId === ctx.user.id,
+    );
+    const groups = new Map();
+    for (const message of mine) {
+      const otherId = message.fromId === ctx.user.id ? message.toId : message.fromId;
+      const current = groups.get(otherId);
+      if (!current || message.createdAt > current.lastAt) {
+        groups.set(otherId, { otherId, lastAt: message.createdAt, lastMessage: message });
+      }
+    }
+    const threads = [...groups.values()]
+      .sort((a, b) => b.lastAt.localeCompare(a.lastAt))
+      .map((group) => {
+        const other = ctx.store.userById(group.otherId);
+        const unread = mine.filter(
+          (message) => message.fromId === group.otherId && message.toId === ctx.user.id && !message.readAt,
+        ).length;
+        return {
+          user: miniUser(other),
+          lastMessage: group.lastMessage.content,
+          lastAt: group.lastAt,
+          unread,
+        };
+      });
+    return { ok: true, threads };
+  });
+
+  get('/api/messages/:userId', async (ctx) => {
+    requireLevel(ctx.store, ctx.user, 'full');
+    const other = ctx.store.userById(ctx.params.userId);
+    if (!other) throw new ApiError(404, '用户不存在。', 'not_found');
+    const messages = ctx.store.db.messages
+      .filter(
+        (message) =>
+          (message.fromId === ctx.user.id && message.toId === other.id) ||
+          (message.fromId === other.id && message.toId === ctx.user.id),
+      )
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .slice(-300);
+    let changed = false;
+    for (const message of messages) {
+      if (message.fromId === other.id && message.toId === ctx.user.id && !message.readAt) {
+        message.readAt = nowIso();
+        changed = true;
+      }
+    }
+    if (changed) ctx.store.save();
+    const blocked = blockedBetween(ctx.store, ctx.user.id, other.id);
+    return {
+      ok: true,
+      other: publicUser(other, ctx.user),
+      messages: messages.map((message) => ({
+        ...message,
+        mine: message.fromId === ctx.user.id,
+      })),
+      blocked,
+      canSend: !blocked && other.allowMessages !== false,
+    };
+  });
+
+  post(
+    '/api/messages',
+    async (ctx) => {
+      requireLevel(ctx.store, ctx.user, 'full');
+      const toUserId = String(ctx.body.toUserId || '');
+      const other = ctx.store.userById(toUserId);
+      if (!other) throw new ApiError(404, '用户不存在。', 'not_found');
+      if (other.id === ctx.user.id) throw new ApiError(400, '不能给自己发私信。', 'self');
+      if (other.status !== 'active') throw new ApiError(400, '对方账号当前不可用。', 'user');
+      if (other.allowMessages === false) {
+        throw new ApiError(403, '对方关闭了私信，暂时无法发送。', 'messages_off');
+      }
+      if (blockedBetween(ctx.store, ctx.user.id, other.id)) {
+        throw new ApiError(403, '你们之间存在拉黑关系，无法发送私信。', 'blocked');
+      }
+      const bucket = rateLimit.check(`message:${ctx.user.id}`, 40, 60 * 60 * 1000);
+      if (!bucket.allowed) throw new ApiError(429, '私信发送太频繁了。', 'rate_limit');
+      const content = validate.text(ctx.body.content, { min: 1, max: 1000, label: '私信', required: true });
+      const message = {
+        id: ctx.store.nextId('msg'),
+        fromId: ctx.user.id,
+        toId: other.id,
+        content,
+        createdAt: nowIso(),
+        readAt: null,
+      };
+      ctx.store.db.messages.push(message);
+      if (ctx.store.db.messages.length > 10000) ctx.store.db.messages.splice(0, ctx.store.db.messages.length - 10000);
+      ctx.store.save();
+      return {
+        ok: true,
+        message: { ...message, mine: true },
+      };
+    },
+  );
+
+  /* ---------------- 头像与隐私偏好 ---------------- */
+  post('/api/auth/avatar', async (ctx) => {
+    if (!ctx.body.image) throw new ApiError(400, '请选择头像图片。', 'image_required');
+    const old = ctx.user.avatar;
+    const avatar = saveImage(ctx.body.image, 'avatar');
+    ctx.user.avatar = avatar;
+    if (old) deleteImage(old);
+    ctx.store.save();
+    return { ok: true, user: publicUser(ctx.user, ctx.user) };
+  });
+
+  del('/api/auth/avatar', async (ctx) => {
+    if (ctx.user.avatar) deleteImage(ctx.user.avatar);
+    ctx.user.avatar = '';
+    ctx.store.save();
+    return { ok: true, user: publicUser(ctx.user, ctx.user) };
+  });
+
+  patch('/api/auth/preferences', async (ctx) => {
+    if (ctx.body.allowMessages !== undefined) ctx.user.allowMessages = Boolean(ctx.body.allowMessages);
+    if (ctx.body.hideWorks !== undefined) {
+      ctx.user.hideWorks = Boolean(ctx.body.hideWorks);
+      ctx.store.audit(
+        ctx.user,
+        'privacy_hide_works',
+        'user',
+        ctx.user.id,
+        ctx.user.hideWorks ? '隐藏自己的作品' : '公开自己的作品',
+        ctx.ip,
+      );
+    }
+    ctx.store.save();
+    return { ok: true, user: publicUser(ctx.user, ctx.user) };
+  });
+}
+
+module.exports = { registerSocialRoutes, REPORT_REASONS, blockedBetween };

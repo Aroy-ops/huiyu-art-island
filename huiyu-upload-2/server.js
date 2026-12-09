@@ -1,0 +1,228 @@
+'use strict';
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const config = require('./lib/config');
+const { getStore } = require('./lib/store');
+const { registerRoutes } = require('./lib/routes');
+const { dispatch } = require('./lib/router');
+const { ApiError, sendJson, sendError, readBody, getClientIp, isSafeOrigin } = require('./lib/http');
+const { userFromRequest, expireStaleSessions } = require('./lib/auth');
+const { sweepInactiveModerators, publicStats } = require('./lib/domain');
+const { nowIso } = require('./lib/time');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy':
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+};
+
+const store = getStore();
+
+function safeJoin(base, requestPath) {
+  const decoded = decodeURIComponent(requestPath);
+  const normalized = path.normalize(decoded).replace(/^(\.\.[/\\])+/, '');
+  const full = path.join(base, normalized);
+  return full.startsWith(path.resolve(base)) ? full : null;
+}
+
+function serveFile(req, res, filePath, { immutable = false } = {}) {
+  let stat;
+  try {
+    stat = fs.statSync(filePath);
+  } catch {
+    return false;
+  }
+  if (!stat.isFile()) return false;
+  const ext = path.extname(filePath).toLowerCase();
+  const type = MIME[ext] || 'application/octet-stream';
+  res.writeHead(200, {
+    ...SECURITY_HEADERS,
+    'Content-Type': type,
+    'Content-Length': stat.size,
+    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'Last-Modified': stat.mtime.toUTCString(),
+  });
+  if (req.method === 'HEAD') {
+    res.end();
+    return true;
+  }
+  fs.createReadStream(filePath).pipe(res);
+  return true;
+}
+
+function serveStatic(req, res, pathname) {
+  if (pathname === '/') {
+    return serveFile(req, res, path.join(config.publicDir, 'index.html'));
+  }
+  if (pathname.startsWith('/uploads/')) {
+    const viewer = userFromRequest(store, req);
+    if (!viewer) {
+      res.writeHead(401, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('请先登录后查看图片。');
+      return true;
+    }
+    const filePath = safeJoin(path.join(config.dataDir, 'uploads'), pathname.slice('/uploads/'.length));
+    if (filePath && serveFile(req, res, filePath, { immutable: true })) return true;
+    return false;
+  }
+  if (pathname.startsWith('/demo/')) {
+    const filePath = safeJoin(path.join(config.publicDir, 'demo'), pathname.slice('/demo/'.length));
+    if (filePath && serveFile(req, res, filePath, { immutable: true })) return true;
+    return false;
+  }
+  const filePath = safeJoin(config.publicDir, pathname.slice(1));
+  if (filePath && serveFile(req, res, filePath)) return true;
+  if (!path.extname(pathname)) {
+    return serveFile(req, res, path.join(config.publicDir, 'index.html'));
+  }
+  return false;
+}
+
+function parseUrl(req) {
+  try {
+    return new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  } catch {
+    return new URL(req.url, 'http://localhost');
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = parseUrl(req);
+  const pathname = url.pathname;
+
+  if (!isSafeOrigin(req)) {
+    sendJson(res, 403, { ok: false, error: '跨站请求已被拦截。', code: 'csrf' });
+    return;
+  }
+
+  if (pathname === '/api/health') {
+    sendJson(res, 200, { ok: true, time: nowIso(), stats: publicStats(store) });
+    return;
+  }
+
+  if (pathname.startsWith('/api/')) {
+    const method = req.method;
+    const needsBody = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method);
+    if (needsBody && !String(req.headers['content-type'] || '').includes('application/json')) {
+      sendJson(res, 415, { ok: false, error: '请求必须使用 JSON 格式。', code: 'content_type' });
+      return;
+    }
+    try {
+      const body = needsBody ? await readBody(req, Math.ceil(config.uploadMaxBytes * 1.4) + 1024 * 1024) : {};
+      const ctx = {
+        req,
+        res,
+        pathname,
+        query: url.searchParams,
+        params: {},
+        body,
+        user: null,
+        store,
+        config,
+        ip: getClientIp(req),
+        status: 200,
+      };
+      const result = await dispatch(ctx);
+      if (!res.writableEnded) {
+        sendJson(res, ctx.status || 200, result === undefined ? { ok: true } : result);
+      }
+    } catch (error) {
+      if (!res.writableEnded) sendError(res, error);
+    }
+    return;
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET, HEAD' });
+    res.end('Method Not Allowed');
+    return;
+  }
+
+  try {
+    if (serveStatic(req, res, pathname)) return;
+  } catch (error) {
+    console.error('[static]', error);
+  }
+  res.writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' });
+  res.end('<h1>404 · 这片海域还没有画</h1><p><a href="/">回到绘屿</a></p>');
+});
+
+server.on('error', (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`\n端口 ${config.port} 已被占用。请关闭占用程序，或运行：\n  $env:HUIYU_PORT=3001; node server.js\n`);
+    process.exit(1);
+  }
+  throw error;
+});
+
+function maintenance() {
+  try {
+    const changedSessions = expireStaleSessions(store);
+    const demoted = sweepInactiveModerators(store);
+    const now = Date.now();
+    let codesChanged = false;
+    for (const [phone, record] of Object.entries(store.db.codes)) {
+      if (new Date(record.expiresAt).getTime() + 86400000 < now) {
+        delete store.db.codes[phone];
+        codesChanged = true;
+      }
+    }
+    if (changedSessions || codesChanged) store.save();
+    if (demoted) console.log(`[维护] ${demoted} 个闲置审核员资格已失效。`);
+  } catch (error) {
+    console.error('[maintenance]', error);
+  }
+}
+
+sweepInactiveModerators(store);
+expireStaleSessions(store);
+store.save();
+registerRoutes();
+
+setInterval(maintenance, 30 * 60 * 1000).unref();
+
+server.listen(config.port, config.host, () => {
+  console.log('');
+  console.log('  绘屿 · Huiyu');
+  console.log('  ────────────────────────────────');
+  console.log(`  本地地址   http://127.0.0.1:${config.port}`);
+  console.log(`  数据目录   ${config.dataDir}`);
+  console.log(`  屿主账号   ${config.admin.username}`);
+  console.log(`  初始密码   ${config.admin.password}`);
+  console.log('  ────────────────────────────────');
+  console.log('  首次登录后请立即修改密码。');
+  console.log('');
+});
+
+function shutdown() {
+  try {
+    store.save();
+  } finally {
+    process.exit(0);
+  }
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

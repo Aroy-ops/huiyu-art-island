@@ -1,0 +1,318 @@
+'use strict';
+
+const { ApiError } = require('../http');
+const { get, post, del } = require('../router');
+const { userFromRequest, publicUser } = require('../auth');
+const { saveImage, deleteImage } = require('../images');
+const { nowIso, dayKey } = require('../time');
+const domain = require('../domain');
+const validate = require('../validate');
+const rateLimit = require('../ratelimit');
+const config = require('../config');
+const { ensureTag, normalizeTagName } = require('../tags');
+const { requireLevel } = require('../access');
+
+const CATEGORIES = ['fanart', 'oc', 'art'];
+
+function filterGallery(store, { category, q, tag, page, pageSize, sort }, viewer = null) {
+  let items = store.db.posts.filter((post) => {
+    if (post.status !== 'approved') return false;
+    const author = store.userById(post.userId);
+    return !author || !author.hideWorks;
+  });
+  if (category) items = items.filter((post) => post.category === category);
+  if (tag) {
+    const needle = normalizeTagName(tag).toLowerCase();
+    items = items.filter((post) => (post.tags || []).some((item) => String(item).toLowerCase() === needle));
+  }
+  if (q) {
+    const needle = q.toLowerCase();
+    items = items.filter((post) => {
+      const author = store.userById(post.userId);
+      const haystack = [
+        post.title,
+        post.description,
+        ...(post.tags || []),
+        author ? author.nickname : '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(needle);
+    });
+  }
+  items.sort((a, b) => (sort === 'old' ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt)));
+  const total = items.length;
+  const start = (page - 1) * pageSize;
+  return {
+    items: items.slice(start, start + pageSize).map((post) => domain.serializePost(store, post, viewer)),
+    total,
+    page,
+    pageSize,
+    pages: Math.max(1, Math.ceil(total / pageSize)),
+  };
+}
+
+function registerContentRoutes() {
+  get(
+    '/api/gallery',
+    async (ctx) => {
+      const category = ctx.query.get('category') || '';
+      if (category && !CATEGORIES.includes(category)) throw new ApiError(400, '分类不存在。', 'category');
+      const q = validate.text(ctx.query.get('q') || '', { max: 60, label: '搜索词' });
+      const tag = normalizeTagName(ctx.query.get('tag') || '');
+      const page = validate.integer(ctx.query.get('page'), { min: 1, max: 500, fallback: 1 });
+      const pageSize = validate.integer(ctx.query.get('pageSize'), { min: 1, max: 48, fallback: 24 });
+      const sort = ctx.query.get('sort') === 'old' ? 'old' : 'new';
+      const viewer = userFromRequest(ctx.store, ctx.req);
+      requireLevel(ctx.store, viewer, 'view');
+      return { ok: true, ...filterGallery(ctx.store, { category, q, tag, page, pageSize, sort }, viewer) };
+    },
+    { public: true },
+  );
+
+  get(
+    '/api/posts/:id',
+    async (ctx) => {
+      const post = ctx.store.postById(ctx.params.id);
+      if (!post) throw new ApiError(404, '这幅作品不存在。', 'not_found');
+      const viewer = userFromRequest(ctx.store, ctx.req);
+      if (!viewer || viewer.id !== post.userId) requireLevel(ctx.store, viewer, 'view');
+      const author = ctx.store.userById(post.userId);
+      if (
+        author &&
+        author.hideWorks &&
+        viewer.id !== author.id &&
+        !['admin', 'moderator'].includes(viewer.role)
+      ) {
+        throw new ApiError(404, '这幅作品已隐藏。', 'not_found');
+      }
+      if (post.status !== 'approved') {
+        const canSee =
+          viewer &&
+          (viewer.id === post.userId ||
+            viewer.role === 'admin' ||
+            (viewer.role === 'moderator' && post.status === 'pending'));
+        if (!canSee) throw new ApiError(404, '这幅作品不存在。', 'not_found');
+      }
+      const related = ctx.store.db.posts
+        .filter(
+          (item) =>
+            item.status === 'approved' &&
+            item.id !== post.id &&
+            item.category === post.category &&
+            !(ctx.store.userById(item.userId) || {}).hideWorks,
+        )
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 4)
+        .map((item) => domain.serializePost(ctx.store, item, viewer));
+      return { ok: true, post: domain.serializePost(ctx.store, post, viewer), related };
+    },
+    { public: true },
+  );
+
+  post(
+    '/api/posts',
+    async (ctx) => {
+      if (ctx.user.role === 'pending') {
+        throw new ApiError(403, '完成十日打卡、正式登岛后才可以发布作品。', 'pending');
+      }
+      const bucket = rateLimit.check(`post:${ctx.user.id}`, 20, 60 * 60 * 1000);
+      if (!bucket.allowed) throw new ApiError(429, '发布太频繁了，休息一下再画。', 'rate_limit');
+      if (ctx.body.policyAgreed !== true) {
+        throw new ApiError(400, '发布前需要确认原创与社区内容规则。', 'policy_required');
+      }
+      if (!ctx.body.image) throw new ApiError(400, '请上传作品图片。', 'image_required');
+      const title = validate.text(ctx.body.title, { min: 2, max: 60, label: '作品名', required: true });
+      const category = validate.category(ctx.body.category);
+      const description = validate.text(ctx.body.description, { max: 3000, label: '作品说明' });
+      const tags = validate.tags(ctx.body.tags);
+      for (const tag of tags) ensureTag(ctx.store, tag, ctx.user.id);
+      const image = saveImage(ctx.body.image, 'work');
+      const post = {
+        id: ctx.store.nextId('p'),
+        userId: ctx.user.id,
+        title,
+        category,
+        description,
+        tags,
+        image,
+        status: 'pending',
+        createdAt: nowIso(),
+        submittedAt: nowIso(),
+        reviewedAt: null,
+        reviewerId: null,
+        reviewerName: '',
+        reviewNote: '',
+        reviewHistory: [],
+        demo: false,
+      };
+      ctx.store.db.posts.push(post);
+      ctx.store.addNotification(
+        'u_admin',
+        'post_pending',
+        '有新的作品待审核',
+        `${ctx.user.nickname} 提交了《${title}》。`,
+        '#/review?tab=posts',
+      );
+      for (const moderator of ctx.store.db.users.filter((user) => user.role === 'moderator')) {
+        ctx.store.addNotification(
+          moderator.id,
+          'post_pending',
+          '有新的作品待审核',
+          `${ctx.user.nickname} 提交了《${title}》。`,
+          '#/review?tab=posts',
+        );
+      }
+      ctx.store.audit(ctx.user, 'post_create', 'post', post.id, `提交作品《${title}》`, ctx.ip);
+      ctx.store.save();
+      return { ok: true, post: domain.serializePost(ctx.store, post, ctx.user) };
+    },
+    { roles: ['member', 'moderator', 'admin'] },
+  );
+
+  get('/api/my/posts', async (ctx) => {
+    const posts = ctx.store.db.posts
+      .filter((post) => post.userId === ctx.user.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((post) => domain.serializePost(ctx.store, post, ctx.user));
+    const counts = { approved: 0, pending: 0, rejected: 0 };
+    for (const post of posts) counts[post.status] = (counts[post.status] || 0) + 1;
+    return { ok: true, posts, counts };
+  });
+
+  del('/api/posts/:id', async (ctx) => {
+    const post = ctx.store.postById(ctx.params.id);
+    if (!post) throw new ApiError(404, '作品不存在。', 'not_found');
+    if (post.userId !== ctx.user.id && ctx.user.role !== 'admin') {
+      throw new ApiError(403, '只能删除自己的作品。', 'forbidden');
+    }
+    ctx.store.db.posts = ctx.store.db.posts.filter((item) => item.id !== post.id);
+    deleteImage(post.image);
+    ctx.store.audit(ctx.user, 'post_delete', 'post', post.id, `删除作品《${post.title}》`, ctx.ip);
+    ctx.store.save();
+    return { ok: true, message: '作品已删除。' };
+  });
+
+  get(
+    '/api/users/:id',
+    async (ctx) => {
+      const user = ctx.store.userById(ctx.params.id);
+      if (!user || ['pending'].includes(user.role) && !user.demo) {
+        throw new ApiError(404, '这位创作者不存在。', 'not_found');
+      }
+      const viewer = userFromRequest(ctx.store, ctx.req);
+      if (!viewer || viewer.id !== user.id) requireLevel(ctx.store, viewer, 'view');
+      const canSeeHidden =
+        viewer && (viewer.id === user.id || ['admin', 'moderator'].includes(viewer.role));
+      const worksHidden = Boolean(user.hideWorks) && !canSeeHidden;
+      const posts = ctx.store.db.posts
+        .filter((post) => post.userId === user.id && post.status === 'approved')
+        .filter(() => !worksHidden)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((post) => domain.serializePost(ctx.store, post, viewer));
+      const blockedByMe =
+        viewer &&
+        ctx.store.db.blocks.some((block) => block.userId === viewer.id && block.blockedId === user.id);
+      const blockedMe =
+        viewer &&
+        ctx.store.db.blocks.some((block) => block.userId === user.id && block.blockedId === viewer.id);
+      return {
+        ok: true,
+        user: publicUser(user, viewer),
+        posts,
+        worksHidden,
+        stats: {
+          works: posts.length,
+          days: new Set(posts.map((post) => dayKey(new Date(post.createdAt)))).size,
+          joinedAt: user.createdAt,
+        },
+        relationship: viewer
+          ? {
+              self: viewer.id === user.id,
+              blockedByMe: Boolean(blockedByMe),
+              blockedMe: Boolean(blockedMe),
+              canMessage:
+                !blockedByMe && !blockedMe && user.allowMessages !== false && user.status === 'active',
+            }
+          : null,
+      };
+    },
+    { public: true },
+  );
+
+  post('/api/applications/moderator', async (ctx) => {
+    if (ctx.user.role !== 'member') {
+      throw new ApiError(400, '当前身份不能申请审核员。', 'role');
+    }
+    const eligibility = domain.moderatorEligibility(ctx.store, ctx.user);
+    if (!eligibility.eligible) {
+      throw new ApiError(400, `需要在不同的 ${config.constants.moderatorWorks} 天发布作品后才可申请。`, 'not_eligible');
+    }
+    if (eligibility.pendingApplication) {
+      throw new ApiError(409, '审核员申请正在审核中。', 'pending');
+    }
+    const application = {
+      id: ctx.store.nextId('a'),
+      type: 'moderator',
+      userId: ctx.user.id,
+      status: 'pending',
+      checkinIds: [],
+      note: validate.text(ctx.body.note, { max: 500, label: '申请理由' }),
+      reviewerId: null,
+      reviewerName: '',
+      reviewNote: '',
+      createdAt: nowIso(),
+      reviewedAt: null,
+    };
+    ctx.store.db.applications.push(application);
+    ctx.store.addNotification(
+      'u_admin',
+      'moderator_pending',
+      '有新的审核员申请',
+      `${ctx.user.nickname} 已满足 ${config.constants.moderatorWorks} 天发布作品的条件，申请加入审核团队。`,
+      '#/review?tab=moderators',
+    );
+    ctx.store.save();
+    return { ok: true, application: domain.serializeApplication(ctx.store, application) };
+  });
+
+  post('/api/applications/formal/reapply', async (ctx) => {
+    if (ctx.user.role !== 'pending') throw new ApiError(400, '你已无需申请转正。', 'role');
+    try {
+      const application = domain.reapplyFormal(ctx.store, ctx.user);
+      ctx.store.save();
+      return { ok: true, application: domain.serializeApplication(ctx.store, application) };
+    } catch (error) {
+      throw new ApiError(400, error.message, 'reapply');
+    }
+  });
+
+  get('/api/applications/mine', async (ctx) => {
+    const applications = ctx.store.db.applications
+      .filter((application) => application.userId === ctx.user.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((application) => domain.serializeApplication(ctx.store, application));
+    return { ok: true, applications };
+  });
+
+  get('/api/notifications', async (ctx) => {
+    return {
+      ok: true,
+      notifications: domain.notificationList(ctx.store, ctx.user.id),
+      unread: ctx.store.db.notifications.filter((item) => item.userId === ctx.user.id && !item.readAt).length,
+    };
+  });
+
+  post('/api/notifications/read', async (ctx) => {
+    const id = ctx.body.id ? String(ctx.body.id) : '';
+    const now = nowIso();
+    for (const notification of ctx.store.db.notifications) {
+      if (notification.userId !== ctx.user.id || notification.readAt) continue;
+      if (!id || notification.id === id) notification.readAt = now;
+    }
+    ctx.store.save();
+    return { ok: true };
+  });
+}
+
+module.exports = { registerContentRoutes, filterGallery };

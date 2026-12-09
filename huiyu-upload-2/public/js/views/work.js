@@ -1,0 +1,548 @@
+import { api } from '../api.js';
+import { state, navigate, canView, canLike, canFull } from '../store.js';
+import {
+  icon,
+  escapeHtml,
+  categoryName,
+  statusChip,
+  avatarHtml,
+  formatDate,
+  relativeTime,
+  lightbox,
+  emptyBlock,
+  toast,
+  confirmDialog,
+  setBusy,
+  onboardingLockHtml,
+} from '../ui.js';
+import { openReportModal } from '../report.js';
+
+function commentItem(comment, post, isReply = false) {
+  const likeAllowed = Boolean(state.me && canLike());
+  const fullAllowed = Boolean(state.me && canFull());
+  return `
+    <div class="comment-item ${isReply ? 'comment-item--reply' : ''}" data-comment-id="${escapeHtml(comment.id)}">
+      ${avatarHtml(comment.user, 'avatar--sm')}
+      <div class="comment-main">
+        <div class="comment-head">
+          <a class="comment-name" href="#/u/${escapeHtml(comment.user.id)}">${escapeHtml(comment.user.nickname)}</a>
+          ${comment.user.username ? `<span class="comment-handle">@${escapeHtml(comment.user.username)}</span>` : ''}
+          <span class="comment-time">${relativeTime(comment.createdAt)}</span>
+        </div>
+        <p class="comment-content">${escapeHtml(comment.content)}</p>
+        <div class="comment-actions">
+          <button class="comment-like ${comment.liked ? 'is-active' : ''}" type="button" data-like-comment="${escapeHtml(comment.id)}" ${likeAllowed ? '' : 'disabled'} title="${likeAllowed ? '点赞' : '通过 4 天打卡后可以点赞'}">
+            ${icon('heart')}<span>${comment.likeCount || 0}</span>
+          </button>
+          ${fullAllowed ? `<button class="link-btn" type="button" data-reply-comment="${escapeHtml(comment.id)}" data-reply-name="${escapeHtml(comment.user.nickname)}">回复</button>` : ''}
+          <button class="link-btn" type="button" data-report-comment="${escapeHtml(comment.id)}">举报</button>
+          ${comment.canDelete ? `<button class="link-btn link-btn--danger" type="button" data-delete-comment="${escapeHtml(comment.id)}">删除</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function commentThread(comment, post, expanded) {
+  const replies = comment.replies || [];
+  const isOpen = expanded.has(comment.id);
+  return `
+    <div class="comment-thread" data-thread-id="${escapeHtml(comment.id)}">
+      ${commentItem(comment, post)}
+      ${
+        replies.length
+          ? `<button class="reply-toggle" type="button" data-toggle-replies="${escapeHtml(comment.id)}">
+              ${isOpen ? '收起回复' : `展开 ${replies.length} 条回复`}
+            </button>
+            <div class="comment-replies" data-replies="${escapeHtml(comment.id)}" ${isOpen ? '' : 'hidden'}>
+              ${replies.map((reply) => commentItem(reply, post, true)).join('')}
+            </div>`
+          : ''
+      }
+    </div>`;
+}
+
+function commentsHtml(comments, total, sort, post) {
+  const me = state.me;
+  const fullAllowed = Boolean(me && canFull());
+  return `
+    <section class="comments-section" id="comments">
+      <div class="comment-heading">
+        <div>
+          <h2>评论区</h2>
+          <p><span data-comment-total>${total}</span> 条评论 · ${sort === 'hot' ? '按点赞数与时间' : '按时间'}排序</p>
+        </div>
+        <div class="comment-sort">
+          <button type="button" data-comment-sort="hot" class="${sort === 'hot' ? 'is-active' : ''}">热门</button>
+          <button type="button" data-comment-sort="new" class="${sort === 'new' ? 'is-active' : ''}">最新</button>
+        </div>
+      </div>
+      <div class="comment-list" data-comment-list>
+        ${comments.length ? comments.map((comment) => commentThread(comment, post, new Set())).join('') : '<p class="comment-empty">评论区还是空的。说点什么，让画知道有人在看。</p>'}
+      </div>
+      ${
+        fullAllowed
+          ? `<form class="comment-form" data-comment-form>
+              <div class="field">
+                <textarea class="textarea" name="content" maxlength="500" placeholder="写下你的感受、想法，或者一条回复…" required></textarea>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn--cinnabar btn--small" type="submit">发表评论</button>
+                <span class="faint" style="font-size:11px">评论不需要审核，但会被举报与移除。</span>
+              </div>
+              <div class="form-error" hidden></div>
+            </form>`
+          : me
+            ? `<p class="comment-login-note">${state.onboarding && state.onboarding.fullRemaining ? `再通过 ${state.onboarding.fullRemaining} 天打卡，解锁评论与回复。` : '完成十日打卡后解锁评论。'}</p>`
+            : `<p class="comment-login-note"><a href="#/login?next=${encodeURIComponent(`/work/${post.id}`)}">登录</a>后参与评论区。</p>`
+      }
+    </section>`;
+}
+
+export async function renderWork(root, id) {
+  if (!canView()) {
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+    return;
+  }
+
+  root.innerHTML = `<div class="page"><div class="loading-block"><span class="spinner"></span><span>正在展开画纸…</span></div></div>`;
+  let data;
+  let commentData = { comments: [], total: 0, sort: 'hot' };
+  try {
+    data = await api(`/api/posts/${encodeURIComponent(id)}`);
+    if (data.post.status === 'approved') {
+      commentData = await api(`/api/posts/${encodeURIComponent(id)}/comments?sort=hot`).catch((error) => {
+        if (error.code === 'onboarding_view') throw error;
+        return { comments: [], total: 0, sort: 'hot' };
+      });
+    }
+  } catch (error) {
+    if (error.code === 'onboarding_view') {
+      root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+      return;
+    }
+    root.innerHTML = `<div class="page container container--narrow">${emptyBlock(
+      '这幅画不在这里',
+      error.message,
+      `<a class="btn btn--ghost btn--small" href="#/">回到画廊</a>`,
+    )}</div>`;
+    return;
+  }
+  if (!root.isConnected) return;
+
+  const { post, related } = data;
+  const me = state.me;
+  const canReview =
+    post.status === 'pending' && me && (me.role === 'admin' || me.role === 'moderator');
+  const own = me && me.id === post.author.id;
+  const isAdmin = me && me.role === 'admin';
+  const likeAllowed = Boolean(me && canLike());
+  const fullAllowed = Boolean(me && canFull());
+  const hiddenNote = post.author.hideWorks
+    ? `<div class="status-banner status-banner--pending">
+        <div>${icon('eye-off')}</div>
+        <div>
+          <strong>${own ? '你已隐藏这幅作品' : '作者已隐藏作品'}</strong>
+          <span class="muted">${own ? '其他人看不到它；你可以在账号设置里重新公开。' : '只有作者、屿主和审核员可以看到。'}</span>
+        </div>
+      </div>`
+    : '';
+  const statusNote = post.status !== 'approved'
+    ? `
+      <div class="status-banner status-banner--${post.status}">
+        <div>${icon(post.status === 'rejected' ? 'alert' : 'clock')}</div>
+        <div>
+          <strong>${post.status === 'pending' ? '这幅作品正在等待审核' : '这幅作品未通过审核'}</strong>
+          <span class="muted">${post.status === 'pending' ? '只有你、审核员和屿主可以看到它。通过后会出现在画廊。' : escapeHtml(post.reviewNote || '没有留下审核意见。')}</span>
+        </div>
+      </div>`
+    : '';
+
+  document.title = `${post.title} · 绘屿`;
+
+  root.innerHTML = `
+    <div class="work-page container">
+      <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
+      ${hiddenNote}
+      ${statusNote}
+      <div class="work-layout">
+        <div>
+          <div class="work-canvas" data-zoom>
+            <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}">
+          </div>
+          <div class="work-social">
+            <button class="like-btn ${post.liked ? 'is-active' : ''}" type="button" data-like-post ${likeAllowed ? '' : 'disabled'} title="${likeAllowed ? '点赞' : '通过 4 天打卡后可以点赞'}">
+              ${icon('heart')}<span>${post.liked ? '已点赞' : '点赞'}</span><b data-like-count>${post.likeCount || 0}</b>
+            </button>
+            <button class="favorite-btn ${post.favorited ? 'is-active' : ''}" type="button" data-favorite ${fullAllowed ? '' : 'disabled'} title="${fullAllowed ? '收藏' : '通过 10 天打卡后可以收藏'}">
+              ${icon('book')}<span>${post.favorited ? '已收藏' : '收藏'}</span><b data-favorite-count>${post.favoriteCount || 0}</b>
+            </button>
+            <span class="work-social__stat">${icon('send')} <span data-comment-total>${post.commentCount || 0}</span> 条评论</span>
+            <button class="link-btn" type="button" data-report-post>${icon('alert')} 举报这幅作品</button>
+          </div>
+        </div>
+        <aside class="work-info">
+          <span class="work-cat">${categoryName(post.category)} · ${formatDate(post.createdAt)}</span>
+          <h1 class="work-title">${escapeHtml(post.title)}</h1>
+          <div class="work-author">
+            ${avatarHtml(post.author)}
+            <div class="work-author__text">
+              <a class="work-author__name" href="#/u/${escapeHtml(post.author.id)}">${escapeHtml(post.author.nickname)}</a>
+              <span class="work-author__handle">@${escapeHtml(post.author.username || '')}</span>
+              <span class="work-author__bio">${escapeHtml(post.author.bio || '这位岛民还没有写简介。')}</span>
+            </div>
+            ${post.status !== 'approved' ? statusChip(post.status) : ''}
+          </div>
+          ${
+            post.description
+              ? `<p class="work-desc">${escapeHtml(post.description)}</p>`
+              : `<p class="work-desc muted">作者没有留下说明，把想象留给看画的人。</p>`
+          }
+          ${
+            post.tags.length
+              ? `<div class="work-tags">${post.tags
+                  .map((tag) => `<a class="tag" href="#/?tag=${encodeURIComponent(tag)}"># ${escapeHtml(tag)}</a>`)
+                  .join('')}</div>`
+              : ''
+          }
+          ${
+            post.reviewHistory && post.reviewHistory.length
+              ? `<div class="review-record">
+                  <h4>审核记录</h4>
+                  ${post.reviewHistory
+                    .slice()
+                    .reverse()
+                    .map(
+                      (entry) => `<div class="review-record__item">
+                        <span>${escapeHtml(entry.reviewerName || '审核团队')}</span>
+                        <b class="review-record__decision review-record__decision--${escapeHtml(entry.decision)}">${entry.decision === 'approve' ? '通过' : entry.decision === 'reject' ? '驳回' : '移除'}</b>
+                        <time>${formatDate(entry.at, true)}</time>
+                        ${entry.note ? `<p>${escapeHtml(entry.note)}</p>` : ''}
+                      </div>`,
+                    )
+                    .join('')}
+                </div>`
+              : ''
+          }
+          <div class="work-meta">
+            <span>${post.status === 'approved' ? `审核：${escapeHtml(post.reviewerName || '审核团队')} · ${formatDate(post.reviewedAt)}` : '尚未公开'}</span>
+            <span>HUIYU · ${escapeHtml(post.id.toUpperCase())}</span>
+          </div>
+          ${
+            isAdmin
+              ? `<div class="admin-work-actions">
+                  <button class="link-btn link-btn--danger" type="button" data-admin-delete-post>${icon('trash')}删除这幅作品</button>
+                  <span>屿主操作 · 不可恢复</span>
+                </div>`
+              : ''
+          }
+          ${
+            canReview
+              ? `<div style="margin-top:22px"><a class="btn btn--ghost btn--small" href="#/review?tab=posts">去审核台处理 ${icon('arrow-right')}</a></div>`
+              : ''
+          }
+          ${
+            me && !own
+              ? `<div class="work-author-actions">
+                  ${fullAllowed ? `<a class="link-btn" href="#/messages/${escapeHtml(post.author.id)}">${icon('send')}私信作者</a>` : ''}
+                  <button class="link-btn" type="button" data-report-post>举报</button>
+                </div>`
+              : ''
+          }
+        </aside>
+      </div>
+
+      ${post.status === 'approved' ? commentsHtml(commentData.comments, commentData.total, commentData.sort, post) : ''}
+
+      ${
+        related.length
+          ? `<section class="related">
+              <div class="section-head">
+                <div><h2>同一片海域</h2><p>更多${categoryName(post.category)}作品</p></div>
+                <a class="btn btn--quiet btn--small" href="#/?category=${post.category}">查看全部 ${icon('arrow-right')}</a>
+              </div>
+              <div class="related-grid">
+                ${related
+                  .map(
+                    (item) => `
+                      <a class="related-card" href="#/work/${escapeHtml(item.id)}">
+                        <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy">
+                        <span>${escapeHtml(item.title)}</span>
+                      </a>`,
+                  )
+                  .join('')}
+              </div>
+            </section>`
+          : ''
+      }
+    </div>`;
+
+  const canvas = root.querySelector('[data-zoom]');
+  if (canvas) canvas.addEventListener('click', () => lightbox(post.image, post.title));
+
+  root.querySelectorAll('[data-report-post]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!me) {
+        navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
+        return;
+      }
+      openReportModal({ type: 'post', id: post.id, title: post.title });
+    });
+  });
+
+  const adminDelete = root.querySelector('[data-admin-delete-post]');
+  if (adminDelete) {
+    adminDelete.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: `删除《${post.title}》？`,
+        message: '作品会立即从画廊和作者的作品列表移除，这个操作不可恢复。',
+        confirmText: '确认删除',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await api(`/api/posts/${encodeURIComponent(post.id)}`, { method: 'DELETE' });
+        toast('作品已删除。', 'success');
+        navigate('/');
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  }
+
+  const likeButton = root.querySelector('[data-like-post]');
+  if (likeButton) {
+    likeButton.addEventListener('click', async () => {
+      if (!me) {
+        navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
+        return;
+      }
+      if (!likeAllowed) {
+        toast('再通过打卡解锁点赞。', 'error');
+        return;
+      }
+      likeButton.disabled = true;
+      try {
+        const result = await api(`/api/posts/${encodeURIComponent(post.id)}/like`, { method: 'POST' });
+        post.liked = result.liked;
+        post.likeCount = result.count;
+        likeButton.classList.toggle('is-active', result.liked);
+        likeButton.querySelector('span').textContent = result.liked ? '已点赞' : '点赞';
+        likeButton.querySelector('[data-like-count]').textContent = result.count;
+      } catch (error) {
+        toast(error.message, 'error');
+      } finally {
+        likeButton.disabled = false;
+      }
+    });
+  }
+
+  const favoriteButton = root.querySelector('[data-favorite]');
+  if (favoriteButton) {
+    favoriteButton.addEventListener('click', async () => {
+      if (!me) {
+        navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
+        return;
+      }
+      if (!fullAllowed) {
+        toast('再通过打卡解锁收藏。', 'error');
+        return;
+      }
+      favoriteButton.disabled = true;
+      try {
+        const result = await api(`/api/posts/${encodeURIComponent(post.id)}/favorite`, { method: 'POST' });
+        post.favorited = result.favorited;
+        post.favoriteCount = result.count;
+        favoriteButton.classList.toggle('is-active', result.favorited);
+        favoriteButton.querySelector('span').textContent = result.favorited ? '已收藏' : '收藏';
+        favoriteButton.querySelector('[data-favorite-count]').textContent = result.count;
+      } catch (error) {
+        toast(error.message, 'error');
+      } finally {
+        favoriteButton.disabled = false;
+      }
+    });
+  }
+
+  if (post.status === 'approved') {
+    initComments(root, post, commentData);
+  }
+}
+
+function initComments(root, post, initial) {
+  let sort = initial.sort || 'hot';
+  const expanded = new Set();
+  const list = root.querySelector('[data-comment-list]');
+  if (!list) return;
+
+  const updateTotal = (total) => {
+    root.querySelectorAll('[data-comment-total]').forEach((node) => {
+      node.textContent = total;
+    });
+  };
+
+  const bindItems = () => {
+    list.querySelectorAll('[data-toggle-replies]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.dataset.toggleReplies;
+        const replies = list.querySelector(`[data-replies="${CSS.escape(id)}"]`);
+        if (!replies) return;
+        const open = replies.hidden;
+        replies.hidden = !open;
+        if (open) expanded.add(id);
+        else expanded.delete(id);
+        button.textContent = open ? '收起回复' : `展开 ${replies.querySelectorAll('.comment-item--reply').length} 条回复`;
+      });
+    });
+
+    list.querySelectorAll('[data-like-comment]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        if (!state.me) {
+          navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
+          return;
+        }
+        if (!canLike()) {
+          toast('再通过打卡解锁点赞。', 'error');
+          return;
+        }
+        button.disabled = true;
+        try {
+          const result = await api(`/api/comments/${encodeURIComponent(button.dataset.likeComment)}/like`, { method: 'POST' });
+          button.classList.toggle('is-active', result.liked);
+          button.querySelector('span').textContent = result.count;
+        } catch (error) {
+          toast(error.message, 'error');
+        } finally {
+          button.disabled = false;
+        }
+      });
+    });
+
+    list.querySelectorAll('[data-reply-comment]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (!state.me) {
+          navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
+          return;
+        }
+        if (!canFull()) {
+          toast('再通过打卡解锁回复。', 'error');
+          return;
+        }
+        const item = button.closest('.comment-item');
+        if (!item || item.querySelector('.reply-form')) return;
+        const form = document.createElement('form');
+        form.className = 'reply-form';
+        form.innerHTML = `
+          <textarea class="textarea" name="content" maxlength="500" placeholder="回复 ${escapeHtml(button.dataset.replyName)}…" required></textarea>
+          <div class="form-actions"><button class="btn btn--cinnabar btn--small" type="submit">回复</button><button class="link-btn" type="button" data-cancel-reply>取消</button></div>
+          <div class="form-error" hidden></div>`;
+        item.appendChild(form);
+        const textarea = form.querySelector('textarea');
+        textarea.focus();
+        form.querySelector('[data-cancel-reply]').addEventListener('click', () => form.remove());
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const content = textarea.value.trim();
+          if (!content) return;
+          const submit = form.querySelector('button[type="submit"]');
+          setBusy(submit, true, '回复中…');
+          try {
+            await api(`/api/posts/${encodeURIComponent(post.id)}/comments`, {
+              method: 'POST',
+              body: { content, parentId: button.dataset.replyComment },
+            });
+            expanded.add(button.dataset.replyComment);
+            await refresh();
+            toast('回复已发表。', 'success');
+          } catch (error) {
+            form.querySelector('.form-error').textContent = error.message;
+            form.querySelector('.form-error').hidden = false;
+            setBusy(submit, false);
+          }
+        });
+      });
+    });
+
+    list.querySelectorAll('[data-delete-comment]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const ok = await confirmDialog({
+          title: '删除这条评论？',
+          message: '删除后不会出现在公开评论区。',
+          confirmText: '删除',
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          await api(`/api/comments/${encodeURIComponent(button.dataset.deleteComment)}`, { method: 'DELETE' });
+          toast('评论已移除。');
+          await refresh();
+        } catch (error) {
+          toast(error.message, 'error');
+        }
+      });
+    });
+
+    list.querySelectorAll('[data-report-comment]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (!state.me) {
+          navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
+          return;
+        }
+        openReportModal({ type: 'comment', id: button.dataset.reportComment, title: '评论举报' });
+      });
+    });
+  };
+
+  const renderList = (comments) => {
+    list.innerHTML = comments.length
+      ? comments
+          .map((comment) => {
+            const thread = commentThread(comment, post, expanded);
+            return thread;
+          })
+          .join('')
+      : '<p class="comment-empty">评论区还是空的。说点什么，让画知道有人在看。</p>';
+    bindItems();
+  };
+
+  const refresh = async () => {
+    const data = await api(`/api/posts/${encodeURIComponent(post.id)}/comments?sort=${sort}`);
+    renderList(data.comments);
+    updateTotal(data.total);
+  };
+
+  root.querySelectorAll('[data-comment-sort]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      sort = button.dataset.commentSort;
+      root.querySelectorAll('[data-comment-sort]').forEach((item) => item.classList.toggle('is-active', item === button));
+      await refresh();
+    });
+  });
+
+  bindItems();
+
+  const form = root.querySelector('[data-comment-form]');
+  if (form) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const content = form.content.value.trim();
+      if (!content) return;
+      const button = form.querySelector('button[type="submit"]');
+      setBusy(button, true, '发送中…');
+      try {
+        const result = await api(`/api/posts/${encodeURIComponent(post.id)}/comments`, {
+          method: 'POST',
+          body: { content },
+        });
+        form.reset();
+        setBusy(button, false);
+        updateTotal(result.count);
+        await refresh();
+        toast('评论已发表。', 'success');
+      } catch (error) {
+        form.querySelector('.form-error').textContent = error.message;
+        form.querySelector('.form-error').hidden = false;
+        setBusy(button, false);
+      }
+    });
+  }
+}

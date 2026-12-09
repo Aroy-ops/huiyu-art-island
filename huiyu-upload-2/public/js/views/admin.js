@@ -1,0 +1,471 @@
+import { api } from '../api.js';
+import { state } from '../store.js';
+import {
+  icon,
+  escapeHtml,
+  avatarHtml,
+  roleBadge,
+  roleLabel,
+  statusChip,
+  formatDate,
+  loadingBlock,
+  emptyBlock,
+  toast,
+  promptDialog,
+  confirmDialog,
+  openModal,
+} from '../ui.js';
+
+const TABS = [
+  { key: 'users', label: '岛民管理' },
+  { key: 'posts', label: '作品管理' },
+  { key: 'settings', label: '安全设置' },
+  { key: 'audit', label: '操作日志' },
+];
+
+function userRow(user) {
+  const isAdmin = user.role === 'admin';
+  const actions = [];
+  if (!isAdmin) {
+    if (user.role === 'member') {
+      actions.push(`<button class="link-btn" type="button" data-action="promote" data-id="${user.id}">设为审核员</button>`);
+    }
+    if (user.role === 'moderator') {
+      actions.push(`<button class="link-btn" type="button" data-action="demote" data-id="${user.id}">撤销审核员</button>`);
+    }
+    if (user.status === 'banned') {
+      actions.push(`<button class="link-btn" type="button" data-action="unban" data-id="${user.id}">解封</button>`);
+    } else {
+      actions.push(`<button class="link-btn link-btn--danger" type="button" data-action="ban" data-id="${user.id}">封禁</button>`);
+    }
+    actions.push(`<button class="link-btn" type="button" data-action="reset" data-id="${user.id}">重置密码</button>`);
+  }
+  return `
+    <tr>
+      <td>
+        <div class="user-cell">
+          ${avatarHtml(user, 'avatar--sm')}
+          <div><strong>${escapeHtml(user.nickname)}</strong><small>@${escapeHtml(user.username || '')}</small></div>
+        </div>
+      </td>
+      <td>${roleBadge(user.role)}${user.moderatorDemotedReason ? `<div class="faint" style="font-size:9.5px;margin-top:2px">闲置降级</div>` : ''}</td>
+      <td>${user.status === 'banned' ? '<span class="status-chip status-chip--rejected">已封禁</span>' : '<span class="status-chip status-chip--approved">正常</span>'}</td>
+      <td><span style="font-family:var(--font-latin)">${user.counts.approvedPosts}</span><span class="faint"> / ${user.counts.posts}</span></td>
+      <td><span class="faint" style="font-size:10.5px">${escapeHtml(user.lastLoginLabel)}</span></td>
+      <td><div class="cell-actions">${actions.join('') || '<span class="faint">—</span>'}</div></td>
+    </tr>`;
+}
+
+function usersPage(data, query) {
+  const q = query.get('q') || '';
+  const role = query.get('role') || '';
+  const status = query.get('status') || '';
+  return `
+    <div class="admin-stats">
+      <div class="admin-stat"><b>${data.stats.total}</b><span>全部账号</span></div>
+      <div class="admin-stat"><b>${data.stats.pending}</b><span>预备岛民</span></div>
+      <div class="admin-stat"><b>${data.stats.members}</b><span>正式岛民</span></div>
+      <div class="admin-stat"><b>${data.stats.moderators}</b><span>审核员</span></div>
+      <div class="admin-stat"><b>${data.stats.banned}</b><span>封禁中</span></div>
+      <div class="admin-stat"><b>${data.stats.works}</b><span>作品总数</span></div>
+    </div>
+    <form class="admin-toolbar" data-user-filter>
+      <input class="input" type="search" name="q" placeholder="搜索昵称或登录账号" value="${escapeHtml(q)}">
+      <select class="select" name="role">
+        <option value="">全部身份</option>
+        <option value="pending" ${role === 'pending' ? 'selected' : ''}>预备岛民</option>
+        <option value="member" ${role === 'member' ? 'selected' : ''}>岛民</option>
+        <option value="moderator" ${role === 'moderator' ? 'selected' : ''}>审核员</option>
+        <option value="admin" ${role === 'admin' ? 'selected' : ''}>屿主</option>
+      </select>
+      <select class="select" name="status">
+        <option value="">全部状态</option>
+        <option value="active" ${status === 'active' ? 'selected' : ''}>正常</option>
+        <option value="banned" ${status === 'banned' ? 'selected' : ''}>封禁</option>
+      </select>
+      <button class="btn btn--ghost btn--small" type="submit">筛选</button>
+      ${q || role || status ? `<a class="link-btn" href="#/admin">清除</a>` : ''}
+      <span class="faint" style="font-size:11px;margin-left:auto">共 ${data.total} 个账号</span>
+    </form>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>岛民</th><th>身份</th><th>状态</th><th>作品</th><th>最后登录</th><th>操作</th></tr></thead>
+        <tbody>${data.users.map(userRow).join('') || '<tr><td colspan="6"><div class="review-empty"><h3>没有符合条件的账号</h3></div></td></tr>'}</tbody>
+      </table>
+    </div>
+    ${
+      data.pages > 1
+        ? `<div class="pagination">${Array.from({ length: data.pages }, (_, index) => {
+            const page = index + 1;
+            const params = new URLSearchParams({ tab: 'users' });
+            if (q) params.set('q', q);
+            if (role) params.set('role', role);
+            if (status) params.set('status', status);
+            if (page > 1) params.set('page', String(page));
+            return `<a class="page-btn ${page === data.page ? 'is-active' : ''}" href="#/admin?${params.toString()}">${page}</a>`;
+          }).join('')}</div>`
+        : ''
+    }`;
+}
+
+function postsPage(data, query) {
+  const q = query.get('q') || '';
+  const status = query.get('status') || '';
+  return `
+    <div class="admin-stats">
+      <div class="admin-stat"><b>${data.stats.total}</b><span>全部作品</span></div>
+      <div class="admin-stat"><b>${data.stats.approved}</b><span>已公开</span></div>
+      <div class="admin-stat"><b>${data.stats.pending}</b><span>待审核</span></div>
+      <div class="admin-stat"><b>${data.stats.rejected}</b><span>已驳回</span></div>
+    </div>
+    <form class="admin-toolbar" data-post-filter>
+      <input class="input" type="search" name="q" placeholder="搜索作品名、说明、标签或作者" value="${escapeHtml(q)}">
+      <select class="select" name="status">
+        <option value="">全部状态</option>
+        <option value="approved" ${status === 'approved' ? 'selected' : ''}>已公开</option>
+        <option value="pending" ${status === 'pending' ? 'selected' : ''}>待审核</option>
+        <option value="rejected" ${status === 'rejected' ? 'selected' : ''}>已驳回</option>
+      </select>
+      <button class="btn btn--ghost btn--small" type="submit">筛选</button>
+      ${q || status ? `<a class="link-btn" href="#/admin?tab=posts">清除</a>` : ''}
+      <span class="faint" style="font-size:11px;margin-left:auto">共 ${data.total} 幅</span>
+    </form>
+    <div class="table-wrap">
+      <table class="data admin-post-table">
+        <thead><tr><th>作品</th><th>作者</th><th>分类</th><th>状态</th><th>提交时间</th><th>操作</th></tr></thead>
+        <tbody>
+          ${
+            data.posts.length
+              ? data.posts
+                  .map(
+                    (post) => `
+                      <tr>
+                        <td>
+                          <a class="admin-work-cell" href="#/work/${escapeHtml(post.id)}">
+                            <img src="${escapeHtml(post.image)}" alt="" loading="lazy">
+                            <strong>${escapeHtml(post.title)}</strong>
+                          </a>
+                        </td>
+                        <td><span>${escapeHtml(post.author.nickname)}</span><br><small class="faint">@${escapeHtml(post.author.username || '')}</small></td>
+                        <td>${escapeHtml(post.category === 'fanart' ? '同人' : post.category === 'oc' ? 'OC' : '艺术')}</td>
+                        <td>${statusChip(post.status)}</td>
+                        <td><span class="faint" style="font-size:10.5px">${formatDate(post.createdAt, true)}</span></td>
+                        <td>
+                          <div class="cell-actions">
+                            <a class="link-btn" href="#/work/${escapeHtml(post.id)}">查看</a>
+                            <button class="link-btn link-btn--danger" type="button" data-delete-admin-post="${escapeHtml(post.id)}" data-title="${escapeHtml(post.title)}">删除</button>
+                          </div>
+                        </td>
+                      </tr>`,
+                  )
+                  .join('')
+              : '<tr><td colspan="6"><div class="review-empty"><h3>没有符合条件的作品</h3></div></td></tr>'
+          }
+        </tbody>
+      </table>
+    </div>
+    ${
+      data.pages > 1
+        ? `<div class="pagination">${Array.from({ length: data.pages }, (_, index) => {
+            const page = index + 1;
+            const params = new URLSearchParams({ tab: 'posts' });
+            if (q) params.set('q', q);
+            if (status) params.set('status', status);
+            if (page > 1) params.set('page', String(page));
+            return `<a class="page-btn ${page === data.page ? 'is-active' : ''}" href="#/admin?${params.toString()}">${page}</a>`;
+          }).join('')}</div>`
+        : ''
+    }`;
+}
+
+function settingsPage(settings) {
+  return `
+    <form class="settings-form" data-settings-form>
+      <div class="setting-row">
+        <label for="set-window">IP 变动统计窗口（分钟）</label>
+        <input class="input" id="set-window" name="ipWindowMinutes" type="number" min="1" max="60" value="${settings.ipWindowMinutes}">
+        <p>在这个时间窗口内出现多个不同 IP，才可能触发自动封禁。</p>
+      </div>
+      <div class="setting-row">
+        <label for="set-limit">不同 IP 数量阈值</label>
+        <input class="input" id="set-limit" name="ipDistinctLimit" type="number" min="2" max="10" value="${settings.ipDistinctLimit}">
+        <p>达到这个数量立即封禁。默认 3 个不同 IP。NAT / 移动网络可能误伤，请谨慎调整。</p>
+      </div>
+      <div class="setting-row">
+        <label for="set-inactive">审核员闲置天数</label>
+        <input class="input" id="set-inactive" name="moderatorInactiveDays" type="number" min="1" max="365" value="${settings.moderatorInactiveDays}">
+        <p>超过这个天数没有登录，审核员资格自动失效，降为正式岛民。</p>
+      </div>
+      <div class="setting-row" style="grid-column:1/-1">
+        <label>安全策略</label>
+        <div>
+          <div class="switch-row">
+            <div><strong>屿主账号豁免 IP 自动封禁</strong><span>避免管理员自己换网络时把自己锁在门外。</span></div>
+            <label class="switch"><input type="checkbox" name="exemptAdminFromIpBan" ${settings.exemptAdminFromIpBan !== false ? 'checked' : ''}><i></i></label>
+          </div>
+          <div class="switch-row">
+            <div><strong>审核员可以审核打卡</strong><span>关闭后，十日打卡只能由屿主亲自审核。</span></div>
+            <label class="switch"><input type="checkbox" name="reviewersCanReviewCheckins" ${settings.reviewersCanReviewCheckins !== false ? 'checked' : ''}><i></i></label>
+          </div>
+          <div class="switch-row">
+            <div><strong>开放新注册</strong><span>关闭后，新用户无法创建账号。</span></div>
+            <label class="switch"><input type="checkbox" name="registrationOpen" ${settings.registrationOpen !== false ? 'checked' : ''}><i></i></label>
+          </div>
+        </div>
+      </div>
+      <div class="setting-row" style="grid-column:1/-1">
+        <div class="form-actions">
+          <button class="btn btn--cinnabar" type="submit">保存设置</button>
+          <span class="faint" style="font-size:11px">改动立即生效，并写入操作日志。</span>
+        </div>
+        <div class="form-error" hidden></div>
+      </div>
+    </form>`;
+}
+
+function auditPage(data) {
+  return `
+    <div class="card card-pad">
+      <div class="audit-list">
+        ${
+          data.entries.length
+            ? data.entries
+                .map(
+                  (entry) => `
+                    <div class="audit-item">
+                      <time>${escapeHtml(entry.when)}</time>
+                      <b>${escapeHtml(entry.actorName || '系统')}</b>
+                      <span>${escapeHtml(entry.detail || entry.action)}${entry.ip ? ` <span class="faint">· ${escapeHtml(entry.ip)}</span>` : ''}</span>
+                    </div>`,
+                )
+                .join('')
+            : '<div class="review-empty"><h3>还没有记录</h3></div>'
+        }
+      </div>
+    </div>`;
+}
+
+export async function renderAdmin(root, query) {
+  root.innerHTML = `<div class="page container">${loadingBlock('正在打开管理档案…')}</div>`;
+  let tab = query.get('tab') || 'users';
+  if (!TABS.some((item) => item.key === tab)) tab = 'users';
+  const page = query.get('page') || '1';
+  const q = query.get('q') || '';
+  const role = query.get('role') || '';
+  const status = query.get('status') || '';
+
+  const userParams = new URLSearchParams({ page, pageSize: '30' });
+  if (q) userParams.set('q', q);
+  if (role) userParams.set('role', role);
+  if (status) userParams.set('status', status);
+
+  const postParams = new URLSearchParams({ page, pageSize: '30' });
+  if (q) postParams.set('q', q);
+  if (status) postParams.set('status', status);
+
+  try {
+    const requests = [api(`/api/admin/users?${userParams.toString()}`)];
+    if (tab === 'posts') requests.push(api(`/api/admin/posts?${postParams.toString()}`));
+    if (tab === 'settings') requests.push(api('/api/admin/settings'));
+    if (tab === 'audit') requests.push(api('/api/admin/audit?pageSize=60'));
+    const [users, extra] = await Promise.all(requests);
+    if (!root.isConnected) return;
+    const settings = tab === 'settings' ? extra.settings : null;
+    const audit = tab === 'audit' ? extra : null;
+    const posts = tab === 'posts' ? extra : null;
+
+    root.innerHTML = `
+      <div class="page container">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Island keeper</span>
+            <h1>管理后台</h1>
+            <p>岛民身份、安全策略与所有审核动作，都在这里留痕。</p>
+          </div>
+          <div class="page-head__side">${roleBadge('admin')}<div style="margin-top:8px"><a class="link-btn" href="#/review">进入审核台</a></div></div>
+        </div>
+        <div class="status-banner" style="margin-bottom:22px">
+          <div>${icon('shield')}</div>
+          <div>
+            <strong>安全提醒</strong>
+            <span class="muted">初始密码只用于第一次登录，请到「账号设置」修改。公开部署时请配置 HTTPS 与反向代理。</span>
+          </div>
+        </div>
+        <div class="tabs">
+          ${TABS.map((item) => `<a class="tab ${tab === item.key ? 'is-active' : ''}" href="#/admin?tab=${item.key}">${item.label}</a>`).join('')}
+        </div>
+        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : auditPage(audit)}
+      </div>`;
+
+    if (tab === 'users') bindUsers(root, query);
+    if (tab === 'posts') bindPosts(root, query);
+    if (tab === 'settings') bindSettings(root);
+  } catch (error) {
+    root.innerHTML = `<div class="page container">${emptyBlock('管理档案打不开', error.message)}</div>`;
+  }
+}
+
+function bindPosts(root, query) {
+  const filter = root.querySelector('[data-post-filter]');
+  if (filter) {
+    filter.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const params = new URLSearchParams({ tab: 'posts' });
+      const q = filter.q.value.trim();
+      if (q) params.set('q', q);
+      if (filter.status.value) params.set('status', filter.status.value);
+      window.location.hash = `/admin?${params.toString()}`;
+    });
+  }
+  const table = root.querySelector('.table-wrap');
+  if (!table) return;
+  table.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-delete-admin-post]');
+    if (!button) return;
+    const ok = await confirmDialog({
+      title: `删除《${button.dataset.title}》？`,
+      message: '作品会立即从画廊和作者的作品列表移除，这个操作不可恢复。',
+      confirmText: '确认删除',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api(`/api/posts/${encodeURIComponent(button.dataset.deleteAdminPost)}`, { method: 'DELETE' });
+      toast('作品已删除。', 'success');
+      const next = new URLSearchParams({ tab: 'posts' });
+      for (const key of ['q', 'status', 'page']) if (query.get(key)) next.set(key, query.get(key));
+      await renderAdmin(root, next);
+    } catch (error) {
+      toast(error.message, 'error');
+    }
+  });
+}
+
+function bindUsers(root, query) {
+  const filter = root.querySelector('[data-user-filter]');
+  if (filter) {
+    filter.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const params = new URLSearchParams({ tab: 'users' });
+      const q = filter.q.value.trim();
+      if (q) params.set('q', q);
+      if (filter.role.value) params.set('role', filter.role.value);
+      if (filter.status.value) params.set('status', filter.status.value);
+      window.location.hash = `/admin?${params.toString()}`;
+    });
+  }
+
+  const table = root.querySelector('.table-wrap');
+  if (!table) return;
+  table.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const action = button.dataset.action;
+    const id = button.dataset.id;
+    const row = button.closest('tr');
+    const name = row ? row.querySelector('.user-cell strong').textContent : '该岛民';
+    try {
+      if (action === 'promote') {
+        const ok = await confirmDialog({
+          title: `让「${name}」加入审核团队？`,
+          message: '对方将获得审核打卡、作品与转正申请的权限。手动任命不需要满足 30 天发布条件。',
+          confirmText: '确认任命',
+        });
+        if (!ok) return;
+        await api(`/api/admin/users/${id}/role`, { method: 'POST', body: { role: 'moderator' } });
+        toast('已加入审核团队。', 'success');
+      } else if (action === 'demote') {
+        const ok = await confirmDialog({
+          title: `将「${name}」转为正式岛民？`,
+          message: '对方将失去审核台权限，已审核过的记录会保留。',
+          confirmText: '确认调整',
+        });
+        if (!ok) return;
+        await api(`/api/admin/users/${id}/role`, { method: 'POST', body: { role: 'member' } });
+        toast('身份已调整。');
+      } else if (action === 'ban') {
+        const reason = await promptDialog({
+          title: `封禁「${name}」`,
+          message: '账号将立即退出所有设备，无法登录。请写清楚封禁原因。',
+          label: '封禁原因',
+          placeholder: '例如：盗用他人作品，多次提醒无效。',
+          required: true,
+          confirmText: '确认封禁',
+        });
+        if (!reason) return;
+        await api(`/api/admin/users/${id}/ban`, { method: 'POST', body: { reason } });
+        toast('账号已封禁。');
+      } else if (action === 'unban') {
+        const ok = await confirmDialog({
+          title: `解除「${name}」的封禁？`,
+          message: '账号将恢复正常登录，IP 异常记录会一并清空。',
+          confirmText: '确认解封',
+        });
+        if (!ok) return;
+        await api(`/api/admin/users/${id}/unban`, { method: 'POST' });
+        toast('账号已恢复。');
+      } else if (action === 'reset') {
+        const ok = await confirmDialog({
+          title: `重置「${name}」的密码？`,
+          message: '当前所有登录会失效，并生成一个只显示一次的临时密码。',
+          confirmText: '生成临时密码',
+        });
+        if (!ok) return;
+        const result = await api(`/api/admin/users/${id}/reset-password`, { method: 'POST' });
+        openModal({
+          title: '临时密码',
+          subtitle: `请把密码安全地交给 ${name}，关闭后不再显示。`,
+          body: `<div style="padding:14px 16px;border-radius:10px;background:var(--gold-bg);text-align:center"><code style="font-family:var(--font-latin);font-size:22px;letter-spacing:.08em">${escapeHtml(result.tempPassword)}</code></div>
+                 <p class="faint" style="font-size:11px;margin-top:12px">对方登录后应立刻在账号设置里修改密码。</p>`,
+          footer: `<button class="btn btn--ghost btn--small" type="button" data-copy>复制</button>`,
+          onMount(element) {
+            const copy = element.querySelector('[data-copy]');
+            copy.addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(result.tempPassword);
+                toast('已复制。', 'success');
+              } catch {
+                toast('复制失败，请手动选中密码。', 'error');
+              }
+            });
+          },
+        });
+        return;
+      }
+      const nextQuery = new URLSearchParams({ tab: 'users' });
+      for (const key of ['q', 'role', 'status', 'page']) {
+        if (query.get(key)) nextQuery.set(key, query.get(key));
+      }
+      await renderAdmin(root, nextQuery);
+    } catch (error) {
+      toast(error.message, 'error');
+    }
+  });
+}
+
+function bindSettings(root) {
+  const form = root.querySelector('[data-settings-form]');
+  if (!form) return;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const body = {
+        ipWindowMinutes: Number(form.ipWindowMinutes.value),
+        ipDistinctLimit: Number(form.ipDistinctLimit.value),
+        moderatorInactiveDays: Number(form.moderatorInactiveDays.value),
+        exemptAdminFromIpBan: form.exemptAdminFromIpBan.checked,
+        reviewersCanReviewCheckins: form.reviewersCanReviewCheckins.checked,
+        registrationOpen: form.registrationOpen.checked,
+      };
+      const data = await api('/api/admin/settings', { method: 'PATCH', body });
+      toast('设置已保存。', 'success');
+      if (state.site) state.site.constants = { ...state.site.constants, ...data.settings };
+    } catch (error) {
+      toast(error.message, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
