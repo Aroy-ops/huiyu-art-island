@@ -77,6 +77,12 @@ function serveStatic(req, res, pathname) {
     return serveFile(req, res, path.join(config.publicDir, 'index.html'));
   }
   if (pathname.startsWith('/uploads/')) {
+    const viewer = userFromRequest(store, req);
+    if (!viewer) {
+      res.writeHead(401, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('请先登录后查看图片。');
+      return true;
+    }
     const filePath = safeJoin(path.join(config.dataDir, 'uploads'), pathname.slice('/uploads/'.length));
     if (filePath && serveFile(req, res, filePath, { immutable: true })) return true;
     return false;
