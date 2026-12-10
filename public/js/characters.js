@@ -56,6 +56,10 @@ export function mountCharacter(element, key, lines, { total = 0 } = {}) {
   if (!element || !lines) return;
   const config = lines[key] || FALLBACK[key];
   if (!config) return;
+  // 同一个节点只挂一个对话框，避免重复点击后出现多个复制品。
+  if (element.dataset.characterMounted === '1') return;
+  element.dataset.characterMounted = '1';
+  element.querySelectorAll(':scope > .character-bubble').forEach((node) => node.remove());
   const bubble = document.createElement('div');
   bubble.className = 'character-bubble';
   bubble.hidden = true;

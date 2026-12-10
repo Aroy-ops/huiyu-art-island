@@ -238,15 +238,13 @@ export async function renderWishes(root) {
           <div class="wish-column__head"><h2>愿望池</h2><span>${data.total} 个愿望</span></div>
           ${
             data.wishes.length
-              ? `${data.wishes.map(wishCard).join('')}
-                 <div class="wish-priest-dock" data-character="priest"><img src="/priest.png?v=2" alt="神父"></div>`
+              ? data.wishes.map(wishCard).join('')
               : `<div class="wish-empty-panel">
                   <div class="wish-empty-copy">
                     <span class="seal">空</span>
                     <h3>愿望池还是空的</h3>
                     <p>${canFull() ? '写下第一个愿望吧。' : '完成十日淬炼后，可以在这里许愿。'}</p>
                   </div>
-                  <div class="wish-empty-priest" data-character="priest"><img src="/priest.png?v=2" alt="神父"></div>
                 </div>`
           }
         </section>
@@ -267,6 +265,9 @@ export async function renderWishes(root) {
               <li>选择「只给许愿的人看」只有许愿者能收到。</li>
             </ul>
           </div>
+          <figure class="wish-priest-outside" data-character="priest">
+            <img src="/priest.png?v=2" alt="神父">
+          </figure>
         </aside>
       </div>
     </div>`;
