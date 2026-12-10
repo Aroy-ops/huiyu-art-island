@@ -135,7 +135,16 @@ export function mountCharacter(element, key, lines, { total = 0 } = {}) {
     say(pick(config.idle));
   };
 
-  element.addEventListener('click', speak);
+  let lastTrigger = 0;
+  const trigger = (event) => {
+    if (event.type === 'touchend') event.preventDefault();
+    const now = Date.now();
+    if (now - lastTrigger < 320) return;
+    lastTrigger = now;
+    speak();
+  };
+  element.addEventListener('click', trigger);
+  element.addEventListener('touchend', trigger, { passive: false });
   element.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();

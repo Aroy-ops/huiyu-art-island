@@ -8368,3 +8368,58 @@ body {
     display: none;
   }
 }
+
+/* ---------------- v16 · 手机对话框贴回人物 ---------------- */
+
+@media (max-width: 700px) {
+  .guard-scene .character-bubble,
+  .painter-scene .character-bubble,
+  .wish-priest-outside .character-bubble,
+  .wish-empty-priest .character-bubble,
+  .wish-priest-dock .character-bubble {
+    position: absolute;
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: calc(100% + 10px);
+    width: max-content;
+    max-width: min(250px, calc(100vw - 36px));
+    transform: translateX(-50%) translateY(5px);
+    z-index: 40;
+  }
+
+  .guard-scene .character-bubble.is-visible,
+  .painter-scene .character-bubble.is-visible,
+  .wish-priest-outside .character-bubble.is-visible,
+  .wish-empty-priest .character-bubble.is-visible,
+  .wish-priest-dock .character-bubble.is-visible {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .guard-scene .character-bubble::after,
+  .painter-scene .character-bubble::after,
+  .wish-priest-outside .character-bubble::after,
+  .wish-empty-priest .character-bubble::after,
+  .wish-priest-dock .character-bubble::after {
+    display: block;
+    left: 50%;
+    right: auto;
+    bottom: -5px;
+    margin-left: -5px;
+    border-right: 0;
+    border-top: 0;
+    border-left: 1px solid rgba(238, 229, 211, 0.4);
+    border-bottom: 1px solid rgba(238, 229, 211, 0.4);
+    transform: rotate(45deg);
+  }
+}
+
+.guard-scene,
+.painter-scene,
+.wish-priest-outside,
+.wish-empty-priest,
+.wish-priest-dock {
+  touch-action: manipulation;
+  pointer-events: auto;
+  cursor: pointer;
+}
