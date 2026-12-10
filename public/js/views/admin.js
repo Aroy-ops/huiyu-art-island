@@ -295,7 +295,7 @@ function charactersPage(characters) {
         <div><strong>只有屿主可以修改</strong><span class="muted">保存后所有玩家点击角色时立即使用新台词。</span></div>
       </div>
       ${characterBlock('guard', '守卫 · 十日淬炼', characters.guard)}
-      ${characterBlock('painter', '交画 · 发布作品', characters.painter)}
+      ${characterBlock('painter', '作品管理员 · 发布作品', characters.painter)}
       ${characterBlock('priest', '神父 · 许愿池', characters.priest)}
       <div class="form-actions"><button class="btn btn--cinnabar" type="submit">保存全部台词</button></div>
       <div class="form-error" hidden></div>

@@ -423,7 +423,7 @@ function memberView(me, postsData, checkins, meData, favoritesData, eventsData) 
                       <div>
                         ${dropzoneMarkup({ label: '上传作品图片', hint: '手绘直接拍纸；板绘建议同时附上绘画过程与软件截图' })}
                         <div class="painter-scene" data-character="painter">
-                          <img src="/painter.png" alt="交画">
+                          <img src="/painter.png" alt="作品管理员">
                         </div>
                       </div>
                       <div class="checkin-aside">
