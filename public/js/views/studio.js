@@ -541,8 +541,7 @@ export async function renderStudio(root) {
   const checkins = checkinData.checkins || [];
   const approved = meData.onboarding ? meData.onboarding.approved : summary.approvedInRun;
   const showRitual =
-    me.role === 'pending' ||
-    (['moderator', 'lord', 'teacher'].includes(me.role) && approved < summary.daysRequired);
+    me.role !== 'admin' && Boolean(summary) && approved < summary.daysRequired;
   const ritualSummary = summary
     ? {
         ...summary,

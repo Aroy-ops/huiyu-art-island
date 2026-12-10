@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { state, setMe, navigate, parseLocation, refreshMe } from './store.js';
+import { state, setMe, navigate, parseLocation, refreshMe, canFull } from './store.js';
 import {
   icon,
   escapeHtml,
@@ -9,6 +9,7 @@ import {
   toast,
   formatDate,
   openModal,
+  onboardingLockHtml,
 } from './ui.js';
 import { renderHome } from './views/home.js';
 import { renderLogin, renderRegister } from './views/auth.js';
@@ -24,6 +25,7 @@ import { renderTags, renderTag } from './views/tags.js';
 import { renderWishes } from './views/wishes.js';
 import { renderTeaching } from './views/teaching.js';
 import { renderJobs } from './views/jobs.js';
+import { renderBestowals } from './views/bestowals.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
@@ -54,6 +56,7 @@ function navHtml() {
     <a class="nav-link ${pathname === '/tags' || pathname.startsWith('/tag/') ? 'is-active' : ''}" href="#/tags">标签</a>
     <a class="nav-link ${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿</a>
     <a class="nav-link ${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学</a>
+    <a class="nav-link ${pathname === '/bestowals' ? 'is-active' : ''}" href="#/bestowals">馈赠</a>
     <a class="nav-link ${pathname === '/jobs' ? 'is-active' : ''}" href="#/jobs">岗位</a>`;
 }
 
@@ -155,6 +158,7 @@ function headerTemplate() {
             <a class="dropdown-item" href="#/tags">${icon('book')}标签</a>
             <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐</a>
             <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
+            <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
             <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
             <div class="dropdown-sep"></div>
             ${
@@ -216,6 +220,7 @@ function footerTemplate() {
               <a href="#/rules">社区规则</a>
               <a href="#/wishes">许愿与恩赐</a>
               <a href="#/teaching">教学区</a>
+              <a href="#/bestowals">馈赠</a>
               <a href="#/jobs">申请岗位</a>
               <a href="#/register">申请登岛</a>
             </div>
@@ -515,6 +520,10 @@ async function routeView() {
         </div>`;
       return;
     }
+    if (!canFull()) {
+      root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+      return;
+    }
     setTitle('审核台');
     await renderReview(root, query);
     return;
@@ -531,6 +540,10 @@ async function routeView() {
             <div style="margin-top:18px"><a class="btn btn--ghost btn--small" href="#/studio">回到创作中心</a></div>
           </div>
         </div>`;
+      return;
+    }
+    if (!canFull()) {
+      root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
       return;
     }
     setTitle('管理后台');
@@ -577,6 +590,12 @@ async function routeView() {
     if (!requireLogin('/jobs')) return;
     setTitle('申请岗位');
     await renderJobs(root);
+    return;
+  }
+  if (pathname === '/bestowals') {
+    if (!requireLogin('/bestowals')) return;
+    setTitle('馈赠');
+    await renderBestowals(root);
     return;
   }
   if (pathname === '/tags') {

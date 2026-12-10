@@ -57,19 +57,19 @@ export function parseLocation() {
 
 export function canView() {
   if (!state.me) return false;
-  if (['admin', 'member'].includes(state.me.role)) return true;
+  if (state.me.role === 'admin') return true;
   return Boolean(state.onboarding && state.onboarding.canView);
 }
 
 export function canLike() {
   if (!state.me) return false;
-  if (['admin', 'member'].includes(state.me.role)) return true;
+  if (state.me.role === 'admin') return true;
   return Boolean(state.onboarding && state.onboarding.canLike);
 }
 
 export function canFull() {
   if (!state.me) return false;
-  if (['admin', 'member'].includes(state.me.role)) return true;
+  if (state.me.role === 'admin') return true;
   return Boolean(state.onboarding && state.onboarding.canFull);
 }
 

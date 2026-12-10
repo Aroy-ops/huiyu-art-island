@@ -234,11 +234,17 @@ export async function renderWishes(root) {
       <div class="wish-board">
         <section class="wish-column">
           <div class="wish-column__head"><h2>愿望池</h2><span>${data.total} 个愿望</span></div>
-          <div class="wish-priest-strip" aria-hidden="true"><img src="/priest.png" alt=""></div>
           ${
             data.wishes.length
               ? data.wishes.map(wishCard).join('')
-              : emptyBlock('愿望池还是空的', canFull() ? '写下第一个愿望吧。' : '完成十日淬炼后，可以在这里许愿。')
+              : `<div class="wish-empty-panel">
+                  <div class="wish-empty-copy">
+                    <span class="seal">空</span>
+                    <h3>愿望池还是空的</h3>
+                    <p>${canFull() ? '写下第一个愿望吧。' : '完成十日淬炼后，可以在这里许愿。'}</p>
+                  </div>
+                  <img class="wish-empty-priest" src="/priest.png" alt="">
+                </div>`
           }
         </section>
         <aside class="wish-aside">

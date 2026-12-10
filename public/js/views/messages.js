@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, navigate, refreshMe } from '../store.js';
+import { state, navigate, refreshMe, canFull } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -10,10 +10,15 @@ import {
   relativeTime,
   toast,
   setBusy,
+  onboardingLockHtml,
 } from '../ui.js';
 import { openReportModal } from '../report.js';
 
 export async function renderMessages(root) {
+  if (!canFull()) {
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+    return;
+  }
   root.innerHTML = `<div class="page container">${loadingBlock('正在取信…')}</div>`;
   let data;
   try {
@@ -60,6 +65,10 @@ export async function renderMessages(root) {
 }
 
 export async function renderConversation(root, userId) {
+  if (!canFull()) {
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+    return;
+  }
   root.innerHTML = `<div class="page container">${loadingBlock('正在展开信件…')}</div>`;
   let data;
   try {

@@ -7639,3 +7639,320 @@ body {
   border-bottom: 1px solid rgba(238, 229, 211, 0.16);
   box-shadow: inset 0 0 0 1px rgba(238, 229, 211, 0.04);
 }
+
+/* ---------------- v12 · 许愿池内部神父 / 馈赠 / 手机私信 ---------------- */
+
+.wish-empty-panel {
+  position: relative;
+  min-height: 430px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 70px 310px 70px 40px;
+  border: 1px solid var(--line);
+  background: #050506;
+  overflow: hidden;
+}
+
+.wish-empty-copy {
+  text-align: center;
+}
+
+.wish-empty-copy .seal {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--ink-faint);
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.wish-empty-copy h3 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  color: var(--ink);
+}
+
+.wish-empty-copy p {
+  margin-top: 9px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.wish-empty-priest {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 44%;
+  object-fit: contain;
+  object-position: bottom right;
+}
+
+/* 馈赠 */
+
+.bestowal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.bestowal-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background: #0c0c0f;
+  overflow: hidden;
+}
+
+.bestowal-cover {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #050506;
+}
+
+.bestowal-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bestowal-cover--text {
+  display: grid;
+  place-items: center;
+  color: var(--ochre);
+}
+
+.bestowal-cover--text .icon {
+  width: 38px;
+  height: 38px;
+}
+
+.bestowal-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 14px 15px;
+}
+
+.bestowal-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 9.5px;
+  color: var(--ink-faint);
+}
+
+.bestowal-type {
+  color: var(--ochre);
+}
+
+.bestowal-status {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+}
+
+.bestowal-status.is-pending {
+  color: var(--ochre);
+}
+
+.bestowal-status.is-rejected {
+  color: var(--cinnabar);
+}
+
+.bestowal-body h3 {
+  margin-top: 7px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.bestowal-body > p {
+  margin-top: 6px;
+  flex: 1;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bestowal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+.bestowal-pending {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bestowal-pending-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.bestowal-pending-row .bestowal-card {
+  flex: 1;
+  flex-direction: row;
+}
+
+.bestowal-pending-row .bestowal-cover {
+  width: 150px;
+  flex: none;
+  aspect-ratio: auto;
+}
+
+.bestowal-pending-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.bestowal-type-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+}
+
+.bestowal-type-choice label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.bestowal-article {
+  max-height: 62vh;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 2;
+  color: var(--ink-2);
+  white-space: normal;
+}
+
+/* 手机私信：防止输入框和会话头把页面撑出屏幕 */
+
+@media (max-width: 700px) {
+  .conversation-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 9px;
+  }
+
+  .conversation-head > div {
+    min-width: 0;
+    flex: 1 1 60%;
+  }
+
+  .conversation-head h1 {
+    font-size: 21px;
+    overflow-wrap: anywhere;
+  }
+
+  .conversation-head__actions {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .message-list {
+    padding: 18px 0;
+  }
+
+  .message-bubble {
+    max-width: 88%;
+    font-size: 12.5px;
+  }
+
+  .message-form {
+    width: 100%;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px;
+    border-radius: 4px;
+  }
+
+  .message-form .textarea {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .message-form .btn {
+    width: 100%;
+  }
+
+  .wish-empty-panel {
+    min-height: 360px;
+    padding: 48px 22px 48px 22px;
+  }
+
+  .wish-empty-priest {
+    max-width: 48%;
+    opacity: 0.38;
+  }
+
+  .wish-empty-copy {
+    position: relative;
+    z-index: 1;
+  }
+
+  .bestowal-pending-row {
+    flex-direction: column;
+  }
+
+  .bestowal-pending-row .bestowal-card {
+    flex-direction: column;
+  }
+
+  .bestowal-pending-row .bestowal-cover {
+    width: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .bestowal-pending-actions {
+    flex-direction: row;
+  }
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+@media (max-width: 700px) {
+  .thread-item {
+    padding: 13px 14px;
+  }
+
+  .thread-top {
+    flex-wrap: wrap;
+    gap: 3px 8px;
+  }
+
+  .thread-top time {
+    margin-left: auto;
+  }
+}
