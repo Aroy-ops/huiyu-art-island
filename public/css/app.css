@@ -8699,3 +8699,18 @@ body {
     -webkit-line-clamp: 3;
   }
 }
+
+.execution-history-row .link-btn {
+  flex: none;
+  font-size: 10px;
+}
+
+@media (max-width: 600px) {
+  .execution-history-row {
+    flex-wrap: wrap;
+  }
+
+  .execution-history-row .link-btn {
+    margin-left: auto;
+  }
+}

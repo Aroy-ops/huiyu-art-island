@@ -41,12 +41,13 @@ function guillotineHtml(item, canManage) {
     </article>`;
 }
 
-function releasedRow(item) {
+function releasedRow(item, canManage) {
   return `
     <div class="execution-history-row">
       <span>${item.user ? avatarHtml(item.user, 'avatar--sm') : ''}</span>
       <div><strong>${item.user ? escapeHtml(item.user.nickname) : '未知岛民'}</strong><p>${escapeHtml(item.reason)}</p></div>
       <span class="faint">${formatDate(item.executedAt)} → ${formatDate(item.releaseAt)}</span>
+      ${canManage ? `<button class="link-btn link-btn--danger" type="button" data-delete-execution="${item.id}">删除记录</button>` : ''}
     </div>`;
 }
 
@@ -134,7 +135,7 @@ export async function renderExecutions(root) {
       </div>
       <div class="section-head" style="margin-top:34px"><div><h2>处刑记录</h2><p>已经解除的处刑也会留在这里，所有人都可以查看。</p></div></div>
       <div class="execution-history">
-        ${data.released.length ? data.released.map(releasedRow).join('') : '<p class="faint" style="font-size:11px">还没有已解除的处刑。</p>'}
+        ${data.released.length ? data.released.map((item) => releasedRow(item, data.canManage)).join('') : '<p class="faint" style="font-size:11px">还没有已解除的处刑。</p>'}
       </div>
     </div>`;
 
@@ -146,6 +147,26 @@ export async function renderExecutions(root) {
       void card.offsetWidth;
       card.classList.add('is-executing');
       setTimeout(() => card.classList.remove('is-executing'), 1100);
+    });
+  });
+  root.querySelectorAll('[data-delete-execution]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: '删除这条处刑记录？',
+        message: '只会删除历史记录，不会改变任何账号当前的状态。删除后不可恢复。',
+        confirmText: '删除记录',
+        danger: true,
+      });
+      if (!ok) return;
+      setBusy(button, true);
+      try {
+        await api(`/api/executions/${encodeURIComponent(button.dataset.deleteExecution)}`, { method: 'DELETE' });
+        toast('处刑记录已删除。', 'success');
+        await renderExecutions(root);
+      } catch (error) {
+        toast(error.message, 'error');
+        setBusy(button, false);
+      }
     });
   });
   root.querySelectorAll('[data-release-execution]').forEach((button) => {
