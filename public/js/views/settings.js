@@ -161,7 +161,7 @@ export async function renderSettings(root) {
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>昵称（展示名）</time><span>${escapeHtml(me.nickname)}</span></div>
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>身份</time><span>${escapeHtml(me.role === 'admin' ? '屿主' : me.role === 'moderator' ? '审核员' : me.role === 'member' ? '正式岛民' : '预备岛民')}</span></div>
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>注册时间</time><span>${formatDate(me.createdAt, true)}</span></div>
-              <div class="audit-item" style="grid-template-columns:130px 1fr"><time>正式登岛</time><span>${me.formalAt ? formatDate(me.formalAt, true) : '还在十日之约中'}</span></div>
+              <div class="audit-item" style="grid-template-columns:130px 1fr"><time>正式登岛</time><span>${me.formalAt ? formatDate(me.formalAt, true) : '还在十日淬炼中'}</span></div>
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>最近登录</time><span>${me.lastLoginAt ? formatDate(me.lastLoginAt, true) : '—'}</span></div>
             </div>
             ${
@@ -171,7 +171,7 @@ export async function renderSettings(root) {
             }
             ${
               me.role === 'pending'
-                ? `<div class="rules-mini" style="margin-top:20px"><h4>${icon('palette')}十日之约</h4><ul><li>今天是你打卡的第 ${meData.summary ? Math.min(meData.summary.streak + (meData.summary.checkedToday ? 0 : 1), constants.checkinDays || 10) : 1} 天。</li><li>中断一天，连续记录归零。被驳回当天可以重新提交。</li></ul><div style="margin-top:12px"><a class="btn btn--ghost btn--small" href="#/studio">回到创作中心</a></div></div>`
+                ? `<div class="rules-mini" style="margin-top:20px"><h4>${icon('palette')}十日淬炼</h4><ul><li>今天是你打卡的第 ${meData.summary ? Math.min(meData.summary.streak + (meData.summary.checkedToday ? 0 : 1), constants.checkinDays || 10) : 1} 天。</li><li>中断一天，连续记录归零。被驳回当天可以重新提交。</li></ul><div style="margin-top:12px"><a class="btn btn--ghost btn--small" href="#/studio">回到创作中心</a></div></div>`
                 : ''
             }
           </section>

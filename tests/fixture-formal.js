@@ -90,7 +90,7 @@ db.applications.push({
 store.addNotification(
   user.id,
   'formal_submitted',
-  '十日之约已完成',
+  '十日淬炼已完成',
   '你的十幅打卡作品已全部通过，转正申请已送入审核台。',
   '#/studio',
 );

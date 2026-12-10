@@ -22,6 +22,8 @@ import { renderProfile } from './views/profile.js';
 import { renderMessages, renderConversation } from './views/messages.js';
 import { renderTags, renderTag } from './views/tags.js';
 import { renderWishes } from './views/wishes.js';
+import { renderTeaching } from './views/teaching.js';
+import { renderJobs } from './views/jobs.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
@@ -50,7 +52,9 @@ function navHtml() {
   return `${categoryLinks}
     <a class="nav-link ${pathname === '/events' || pathname.startsWith('/events/') ? 'is-active' : ''}" href="#/events">活动</a>
     <a class="nav-link ${pathname === '/tags' || pathname.startsWith('/tag/') ? 'is-active' : ''}" href="#/tags">标签</a>
-    <a class="nav-link ${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿</a>`;
+    <a class="nav-link ${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿</a>
+    <a class="nav-link ${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学</a>
+    <a class="nav-link ${pathname === '/jobs' ? 'is-active' : ''}" href="#/jobs">岗位</a>`;
 }
 
 function userMenuHtml() {
@@ -192,7 +196,7 @@ function footerTemplate() {
                 <span class="brand-en">HUIYU ART ISLAND</span>
               </span>
             </a>
-            <p>一座需要十日之约才能登岛的小岛。这里只做三件事：画画、看画、认真对待每一幅画。</p>
+            <p>一座需要十日淬炼才能登岛的小岛。这里只做三件事：画画、看画、认真对待每一幅画。</p>
           </div>
           <div class="footer-links">
             <div class="footer-col">
@@ -205,9 +209,11 @@ function footerTemplate() {
             <div class="footer-col">
               <h4>约定</h4>
               <a href="#/announcements">社区公告</a>
-              <a href="#/rules">十日之约</a>
+              <a href="#/rules">十日淬炼</a>
               <a href="#/rules">社区规则</a>
               <a href="#/wishes">许愿与恩赐</a>
+              <a href="#/teaching">教学区</a>
+              <a href="#/jobs">申请岗位</a>
               <a href="#/register">申请登岛</a>
             </div>
             <div class="footer-col">
@@ -220,7 +226,7 @@ function footerTemplate() {
         </div>
         <div class="footer-bottom">
           <span>© ${new Date().getFullYear()} HUIYU · 绘屿</span>
-          <span>把每一笔，留在屿上。</span>
+          <span>入屿者，痕皆判。</span>
         </div>
       </div>
     </footer>`;
@@ -440,7 +446,7 @@ function renderFooter() {
 }
 
 function setTitle(title) {
-  document.title = title ? `${title} · 绘屿` : '绘屿 · 把每一笔，留在屿上';
+  document.title = title ? `${title} · 绘屿` : '绘屿 · 入屿者，痕皆判';
 }
 
 function requireLogin(next) {
@@ -558,6 +564,18 @@ async function routeView() {
     await renderWishes(root);
     return;
   }
+  if (pathname === '/teaching') {
+    if (!requireLogin('/teaching')) return;
+    setTitle('教学区');
+    await renderTeaching(root);
+    return;
+  }
+  if (pathname === '/jobs') {
+    if (!requireLogin('/jobs')) return;
+    setTitle('申请岗位');
+    await renderJobs(root);
+    return;
+  }
   if (pathname === '/tags') {
     setTitle('标签');
     await renderTags(root);
@@ -579,7 +597,7 @@ async function routeView() {
     return;
   }
   if (pathname === '/rules') {
-    setTitle('十日之约');
+    setTitle('十日淬炼');
     await renderRules(root, query);
     return;
   }

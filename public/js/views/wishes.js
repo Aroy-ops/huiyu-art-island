@@ -237,7 +237,7 @@ export async function renderWishes(root) {
           ${
             data.wishes.length
               ? data.wishes.map(wishCard).join('')
-              : emptyBlock('愿望池还是空的', canFull() ? '写下第一个愿望吧。' : '完成十日之约后，可以在这里许愿。')
+              : emptyBlock('愿望池还是空的', canFull() ? '写下第一个愿望吧。' : '完成十日淬炼后，可以在这里许愿。')
           }
         </section>
         <aside class="wish-aside">

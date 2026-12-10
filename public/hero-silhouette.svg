@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101722" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05070b" stop-opacity=".95"/>
+    </linearGradient>
+    <radialGradient id="beam" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#e8c987" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#e8c987" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tower" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2330"/>
+      <stop offset="1" stop-color="#080b11"/>
+    </linearGradient>
+  </defs>
+  <path fill="#080b11" opacity=".8" d="M0 690 130 665 230 610 350 640 455 575 590 605 700 540 840 590 960 520 1100 570 1240 500 1370 550 1500 510 1600 545V900H0Z"/>
+  <path fill="#05070b" d="M0 760 120 735 210 690 330 720 440 660 560 690 680 625 810 680 920 615 1060 670 1190 600 1320 650 1450 610 1600 655V900H0Z"/>
+  <g>
+    <path fill="url(#tower)" d="M1170 250h74l18 300h-110z"/>
+    <path fill="#0b1018" d="M1156 230h102l10 44h-122z"/>
+    <path fill="#161e2a" d="M1178 150h58l8 80h-74z"/>
+    <path fill="#0a0f16" d="M1207 118h38v34h-38z"/>
+    <path fill="url(#beam)" d="M1226 120 900 250h100L1240 150Z"/>
+    <circle cx="1226" cy="132" r="8" fill="#f0d59a" opacity=".8"/>
+  </g>
+  <g opacity=".72">
+    <path fill="#101722" d="M180 760 120 560h98l52 200z"/>
+    <path fill="#0b1018" d="M154 500h58l12 -70h-82z"/>
+    <path fill="#101722" d="M1430 780 1490 570h-92l-46 210z"/>
+    <path fill="#0b1018" d="M1464 520h-62l-10 -68h84z"/>
+  </g>
+  <rect width="1600" height="900" fill="url(#fog)" opacity=".34"/>
+</svg>

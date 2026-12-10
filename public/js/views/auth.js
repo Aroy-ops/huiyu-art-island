@@ -9,7 +9,7 @@ function authVisual() {
       <div class="auth-quote">
         <img class="auth-mark" src="/logo.svg" alt="绘屿" width="54" height="54">
         <blockquote>画到第十天，<br>海会自己让路。</blockquote>
-        <p>十日之约 · HUIYU ART ISLAND</p>
+        <p>十日淬炼 · HUIYU ART ISLAND</p>
       </div>
     </div>`;
 }
@@ -143,12 +143,12 @@ export async function renderRegister(root, query) {
               <input type="checkbox" name="agree" required>
               <span>我愿意遵守绘屿的社区规则，尊重每一幅画与每一位创作者；也理解十日打卡中断需要重新开始。</span>
             </label>
-            <button class="btn btn--cinnabar btn--large btn--block" type="submit">开始十日之约</button>
+            <button class="btn btn--cinnabar btn--large btn--block" type="submit">开始十日淬炼</button>
             <div class="form-error" hidden></div>
           </form>
           <p class="auth-switch">已经有账号？<a href="#/login${next ? `?next=${encodeURIComponent(next)}` : ''}">直接登录</a></p>
           <div class="auth-rule">
-            <h4>十日之约</h4>
+            <h4>十日淬炼</h4>
             <ol>
               <li>每天上传 1 幅绘画记录，连续 10 天，不能补交前一天。</li>
               <li>每一幅单独审核；被驳回的当天可以重新提交。</li>

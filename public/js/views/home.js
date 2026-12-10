@@ -24,14 +24,14 @@ function heroHtml(stats) {
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <span class="eyebrow">A Slow Art Island · 十日之约</span>
-          <h1 class="hero-title">把每一笔，<br>留在<span class="brush"><em>屿</em></span>上。</h1>
-          <p class="hero-sub">一座需要连续十日画画才能登岛的小岛。这里收藏同人、OC 与艺术，也收藏每一幅画背后的认真。</p>
+          <span class="eyebrow">A Dark Art Island · 十日淬炼</span>
+          <h1 class="hero-title">入屿者，<br><span class="brush"><em>痕</em></span>皆判。</h1>
+          <p class="hero-sub">十日淬炼，才配在屿上留痕。这里收藏同人、OC 与艺术，也审视每一笔背后的来处。</p>
           <div class="hero-actions">
             ${
               state.me
                 ? state.me.role === 'pending'
-                  ? `<a class="btn btn--cinnabar btn--large" href="#/studio">继续十日之约 ${icon('arrow-right')}</a>`
+                  ? `<a class="btn btn--cinnabar btn--large" href="#/studio">继续十日淬炼 ${icon('arrow-right')}</a>`
                   : `<a class="btn btn--cinnabar btn--large" href="#/studio">进入创作中心 ${icon('arrow-right')}</a>`
                 : `<a class="btn btn--cinnabar btn--large" href="#/register">申请登岛 ${icon('arrow-right')}</a>`
             }

@@ -36,11 +36,14 @@ function userRow(user) {
     if (user.role === 'moderator') {
       actions.push(`<button class="link-btn" type="button" data-action="demote" data-id="${user.id}">撤销审核员</button>`);
     }
-    if (isOwner && user.role !== 'lord') {
-      actions.push(`<button class="link-btn" type="button" data-action="make-lord" data-id="${user.id}">册封封臣</button>`);
-    }
-    if (isOwner && user.role === 'lord') {
-      actions.push(`<button class="link-btn" type="button" data-action="revoke-lord" data-id="${user.id}">撤销封臣</button>`);
+    if (isOwner) {
+      actions.push(`<select class="select role-select" data-role-select="${user.id}" aria-label="给予职位">
+        <option value="">给予职位…</option>
+        <option value="member" ${user.role === 'member' ? 'selected' : ''}>岛民</option>
+        <option value="moderator" ${user.role === 'moderator' ? 'selected' : ''}>审核员</option>
+        <option value="teacher" ${user.role === 'teacher' ? 'selected' : ''}>教师</option>
+        <option value="lord" ${user.role === 'lord' ? 'selected' : ''}>封臣</option>
+      </select>`);
     }
     if (user.status === 'banned') {
       actions.push(`<button class="link-btn" type="button" data-action="unban" data-id="${user.id}">解封</button>`);
@@ -77,6 +80,7 @@ function usersPage(data, query) {
       <div class="admin-stat"><b>${data.stats.pending}</b><span>预备岛民</span></div>
       <div class="admin-stat"><b>${data.stats.members}</b><span>正式岛民</span></div>
       <div class="admin-stat"><b>${data.stats.moderators}</b><span>审核员</span></div>
+      <div class="admin-stat"><b>${data.stats.teachers || 0}</b><span>教师</span></div>
       <div class="admin-stat"><b>${data.stats.lords || 0}</b><span>封臣</span></div>
       <div class="admin-stat"><b>${data.stats.banned}</b><span>封禁中</span></div>
       <div class="admin-stat"><b>${data.stats.works}</b><span>作品总数</span></div>
@@ -88,6 +92,7 @@ function usersPage(data, query) {
         <option value="pending" ${role === 'pending' ? 'selected' : ''}>预备岛民</option>
         <option value="member" ${role === 'member' ? 'selected' : ''}>岛民</option>
         <option value="moderator" ${role === 'moderator' ? 'selected' : ''}>审核员</option>
+        <option value="teacher" ${role === 'teacher' ? 'selected' : ''}>教师</option>
         <option value="lord" ${role === 'lord' ? 'selected' : ''}>封臣</option>
         <option value="admin" ${role === 'admin' ? 'selected' : ''}>屿主</option>
       </select>
@@ -383,6 +388,40 @@ function bindUsers(root, query) {
 
   const table = root.querySelector('.table-wrap');
   if (!table) return;
+  table.querySelectorAll('[data-role-select]').forEach((select) => {
+    select.addEventListener('change', async () => {
+      const role = select.value;
+      if (!role) return;
+      const row = select.closest('tr');
+      const name = row ? row.querySelector('.user-cell strong').textContent : '该岛民';
+      const labels = { member: '岛民', moderator: '审核员', teacher: '教师', lord: '封臣' };
+      const ok = await confirmDialog({
+        title: `给予「${name}」${labels[role]}职位？`,
+        message:
+          role === 'lord'
+            ? '封臣可以封禁账号、任命审核员，但不能处置屿主和其他封臣。'
+            : role === 'teacher'
+              ? '教师可以在教学区给学生的习作写评语和建议。'
+              : '职位会立即生效，并写入操作日志。',
+        confirmText: '确认给予',
+      });
+      if (!ok) {
+        select.value = '';
+        return;
+      }
+      try {
+        await api(`/api/admin/users/${select.dataset.roleSelect}/role`, {
+          method: 'POST',
+          body: { role },
+        });
+        toast(`已给予${labels[role]}职位。`, 'success');
+        await renderAdmin(root, query);
+      } catch (error) {
+        toast(error.message, 'error');
+        select.value = '';
+      }
+    });
+  });
   table.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-action]');
     if (!button) return;

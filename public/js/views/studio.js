@@ -158,7 +158,7 @@ function accountCard(me, extra = '') {
 function rulesMini() {
   return `
     <div class="rules-mini">
-      <h4>${icon('book')}十日之约</h4>
+      <h4>${icon('book')}十日淬炼</h4>
       <ul>
         <li>每天只能提交 1 次，以站点时区的自然日为准。</li>
         <li>中断一天，连续记录归零，从第 1 天重来。</li>
@@ -205,7 +205,7 @@ function pendingView(me, summary, checkins) {
           <div class="progress-card__head">
             <div>
               <span class="eyebrow">Ten-day ritual</span>
-              <h2>十日之约</h2>
+              <h2>十日淬炼</h2>
               <p class="muted" style="font-size:12px;margin-top:4px">连续十天的绘画记录，由审核团队逐幅查看。</p>
             </div>
             <div class="progress-number">${streak}<small> / ${summary.daysRequired} 天</small></div>
@@ -369,7 +369,7 @@ function moderatorCard(me, eligibility) {
         <span class="faint" style="font-size:11px">${eligibility.distinctDays} / ${eligibility.required} 天${remaining ? ` · 还差 ${remaining} 天` : ' · 已满足条件'}</span>
         ${
           eligibility.eligible
-            ? `<button class="btn btn--cinnabar btn--small" type="button" data-apply-moderator>申请审核员</button>`
+            ? `<a class="btn btn--cinnabar btn--small" href="#/jobs">去岗位申请</a>`
             : `<button class="btn btn--ghost btn--small" type="button" disabled>还差 ${remaining} 天</button>`
         }
       </div>
@@ -388,7 +388,7 @@ function memberView(me, postsData, checkins, meData, favoritesData, eventsData) 
       <div><b>${approved}</b><span>已公开作品</span></div>
       <div><b>${pending}</b><span>待审核作品</span></div>
       <div><b>${eligibility ? eligibility.distinctDays : 0}</b><span>发布作品的不同天</span></div>
-      <div><b>${me.role === 'member' ? '岛民' : me.role === 'moderator' ? '审核员' : me.role === 'lord' ? '封臣' : '屿主'}</b><span>当前身份</span></div>
+      <div><b>${me.role === 'member' ? '岛民' : me.role === 'moderator' ? '审核员' : me.role === 'teacher' ? '教师' : me.role === 'lord' ? '封臣' : '屿主'}</b><span>当前身份</span></div>
     </div>
     ${
       me.hideWorks
@@ -542,7 +542,7 @@ export async function renderStudio(root) {
   const approved = meData.onboarding ? meData.onboarding.approved : summary.approvedInRun;
   const showRitual =
     me.role === 'pending' ||
-    (['moderator', 'lord'].includes(me.role) && approved < summary.daysRequired);
+    (['moderator', 'lord', 'teacher'].includes(me.role) && approved < summary.daysRequired);
   const ritualSummary = summary
     ? {
         ...summary,

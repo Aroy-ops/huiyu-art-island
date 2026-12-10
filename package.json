@@ -2,7 +2,7 @@
   "name": "huiyu",
   "version": "1.0.0",
   "private": true,
-  "description": "绘屿 · 以十日之约入岛的绘画社区",
+  "description": "绘屿 · 以十日淬炼入岛的绘画社区",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

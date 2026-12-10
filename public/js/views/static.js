@@ -8,7 +8,7 @@ export async function renderRules(root) {
       <div class="page-head">
         <div>
           <span class="eyebrow">The ten-day pact</span>
-          <h1>十日之约</h1>
+          <h1>十日淬炼</h1>
           <p>绘屿没有一键注册。想留下，先画十天。</p>
         </div>
       </div>
@@ -78,7 +78,7 @@ export async function renderRules(root) {
         ${
           state.me
             ? `<a class="btn btn--cinnabar" href="#/studio">进入创作中心 ${icon('arrow-right')}</a>`
-            : `<a class="btn btn--cinnabar" href="#/register">开始十日之约 ${icon('arrow-right')}</a>
+            : `<a class="btn btn--cinnabar" href="#/register">开始十日淬炼 ${icon('arrow-right')}</a>
                <a class="btn btn--ghost" href="#/login">已有账号，登录</a>`
         }
       </div>
