@@ -8301,3 +8301,70 @@ body {
     padding: 48px 22px;
   }
 }
+
+/* ---------------- v15 · 防止选中复制 / 手机固定对话条 ---------------- */
+
+.character-bubble::before {
+  content: attr(data-speaker);
+  display: block;
+  margin-bottom: 3px;
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #8a4a40;
+}
+
+.guard-scene,
+.painter-scene,
+.wish-priest-outside,
+.wish-empty-priest,
+.wish-priest-dock,
+.guard-character-card {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.guard-scene img,
+.painter-scene img,
+.wish-priest-outside img,
+.wish-empty-priest img,
+.wish-priest-dock img {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+@media (max-width: 700px) {
+  .guard-scene .character-bubble,
+  .painter-scene .character-bubble,
+  .wish-priest-outside .character-bubble,
+  .wish-empty-priest .character-bubble,
+  .wish-priest-dock .character-bubble {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    transform: translateY(8px);
+    z-index: 9999;
+  }
+
+  .guard-scene .character-bubble.is-visible,
+  .painter-scene .character-bubble.is-visible,
+  .wish-priest-outside .character-bubble.is-visible,
+  .wish-empty-priest .character-bubble.is-visible,
+  .wish-priest-dock .character-bubble.is-visible {
+    transform: translateY(0);
+  }
+
+  .guard-scene .character-bubble::after,
+  .painter-scene .character-bubble::after,
+  .wish-priest-outside .character-bubble::after,
+  .wish-empty-priest .character-bubble::after,
+  .wish-priest-dock .character-bubble::after {
+    display: none;
+  }
+}

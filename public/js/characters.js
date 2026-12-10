@@ -63,7 +63,13 @@ export function mountCharacter(element, key, lines, { total = 0 } = {}) {
   const bubble = document.createElement('div');
   bubble.className = 'character-bubble';
   bubble.hidden = true;
+  bubble.dataset.speaker = key === 'guard' ? '守卫' : key === 'painter' ? '交画' : '神父';
   element.append(bubble);
+  element.querySelectorAll('img').forEach((image) => {
+    image.draggable = false;
+    image.setAttribute('draggable', 'false');
+  });
+  element.addEventListener('selectstart', (event) => event.preventDefault());
   element.setAttribute('role', 'button');
   element.setAttribute('tabindex', '0');
   element.setAttribute('aria-label', `${key === 'guard' ? '守卫' : key === 'painter' ? '交画' : '神父'}，点击对话`);
@@ -108,14 +114,21 @@ export function mountCharacter(element, key, lines, { total = 0 } = {}) {
     }
 
     if (key === 'painter') {
-      const index = Number(saved.sequence) || 0;
-      if (index < config.sequence.length) {
-        saved.sequence = index + 1;
-        writeState(key, saved);
-        say(config.sequence[index]);
-        return;
+      const sequence = config.sequence.length ? config.sequence : config.idle;
+      const index = (Number(saved.sequence) || 0) % Math.max(1, sequence.length);
+      // 顺序台词与普通台词交替：顺序台词循环回第一句，普通台词可重复。
+      if (!saved.next || saved.next === 'sequence') {
+        if (sequence.length) {
+          say(sequence[index]);
+          saved.sequence = (index + 1) % sequence.length;
+          saved.next = 'idle';
+          writeState(key, saved);
+          return;
+        }
       }
       say(pick(config.idle));
+      saved.next = 'sequence';
+      writeState(key, saved);
       return;
     }
 
