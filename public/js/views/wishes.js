@@ -233,8 +233,8 @@ export async function renderWishes(root) {
       </div>
       <div class="wish-board">
         <section class="wish-column">
-          <div class="wish-priest-strip" aria-hidden="true"><img src="/priest.png" alt=""></div>
           <div class="wish-column__head"><h2>愿望池</h2><span>${data.total} 个愿望</span></div>
+          <div class="wish-priest-strip" aria-hidden="true"><img src="/priest.png" alt=""></div>
           ${
             data.wishes.length
               ? data.wishes.map(wishCard).join('')

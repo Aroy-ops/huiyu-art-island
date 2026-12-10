@@ -100,6 +100,21 @@ function pageHref(page) {
   return `#/${value ? `?${value}` : ''}`;
 }
 
+function leaderboardHtml(items) {
+  if (!items.length) {
+    return `<p class="leaderboard-empty">这个时段还没有上榜作品。</p>`;
+  }
+  return items
+    .map(
+      (item) => `<a class="leaderboard-item" href="#/work/${escapeHtml(item.id)}">
+        <span class="leaderboard-rank">${item.rank}</span>
+        <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy">
+        <span class="leaderboard-info"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.author ? item.author.nickname : '岛民')} · ${icon('heart')} ${item.likeCount}</small></span>
+      </a>`,
+    )
+    .join('');
+}
+
 export async function renderHome(root, query) {
   const category = query.get('category') || '';
   const q = (query.get('q') || '').trim();
@@ -115,6 +130,7 @@ export async function renderHome(root, query) {
   root.innerHTML = `<div class="page">${loadingBlock()}</div>`;
   let data;
   let site;
+  let leaderboard = { items: [], period: 'day' };
   try {
     const params = new URLSearchParams();
     if (category) params.set('category', category);
@@ -122,7 +138,11 @@ export async function renderHome(root, query) {
     if (tag) params.set('tag', tag);
     params.set('page', String(page));
     params.set('pageSize', '24');
-    [data, site] = await Promise.all([api(`/api/gallery?${params.toString()}`), api('/api/site')]);
+    [data, site, leaderboard] = await Promise.all([
+      api(`/api/gallery?${params.toString()}`),
+      api('/api/site'),
+      api('/api/leaderboard?period=day').catch(() => ({ items: [], period: 'day' })),
+    ]);
     state.site = site;
   } catch (error) {
     if (error.code === 'onboarding_view') {
@@ -184,6 +204,9 @@ export async function renderHome(root, query) {
             <span class="rail-eyebrow">Discover</span>
             <a class="rail-link ${tag ? 'is-active' : ''}" href="#/tags"><span>标签</span>${icon('arrow-right')}</a>
             <a class="rail-link" href="#/events"><span>活动</span>${icon('arrow-right')}</a>
+            <a class="rail-link" href="#/wishes"><span>许愿</span>${icon('arrow-right')}</a>
+            <a class="rail-link" href="#/teaching"><span>教学</span>${icon('arrow-right')}</a>
+            <a class="rail-link" href="#/jobs"><span>岗位</span>${icon('arrow-right')}</a>
             <div class="rail-note">
               <span>${icon('spark')}</span>
               <p>所有作品先审后发。<br>禁止 AI、搬运与截图外传。</p>
@@ -208,10 +231,45 @@ export async function renderHome(root, query) {
                   )
             }
           </div>
+          <aside class="home-side">
+            <section class="leaderboard-card">
+              <div class="leaderboard-head">
+                <div><span class="eyebrow">Leaderboard</span><h3>屿上排行</h3></div>
+                <div class="leaderboard-tabs" data-leaderboard-tabs>
+                  <button type="button" class="is-active" data-period="day">日榜</button>
+                  <button type="button" data-period="month">月榜</button>
+                </div>
+              </div>
+              <div class="leaderboard-list" data-leaderboard-list>${leaderboardHtml(leaderboard.items || [])}</div>
+            </section>
+            <section class="home-quick">
+              <span class="eyebrow">Sections</span>
+              <a href="#/wishes">${icon('heart')}<span>许愿与恩赐</span></a>
+              <a href="#/teaching">${icon('book')}<span>教学区</span></a>
+              <a href="#/jobs">${icon('shield')}<span>申请岗位</span></a>
+              <a href="#/tags">${icon('book')}<span>标签</span></a>
+            </section>
+          </aside>
         </div>
       </div>
     </section>
   `;
+
+  const renderLeaderboard = (items) => {
+    const list = root.querySelector('[data-leaderboard-list]');
+    if (list) list.innerHTML = leaderboardHtml(items);
+  };
+  root.querySelectorAll('[data-period]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      root.querySelectorAll('[data-period]').forEach((item) => item.classList.toggle('is-active', item === button));
+      try {
+        const result = await api(`/api/leaderboard?period=${button.dataset.period}`);
+        renderLeaderboard(result.items || []);
+      } catch (error) {
+        renderLeaderboard([]);
+      }
+    });
+  });
 
   const scrollButton = root.querySelector('[data-scroll-gallery]');
   if (scrollButton) {

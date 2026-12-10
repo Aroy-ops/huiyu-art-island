@@ -153,6 +153,9 @@ function headerTemplate() {
             <a class="dropdown-item" href="#/?category=art">${icon('palette')}艺术</a>
             <a class="dropdown-item" href="#/events">${icon('spark')}活动</a>
             <a class="dropdown-item" href="#/tags">${icon('book')}标签</a>
+            <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐</a>
+            <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
+            <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
             <div class="dropdown-sep"></div>
             ${
               me
