@@ -233,6 +233,7 @@ export async function renderWishes(root) {
       </div>
       <div class="wish-board">
         <section class="wish-column">
+          <div class="wish-priest-strip" aria-hidden="true"><img src="/priest.png" alt=""></div>
           <div class="wish-column__head"><h2>愿望池</h2><span>${data.total} 个愿望</span></div>
           ${
             data.wishes.length
@@ -257,9 +258,6 @@ export async function renderWishes(root) {
               <li>选择「只给许愿的人看」只有许愿者能收到。</li>
             </ul>
           </div>
-          <figure class="wish-priest" aria-hidden="true">
-            <img src="/priest.png" alt="">
-          </figure>
         </aside>
       </div>
     </div>`;
