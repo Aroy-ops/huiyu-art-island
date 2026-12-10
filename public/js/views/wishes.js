@@ -257,6 +257,9 @@ export async function renderWishes(root) {
               <li>选择「只给许愿的人看」只有许愿者能收到。</li>
             </ul>
           </div>
+          <figure class="wish-priest" aria-hidden="true">
+            <img src="/priest.png" alt="">
+          </figure>
         </aside>
       </div>
     </div>`;
