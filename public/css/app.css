@@ -6014,3 +6014,275 @@ body.protect-content [contenteditable="true"] {
   font-family: var(--font-latin);
   font-weight: 500;
 }
+
+/* ---------------- 许愿与恩赐 ---------------- */
+
+.wish-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 26px;
+  align-items: start;
+}
+
+.wish-column {
+  min-width: 0;
+}
+
+.wish-column__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.wish-column__head h2 {
+  font-size: 26px;
+}
+
+.wish-column__head span {
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.wish-card {
+  padding: 18px 20px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 252, 245, 0.54);
+}
+
+.wish-card__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.wish-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.wish-time {
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+.wish-mine {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(176, 57, 45, 0.25);
+  color: var(--cinnabar);
+  font-size: 9px;
+}
+
+.wish-anon {
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+}
+
+.wish-text {
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.7;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.wish-image {
+  display: block;
+  max-width: 100%;
+  margin-top: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.wish-image img {
+  display: block;
+  max-height: 420px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  background: var(--paper-deep);
+}
+
+.wish-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.wish-card__foot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wish-card__foot > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.wish-card__foot .btn {
+  padding: 4px 10px;
+  font-size: 10.5px;
+}
+
+.wish-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wish-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wish-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+
+.wish-check input {
+  accent-color: var(--cinnabar);
+}
+
+.wish-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+
+.wish-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gift-to {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--paper-deep);
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+
+.gift-wish-quote {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--cinnabar);
+  background: rgba(176, 57, 45, 0.04);
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.gift-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gift-item {
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 252, 245, 0.5);
+}
+
+.gift-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.gift-item p {
+  font-size: 12.5px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.gift-visibility {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  color: var(--teal);
+  background: rgba(49, 95, 90, 0.07);
+}
+
+.gift-visibility.is-private {
+  color: var(--cinnabar);
+  background: rgba(176, 57, 45, 0.06);
+}
+
+.gift-image {
+  display: block;
+  margin-top: 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.gift-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  background: var(--paper-deep);
+}
+
+@media (max-width: 900px) {
+  .wish-board {
+    grid-template-columns: 1fr;
+  }
+
+  .wish-aside {
+    order: -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .wish-aside > * {
+    flex: 1 1 240px;
+  }
+}
+
+@media (max-width: 560px) {
+  .wish-card {
+    padding: 15px;
+  }
+
+  .wish-text {
+    font-size: 16px;
+  }
+
+  .wish-card__foot {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

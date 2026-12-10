@@ -539,15 +539,22 @@ export async function renderStudio(root) {
   const me = meData.user;
   const summary = meData.summary;
   const checkins = checkinData.checkins || [];
-  const isPending = me.role === 'pending';
+  const approved = meData.onboarding ? meData.onboarding.approved : summary.approvedInRun;
+  const showRitual =
+    me.role === 'pending' ||
+    (['moderator', 'lord'].includes(me.role) && approved < summary.daysRequired);
+  const ritualSummary = {
+    ...summary,
+    canCheckin: summary.canCheckin && approved < summary.daysRequired,
+  };
 
   root.innerHTML = `
     <div class="page container">
       <div class="page-head">
         <div>
-          <span class="eyebrow">${isPending ? 'Ten-day ritual' : 'Your island studio'}</span>
+          <span class="eyebrow">${showRitual ? 'Ten-day ritual' : 'Your island studio'}</span>
           <h1>创作中心</h1>
-          <p>${isPending ? `你好，${escapeHtml(me.nickname)}。今天是十日之约的第 ${Math.min(summary.streak + (summary.checkedToday ? 0 : 1), summary.daysRequired)} 天。` : `你好，${escapeHtml(me.nickname)}。慢慢画，认真看。`}</p>
+          <p>${showRitual ? `你好，${escapeHtml(me.nickname)}。你已通过 ${approved} 天打卡，屿主以外的所有人都要完成 ${summary.daysRequired} 天。` : `你好，${escapeHtml(me.nickname)}。慢慢画，认真看。`}</p>
         </div>
         <div class="page-head__side">
           ${roleBadge(me.role)}
@@ -555,8 +562,8 @@ export async function renderStudio(root) {
         </div>
       </div>
       ${
-        isPending
-          ? pendingView(me, summary, checkins)
+        showRitual
+          ? pendingView(me, ritualSummary, checkins)
           : memberView(me, postsData, checkins, meData, favoritesData, eventsData)
       }
     </div>`;
@@ -573,7 +580,7 @@ export async function renderStudio(root) {
     });
   }
 
-  if (isPending) {
+  if (showRitual) {
     const dropzones = root.querySelectorAll('[data-dropzone]');
     dropzones.forEach((dropzone) => initDropzone(dropzone));
     const form = root.querySelector('[data-checkin-form]');

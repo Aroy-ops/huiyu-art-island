@@ -56,15 +56,21 @@ export function parseLocation() {
 }
 
 export function canView() {
-  return Boolean(state.me) && (state.me.role !== 'pending' || Boolean(state.onboarding && state.onboarding.canView));
+  if (!state.me) return false;
+  if (['admin', 'member'].includes(state.me.role)) return true;
+  return Boolean(state.onboarding && state.onboarding.canView);
 }
 
 export function canLike() {
-  return !state.me || state.me.role !== 'pending' || Boolean(state.onboarding && state.onboarding.canLike);
+  if (!state.me) return false;
+  if (['admin', 'member'].includes(state.me.role)) return true;
+  return Boolean(state.onboarding && state.onboarding.canLike);
 }
 
 export function canFull() {
-  return !state.me || state.me.role !== 'pending' || Boolean(state.onboarding && state.onboarding.canFull);
+  if (!state.me) return false;
+  if (['admin', 'member'].includes(state.me.role)) return true;
+  return Boolean(state.onboarding && state.onboarding.canFull);
 }
 
 export function isReviewer() {

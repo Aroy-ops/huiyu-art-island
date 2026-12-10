@@ -21,6 +21,7 @@ import { renderNotifications } from './views/notifications.js';
 import { renderProfile } from './views/profile.js';
 import { renderMessages, renderConversation } from './views/messages.js';
 import { renderTags, renderTag } from './views/tags.js';
+import { renderWishes } from './views/wishes.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
@@ -48,7 +49,8 @@ function navHtml() {
   }).join('');
   return `${categoryLinks}
     <a class="nav-link ${pathname === '/events' || pathname.startsWith('/events/') ? 'is-active' : ''}" href="#/events">活动</a>
-    <a class="nav-link ${pathname === '/tags' || pathname.startsWith('/tag/') ? 'is-active' : ''}" href="#/tags">标签</a>`;
+    <a class="nav-link ${pathname === '/tags' || pathname.startsWith('/tag/') ? 'is-active' : ''}" href="#/tags">标签</a>
+    <a class="nav-link ${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿</a>`;
 }
 
 function userMenuHtml() {
@@ -205,6 +207,7 @@ function footerTemplate() {
               <a href="#/announcements">社区公告</a>
               <a href="#/rules">十日之约</a>
               <a href="#/rules">社区规则</a>
+              <a href="#/wishes">许愿与恩赐</a>
               <a href="#/register">申请登岛</a>
             </div>
             <div class="footer-col">
@@ -547,6 +550,12 @@ async function routeView() {
     if (!requireLogin(pathname)) return;
     setTitle('私信');
     await renderConversation(root, decodeURIComponent(pathname.slice('/messages/'.length)));
+    return;
+  }
+  if (pathname === '/wishes') {
+    if (!requireLogin('/wishes')) return;
+    setTitle('许愿与恩赐');
+    await renderWishes(root);
     return;
   }
   if (pathname === '/tags') {
