@@ -543,10 +543,12 @@ export async function renderStudio(root) {
   const showRitual =
     me.role === 'pending' ||
     (['moderator', 'lord'].includes(me.role) && approved < summary.daysRequired);
-  const ritualSummary = {
-    ...summary,
-    canCheckin: summary.canCheckin && approved < summary.daysRequired,
-  };
+  const ritualSummary = summary
+    ? {
+        ...summary,
+        canCheckin: summary.canCheckin && approved < summary.daysRequired,
+      }
+    : null;
 
   root.innerHTML = `
     <div class="page container">
