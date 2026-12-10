@@ -6870,3 +6870,248 @@ body {
     width: 200px;
   }
 }
+
+/* ---------------- v7 · 低饱和暗黑装饰艺术 / 灯塔主页 ---------------- */
+
+:root {
+  --paper: #202127;
+  --paper-deep: #1a1b20;
+  --paper-light: #2a2b32;
+  --card: #27272e;
+  --ink: #f0e9db;
+  --ink-2: #d6cdbf;
+  --ink-soft: #aaa095;
+  --ink-faint: #7c746b;
+  --line: rgba(235, 224, 204, 0.13);
+  --line-strong: rgba(235, 224, 204, 0.25);
+  --cinnabar: #b34c3f;
+  --cinnabar-deep: #933a31;
+  --cinnabar-soft: #763c35;
+  --ochre: #c2a36e;
+  --teal: #7d998f;
+  --moss: #8b9578;
+  --gold-bg: #272117;
+  --red-bg: #2a1916;
+  --green-bg: #1a231e;
+  --radius: 4px;
+  --radius-sm: 3px;
+  --radius-lg: 8px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 22px rgba(0, 0, 0, 0.16);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.28), 0 20px 46px rgba(0, 0, 0, 0.22);
+}
+
+body {
+  background:
+    radial-gradient(900px 620px at 12% -10%, rgba(120, 104, 145, 0.13), transparent 62%),
+    radial-gradient(900px 600px at 100% 0%, rgba(136, 82, 70, 0.1), transparent 58%),
+    #202127;
+}
+
+.hero {
+  min-height: 700px;
+  padding: 86px 0 70px;
+  background:
+    linear-gradient(90deg, rgba(31, 31, 37, 0.98) 0%, rgba(31, 31, 37, 0.82) 46%, rgba(31, 31, 37, 0.2) 78%, rgba(31, 31, 37, 0.45) 100%),
+    url("/hero-lighthouse.png") right bottom / contain no-repeat,
+    radial-gradient(800px 560px at 78% 46%, rgba(194, 163, 110, 0.12), transparent 70%),
+    #202127;
+}
+
+.hero-grid {
+  position: relative;
+  grid-template-columns: minmax(0, 760px) 1fr;
+  min-height: 540px;
+  align-items: center;
+}
+
+.hero-copy {
+  max-width: 760px;
+}
+
+.hero .eyebrow {
+  color: var(--ochre);
+  letter-spacing: 0.22em;
+}
+
+.hero-title {
+  margin-top: 24px;
+  font-size: clamp(52px, 7vw, 98px);
+  line-height: 1.08;
+  letter-spacing: 0.035em;
+  color: #f4edde;
+  text-shadow: 0 3px 30px rgba(0, 0, 0, 0.35);
+}
+
+.hero-title .brush em {
+  color: #c45243;
+  text-shadow:
+    0 0 1px rgba(196, 82, 67, 0.6),
+    0 6px 42px rgba(179, 76, 63, 0.28);
+}
+
+.hero-title .brush::after {
+  height: 6px;
+  bottom: 4px;
+  background: linear-gradient(90deg, rgba(196, 82, 67, 0.8), rgba(194, 163, 110, 0.05));
+  transform: skewX(-18deg) rotate(-1deg);
+}
+
+.hero-sub {
+  max-width: 620px;
+  margin-top: 22px;
+  color: #b9afa2;
+  font-size: 15.5px;
+  line-height: 1.9;
+}
+
+.hero-actions {
+  margin-top: 30px;
+}
+
+.hero-actions .btn--cinnabar {
+  border: 1px solid rgba(225, 149, 132, 0.5);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18), 0 12px 32px rgba(130, 51, 43, 0.22);
+}
+
+.hero-actions .btn--ghost {
+  border-color: rgba(194, 163, 110, 0.45);
+  color: #d8c7ac;
+}
+
+.hero-stats {
+  margin-top: 34px;
+  border-top-color: rgba(235, 224, 204, 0.18);
+}
+
+.hero-stats .stat {
+  border-right-color: rgba(235, 224, 204, 0.14);
+}
+
+.hero-stats .stat b {
+  color: #d4b98b;
+}
+
+.hero-sigil {
+  position: absolute;
+  right: 0;
+  top: 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: rgba(214, 201, 177, 0.46);
+  font-family: var(--font-latin);
+  writing-mode: vertical-rl;
+  font-size: 9px;
+  letter-spacing: 0.26em;
+  pointer-events: none;
+}
+
+.hero-sigil i {
+  width: 1px;
+  height: 48px;
+  background: rgba(194, 163, 110, 0.34);
+}
+
+.hero-sigil strong {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(194, 163, 110, 0.62);
+  letter-spacing: 0.18em;
+}
+
+.btn {
+  border-radius: 2px;
+}
+
+.btn--cinnabar {
+  background: #b34c3f;
+  border-color: #b34c3f;
+}
+
+.btn--ghost {
+  border-color: rgba(235, 224, 204, 0.24);
+}
+
+.btn--quiet {
+  border-radius: 2px;
+}
+
+.card,
+.settings-section,
+.today-panel,
+.gallery-card,
+.work-info,
+.modal,
+.dropdown,
+.bell-panel,
+.wish-card,
+.job-card,
+.job-application,
+.teaching-card,
+.profile-hero,
+.admin-stat {
+  background: #27272e;
+  border-color: rgba(235, 224, 204, 0.13);
+  box-shadow: var(--shadow-sm);
+}
+
+.site-header {
+  background: rgba(31, 31, 37, 0.9);
+  border-bottom-color: rgba(194, 163, 110, 0.2);
+}
+
+.site-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(194, 163, 110, 0.4), transparent);
+  pointer-events: none;
+}
+
+.nav-link.is-active {
+  color: #d4b98b;
+}
+
+.header-search {
+  border-color: rgba(235, 224, 204, 0.2);
+}
+
+.site-footer {
+  background: #191a1f;
+  border-top-color: rgba(194, 163, 110, 0.18);
+}
+
+.role-badge--teacher {
+  color: #c9ab78;
+  border-color: rgba(194, 163, 110, 0.42);
+  background: rgba(194, 163, 110, 0.08);
+}
+
+@media (max-width: 900px) {
+  .hero {
+    min-height: 0;
+    padding: 58px 0 44px;
+    background:
+      linear-gradient(180deg, rgba(31, 31, 37, 0.96) 0%, rgba(31, 31, 37, 0.7) 60%, rgba(31, 31, 37, 0.96) 100%),
+      url("/hero-lighthouse.png") right bottom / 80% auto no-repeat,
+      #202127;
+  }
+
+  .hero-grid {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .hero-sigil {
+    display: none;
+  }
+
+  .hero-title {
+    font-size: clamp(42px, 12vw, 64px);
+  }
+}

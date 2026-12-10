@@ -48,12 +48,12 @@ function heroHtml(stats) {
             <div class="stat"><b>${stats.moderators || 0}</b><span>审核团队</span></div>
           </div>
         </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="art-frame art-frame--left"><img src="/demo/art-4.jpg" alt=""></div>
-          <div class="art-frame art-frame--right"><img src="/demo/art-6.jpg" alt=""></div>
-          <div class="art-frame art-frame--main"><img src="/demo/art-1.jpg" alt=""></div>
-          <div class="hero-seal"><span>十日<br>之约</span></div>
-          <div class="hero-caption">Draw slowly · Stay awhile</div>
+        <div class="hero-sigil" aria-hidden="true">
+          <span>EST. MMXXVI</span>
+          <i></i>
+          <strong>HUIYU</strong>
+          <i></i>
+          <span>DARK ART DECO</span>
         </div>
       </div>
     </section>`;
