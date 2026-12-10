@@ -8423,3 +8423,279 @@ body {
   pointer-events: auto;
   cursor: pointer;
 }
+
+/* ---------------- v17 · 宰相 / 处刑台 ---------------- */
+
+.role-badge--chancellor {
+  color: #e1c58f;
+  border-color: rgba(225, 197, 143, 0.5);
+  background: rgba(225, 197, 143, 0.1);
+}
+
+.execution-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.execution-card {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: #0c0c0f;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.execution-card:hover {
+  border-color: rgba(222, 209, 187, 0.28);
+}
+
+.guillotine {
+  position: relative;
+  height: 250px;
+  border-bottom: 2px solid #6e6558;
+  overflow: hidden;
+}
+
+.guillotine__top {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 12px;
+  height: 10px;
+  background: #8d806c;
+  border: 1px solid rgba(238, 229, 211, 0.35);
+}
+
+.guillotine__post {
+  position: absolute;
+  top: 12px;
+  bottom: 0;
+  width: 9px;
+  background: linear-gradient(90deg, #4b4338, #a39278 55%, #3b342b);
+}
+
+.guillotine__post--left {
+  left: 26px;
+}
+
+.guillotine__post--right {
+  right: 26px;
+}
+
+.guillotine__blade {
+  position: absolute;
+  left: 44px;
+  right: 44px;
+  top: 28px;
+  height: 48px;
+  background: linear-gradient(100deg, #bcb3a3, #60594f 55%, #d4c9b7);
+  clip-path: polygon(0 0, 100% 0, 100% 54%, 52% 100%, 0 54%);
+  transform-origin: top center;
+  z-index: 3;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5));
+}
+
+.guillotine__head {
+  position: absolute;
+  left: 50%;
+  bottom: 45px;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 3px;
+  border: 1px solid rgba(222, 209, 187, 0.5);
+  background: #0c0c0f;
+}
+
+.guillotine__head .avatar {
+  width: 66px;
+  height: 66px;
+  font-size: 22px;
+}
+
+.guillotine__block {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  bottom: 10px;
+  height: 28px;
+  background: linear-gradient(180deg, #6f6453, #322c24);
+  border: 1px solid rgba(238, 229, 211, 0.22);
+}
+
+.execution-card.is-executing .guillotine__blade {
+  animation: guillotine-drop 0.62s cubic-bezier(0.7, 0, 0.9, 0.5) forwards;
+}
+
+.execution-card.is-executing .guillotine__head {
+  animation: guillotine-shake 0.5s 0.42s ease-in-out;
+}
+
+.execution-card.is-executing {
+  animation: execution-flash 0.9s ease-out;
+}
+
+@keyframes guillotine-drop {
+  0% { transform: translateY(0) rotate(0deg); }
+  72% { transform: translateY(150px) rotate(0deg); }
+  100% { transform: translateY(150px) rotate(0deg); }
+}
+
+@keyframes guillotine-shake {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  35% { transform: translateX(-50%) translateY(4px) rotate(-1.5deg); }
+  70% { transform: translateX(-50%) translateY(1px) rotate(1deg); }
+}
+
+@keyframes execution-flash {
+  0% { box-shadow: 0 0 0 rgba(198, 77, 61, 0); }
+  35% { box-shadow: 0 0 34px rgba(150, 54, 43, 0.28); }
+  100% { box-shadow: 0 0 0 rgba(198, 77, 61, 0); }
+}
+
+.execution-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.execution-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.execution-head strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+.execution-status {
+  padding: 2px 8px;
+  border: 1px solid rgba(198, 77, 61, 0.45);
+  color: var(--cinnabar);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+
+.execution-info > p {
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+
+.execution-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+.execution-info .btn {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.execution-history {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+}
+
+.execution-history-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.execution-history-row:last-child {
+  border-bottom: 0;
+}
+
+.execution-history-row > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.execution-history-row strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+
+.execution-history-row p {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+}
+
+.execution-history-row > .faint {
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .execution-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .execution-card {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .guillotine {
+    height: 210px;
+  }
+
+  .guillotine__head .avatar {
+    width: 54px;
+    height: 54px;
+  }
+
+  .execution-head strong {
+    font-size: 18px;
+  }
+
+  .execution-history-row > .faint {
+    display: none;
+  }
+}
+
+/* 手机通知面板固定在视口内，避免从右侧溢出 */
+@media (max-width: 900px) {
+  .bell-panel {
+    position: fixed;
+    top: calc(var(--header-h) + 8px);
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: calc(100vh - var(--header-h) - 24px);
+    box-sizing: border-box;
+    border-radius: 6px;
+  }
+
+  .bell-list {
+    max-height: calc(100vh - var(--header-h) - 108px);
+  }
+
+  .bell-item {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .bell-item p {
+    -webkit-line-clamp: 3;
+  }
+}

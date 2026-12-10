@@ -11,6 +11,7 @@ const { ApiError, sendJson, sendError, readBody, getClientIp, isSafeOrigin } = r
 const { userFromRequest, expireStaleSessions } = require('./lib/auth');
 const { sweepInactiveModerators, publicStats } = require('./lib/domain');
 const { nowIso } = require('./lib/time');
+const { releaseExpiredExecutions } = require('./lib/executions');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -202,6 +203,9 @@ store.save();
 registerRoutes();
 
 setInterval(maintenance, 30 * 60 * 1000).unref();
+setInterval(() => {
+  if (releaseExpiredExecutions(store)) store.save();
+}, 60 * 1000).unref();
 
 server.listen(config.port, config.host, () => {
   console.log('');

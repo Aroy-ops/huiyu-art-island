@@ -28,9 +28,13 @@ const TABS = [
 function userRow(user) {
   const actor = state.me && state.me.role;
   const isOwner = actor === 'admin';
+  const isChancellor = actor === 'chancellor';
   const isLord = actor === 'lord';
   const actions = [];
-  const targetProtected = user.role === 'admin' || (isLord && user.role === 'lord');
+  const targetProtected =
+    user.role === 'admin' ||
+    (isChancellor && user.role === 'chancellor') ||
+    (isLord && ['lord', 'chancellor'].includes(user.role));
   if (!targetProtected) {
     if (user.role === 'member') {
       actions.push(`<button class="link-btn" type="button" data-action="promote" data-id="${user.id}">设为审核员</button>`);
@@ -38,13 +42,14 @@ function userRow(user) {
     if (user.role === 'moderator') {
       actions.push(`<button class="link-btn" type="button" data-action="demote" data-id="${user.id}">撤销审核员</button>`);
     }
-    if (isOwner) {
+    if (isOwner || isChancellor) {
       actions.push(`<select class="select role-select" data-role-select="${user.id}" aria-label="给予职位">
         <option value="">给予职位…</option>
         <option value="member" ${user.role === 'member' ? 'selected' : ''}>岛民</option>
         <option value="moderator" ${user.role === 'moderator' ? 'selected' : ''}>审核员</option>
-        <option value="teacher" ${user.role === 'teacher' ? 'selected' : ''}>教师</option>
+        ${isOwner ? `<option value="teacher" ${user.role === 'teacher' ? 'selected' : ''}>教师</option>` : ''}
         <option value="lord" ${user.role === 'lord' ? 'selected' : ''}>封臣</option>
+        ${isOwner ? `<option value="chancellor" ${user.role === 'chancellor' ? 'selected' : ''}>宰相</option>` : ''}
       </select>`);
     }
     if (user.status === 'banned') {
@@ -84,6 +89,7 @@ function usersPage(data, query) {
       <div class="admin-stat"><b>${data.stats.moderators}</b><span>审核员</span></div>
       <div class="admin-stat"><b>${data.stats.teachers || 0}</b><span>教师</span></div>
       <div class="admin-stat"><b>${data.stats.lords || 0}</b><span>封臣</span></div>
+      <div class="admin-stat"><b>${data.stats.chancellors || 0}</b><span>宰相</span></div>
       <div class="admin-stat"><b>${data.stats.banned}</b><span>封禁中</span></div>
       <div class="admin-stat"><b>${data.stats.works}</b><span>作品总数</span></div>
     </div>
@@ -96,6 +102,7 @@ function usersPage(data, query) {
         <option value="moderator" ${role === 'moderator' ? 'selected' : ''}>审核员</option>
         <option value="teacher" ${role === 'teacher' ? 'selected' : ''}>教师</option>
         <option value="lord" ${role === 'lord' ? 'selected' : ''}>封臣</option>
+        <option value="chancellor" ${role === 'chancellor' ? 'selected' : ''}>宰相</option>
         <option value="admin" ${role === 'admin' ? 'selected' : ''}>屿主</option>
       </select>
       <select class="select" name="status">
@@ -374,7 +381,7 @@ export async function renderAdmin(root, query) {
           <div>
             <span class="eyebrow">${isOwner ? 'Island keeper' : 'Island warden'}</span>
             <h1>管理后台</h1>
-            <p>${isOwner ? '岛民身份、作品与所有审核动作，都在这里留痕。' : '封臣可以管理岛民、封禁违规账号和任命审核员；不能处置屿主和其他封臣。'}</p>
+            <p>${isOwner ? '岛民身份、作品与所有审核动作，都在这里留痕。' : state.me && state.me.role === 'chancellor' ? '宰相可以册封封臣、管理岛民、封禁账号和任命审核员；不能任命其他宰相，也不能处置屿主。' : '封臣可以管理岛民、封禁违规账号和任命审核员；不能处置屿主、宰相和其他封臣。'}</p>
           </div>
           <div class="page-head__side">${roleBadge(state.me && state.me.role)}<div style="margin-top:8px"><a class="link-btn" href="#/review">进入审核台</a></div></div>
         </div>
@@ -462,7 +469,7 @@ function bindUsers(root, query) {
       if (!role) return;
       const row = select.closest('tr');
       const name = row ? row.querySelector('.user-cell strong').textContent : '该岛民';
-      const labels = { member: '岛民', moderator: '审核员', teacher: '教师', lord: '封臣' };
+      const labels = { member: '岛民', moderator: '审核员', teacher: '教师', lord: '封臣', chancellor: '宰相' };
       const ok = await confirmDialog({
         title: `给予「${name}」${labels[role]}职位？`,
         message:

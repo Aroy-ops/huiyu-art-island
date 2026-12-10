@@ -57,11 +57,11 @@ export function categoryName(category) {
 }
 
 export function roleLabel(role) {
-  return { pending: '预备岛民', member: '岛民', moderator: '审核员', teacher: '教师', lord: '封臣', admin: '屿主' }[role] || role;
+  return { pending: '预备岛民', member: '岛民', moderator: '审核员', teacher: '教师', lord: '封臣', chancellor: '宰相', admin: '屿主' }[role] || role;
 }
 
 export function roleBadge(role) {
-  const cls = role === 'admin' ? 'role-badge--admin' : role === 'lord' ? 'role-badge--lord' : role === 'teacher' ? 'role-badge--teacher' : role === 'moderator' ? 'role-badge--moderator' : role === 'pending' ? 'role-badge--pending' : '';
+  const cls = role === 'admin' ? 'role-badge--admin' : role === 'chancellor' ? 'role-badge--chancellor' : role === 'lord' ? 'role-badge--lord' : role === 'teacher' ? 'role-badge--teacher' : role === 'moderator' ? 'role-badge--moderator' : role === 'pending' ? 'role-badge--pending' : '';
   return `<span class="role-badge ${cls}">${escapeHtml(roleLabel(role))}</span>`;
 }
 

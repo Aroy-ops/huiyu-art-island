@@ -207,6 +207,7 @@ export async function renderHome(root, query) {
             <a class="rail-link" href="#/wishes"><span>许愿</span>${icon('arrow-right')}</a>
             <a class="rail-link" href="#/teaching"><span>教学</span>${icon('arrow-right')}</a>
             <a class="rail-link" href="#/bestowals"><span>馈赠</span>${icon('arrow-right')}</a>
+            <a class="rail-link" href="#/executions"><span>处刑</span>${icon('arrow-right')}</a>
             <a class="rail-link" href="#/jobs"><span>岗位</span>${icon('arrow-right')}</a>
             <div class="rail-note">
               <span>${icon('spark')}</span>
@@ -248,6 +249,7 @@ export async function renderHome(root, query) {
               <a href="#/wishes">${icon('heart')}<span>许愿与恩赐</span></a>
               <a href="#/teaching">${icon('book')}<span>教学区</span></a>
               <a href="#/bestowals">${icon('heart')}<span>馈赠</span></a>
+              <a href="#/executions">${icon('shield')}<span>处刑台</span></a>
               <a href="#/jobs">${icon('shield')}<span>申请岗位</span></a>
               <a href="#/tags">${icon('book')}<span>标签</span></a>
             </section>

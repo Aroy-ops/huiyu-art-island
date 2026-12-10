@@ -26,6 +26,7 @@ import { renderWishes } from './views/wishes.js';
 import { renderTeaching } from './views/teaching.js';
 import { renderJobs } from './views/jobs.js';
 import { renderBestowals } from './views/bestowals.js';
+import { renderExecutions } from './views/executions.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
@@ -57,6 +58,7 @@ function navHtml() {
     <a class="nav-link ${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿</a>
     <a class="nav-link ${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学</a>
     <a class="nav-link ${pathname === '/bestowals' ? 'is-active' : ''}" href="#/bestowals">馈赠</a>
+    <a class="nav-link ${pathname === '/executions' ? 'is-active' : ''}" href="#/executions">处刑</a>
     <a class="nav-link ${pathname === '/jobs' ? 'is-active' : ''}" href="#/jobs">岗位</a>`;
 }
 
@@ -77,8 +79,8 @@ function userMenuHtml() {
         </div>
         <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
         ${me.role === 'pending' ? `<a class="dropdown-item" href="#/studio">${icon('clock')}十日打卡</a>` : ''}
-        ${['moderator', 'lord', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
-        ${['lord', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
+        ${['moderator', 'lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
+        ${['lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
         ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
           ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
           : ''}
@@ -159,14 +161,15 @@ function headerTemplate() {
             <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐</a>
             <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
             <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
+            <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台</a>
             <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
             <div class="dropdown-sep"></div>
             ${
               me
                 ? `
                   <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
-                  ${['moderator', 'lord', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
-                  ${['lord', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
+                  ${['moderator', 'lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
+                  ${['lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
                   ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
                     ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
                     : ''}
@@ -221,14 +224,15 @@ function footerTemplate() {
               <a href="#/wishes">许愿与恩赐</a>
               <a href="#/teaching">教学区</a>
               <a href="#/bestowals">馈赠</a>
+              <a href="#/executions">处刑台</a>
               <a href="#/jobs">申请岗位</a>
               <a href="#/register">申请登岛</a>
             </div>
             <div class="footer-col">
               <h4>岛民</h4>
               ${me ? `<a href="#/studio">创作中心</a>` : `<a href="#/login">登录</a>`}
-              ${me && ['moderator', 'lord', 'admin'].includes(me.role) ? `<a href="#/review">审核台</a>` : `<a href="#/rules">审核团队</a>`}
-              ${me && ['lord', 'admin'].includes(me.role) ? `<a href="#/admin">管理后台</a>` : `<a href="#/settings">账号设置</a>`}
+              ${me && ['moderator', 'lord', 'chancellor', 'admin'].includes(me.role) ? `<a href="#/review">审核台</a>` : `<a href="#/rules">审核团队</a>`}
+              ${me && ['lord', 'chancellor', 'admin'].includes(me.role) ? `<a href="#/admin">管理后台</a>` : `<a href="#/settings">账号设置</a>`}
             </div>
           </div>
         </div>
@@ -508,7 +512,7 @@ async function routeView() {
   }
   if (pathname === '/review') {
     if (!requireLogin('/review')) return;
-    if (!state.me || !['moderator', 'lord', 'admin'].includes(state.me.role)) {
+    if (!state.me || !['moderator', 'lord', 'chancellor', 'admin'].includes(state.me.role)) {
       root.innerHTML = `
         <div class="page container container--narrow">
           <div class="gallery-empty">
@@ -596,6 +600,12 @@ async function routeView() {
     if (!requireLogin('/bestowals')) return;
     setTitle('馈赠');
     await renderBestowals(root);
+    return;
+  }
+  if (pathname === '/executions') {
+    if (!requireLogin('/executions')) return;
+    setTitle('处刑台');
+    await renderExecutions(root);
     return;
   }
   if (pathname === '/tags') {

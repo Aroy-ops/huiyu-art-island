@@ -82,5 +82,5 @@ export function isAdmin() {
 }
 
 export function roleLabel(role) {
-  return { pending: '预备岛民', member: '岛民', moderator: '审核员', teacher: '教师', lord: '封臣', admin: '屿主' }[role] || '';
+  return { pending: '预备岛民', member: '岛民', moderator: '审核员', teacher: '教师', lord: '封臣', chancellor: '宰相', admin: '屿主' }[role] || '';
 }
