@@ -7115,3 +7115,205 @@ body {
     font-size: clamp(42px, 12vw, 64px);
   }
 }
+
+/* ---------------- v8 · 黑 / 象牙 · 庄严神秘 ---------------- */
+
+:root {
+  --paper: #050506;
+  --paper-deep: #0b0b0d;
+  --paper-light: #111114;
+  --card: #0c0c0f;
+  --ink: #f1e9da;
+  --ink-2: #d8cfc0;
+  --ink-soft: #a89f92;
+  --ink-faint: #756e64;
+  --line: rgba(238, 229, 211, 0.12);
+  --line-strong: rgba(238, 229, 211, 0.24);
+  --cinnabar: #b9b1a4;
+  --cinnabar-deep: #928a7e;
+  --cinnabar-soft: #5e594f;
+  --ochre: #cfc5b3;
+  --teal: #a5aca5;
+  --moss: #9a9f8b;
+  --gold-bg: #131312;
+  --red-bg: #151210;
+  --green-bg: #101211;
+  --radius: 2px;
+  --radius-sm: 2px;
+  --radius-lg: 4px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.7), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.6), 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+body {
+  background:
+    radial-gradient(1100px 680px at 72% 0%, rgba(207, 197, 179, 0.055), transparent 66%),
+    #050506;
+  color: var(--ink);
+}
+
+.hero {
+  min-height: 760px;
+  padding: 92px 0 76px;
+  background:
+    linear-gradient(90deg, #050506 0%, #050506 43%, rgba(5, 5, 6, 0.9) 58%, rgba(5, 5, 6, 0.18) 82%, rgba(5, 5, 6, 0.38) 100%),
+    url("/hero-lighthouse-outline.png") right bottom / 64% auto no-repeat,
+    radial-gradient(720px 520px at 82% 38%, rgba(207, 197, 179, 0.07), transparent 70%),
+    #050506;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(207, 197, 179, 0.22), transparent);
+  pointer-events: none;
+}
+
+.hero-title {
+  color: #f4ecdd;
+  letter-spacing: 0.045em;
+}
+
+.hero-title .brush em {
+  color: transparent;
+  -webkit-text-stroke: 2px #f1e6d2;
+  text-shadow: none;
+}
+
+.hero-title .brush::after {
+  height: 2px;
+  bottom: 2px;
+  background: linear-gradient(90deg, #e9dfcd, rgba(233, 223, 205, 0));
+  transform: none;
+}
+
+.hero-sub {
+  color: #a9a094;
+}
+
+.hero .eyebrow,
+.hero-sigil,
+.hero-sigil strong {
+  color: #b9b0a2;
+}
+
+.hero-actions .btn--cinnabar {
+  background: #050506;
+  border: 1px solid #d8cdbb;
+  color: #f4ecdd;
+  box-shadow: none;
+}
+
+.hero-actions .btn--cinnabar:hover {
+  background: #f1e9da;
+  color: #050506;
+  border-color: #f1e9da;
+}
+
+.hero-actions .btn--ghost {
+  border-color: rgba(216, 205, 187, 0.35);
+  color: #c4bbad;
+}
+
+.hero-actions .btn--ghost:hover {
+  border-color: #d8cdbb;
+  color: #f1e9da;
+}
+
+.hero-stats .stat b {
+  color: #e8dfcf;
+}
+
+.site-header {
+  background: rgba(5, 5, 6, 0.9);
+  border-bottom-color: rgba(238, 229, 211, 0.14);
+}
+
+.site-header::after {
+  background: linear-gradient(90deg, transparent, rgba(238, 229, 211, 0.28), transparent);
+}
+
+.nav-link.is-active {
+  color: #f1e9da;
+}
+
+.nav-link.is-active::after {
+  background: #d8cdbb;
+}
+
+.header-search {
+  border-color: rgba(238, 229, 211, 0.16);
+}
+
+.btn--cinnabar {
+  background: #050506;
+  border-color: #d8cdbb;
+  color: #f1e9da;
+}
+
+.btn--cinnabar:hover {
+  background: #f1e9da;
+  color: #050506;
+}
+
+.card,
+.settings-section,
+.today-panel,
+.gallery-card,
+.work-info,
+.modal,
+.dropdown,
+.bell-panel,
+.wish-card,
+.job-card,
+.job-application,
+.teaching-card,
+.profile-hero,
+.admin-stat {
+  background: #0c0c0f;
+  border-color: rgba(238, 229, 211, 0.12);
+}
+
+.site-footer {
+  background: #030304;
+  border-top-color: rgba(238, 229, 211, 0.14);
+}
+
+.hero-seal,
+.stamp--approved,
+.role-badge--admin {
+  background: #0c0c0f;
+  color: #f1e9da;
+  border-color: rgba(238, 229, 211, 0.3);
+}
+
+.role-badge--teacher,
+.role-badge--lord {
+  color: #d9cfbf;
+  border-color: rgba(238, 229, 211, 0.28);
+  background: rgba(238, 229, 211, 0.04);
+}
+
+@media (max-width: 900px) {
+  .hero {
+    background:
+      linear-gradient(180deg, #050506 0%, rgba(5, 5, 6, 0.82) 55%, #050506 100%),
+      url("/hero-lighthouse-outline.png") right bottom / 92% auto no-repeat,
+      #050506;
+  }
+}
+
+/* 灯塔剪影完整显示，不裁掉塔顶 */
+.hero {
+  background-size: auto, auto 100%, auto, auto;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    background-size: auto, auto 100%, auto, auto;
+  }
+}
