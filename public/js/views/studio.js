@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { loadCharacterLines, mountCharacter } from '../characters.js';
 import { state, navigate, refreshMe } from '../store.js';
 import {
   icon,
@@ -215,6 +216,17 @@ function pendingView(me, summary, checkins) {
           ${todayPanel(summary)}
         </section>
 
+        <section class="card guard-character-card">
+          <div class="guard-scene" data-character="guard" data-total="${summary.total}">
+            <img src="/guard.png" alt="守卫">
+          </div>
+          <div class="guard-character-copy">
+            <span class="eyebrow">The gatekeeper</span>
+            <h3>守卫</h3>
+            <p>点击他，听他说一句话。每交上一天的画，他会记住你的进度。</p>
+          </div>
+        </section>
+
         ${unlockRoadmap(state.onboarding)}
 
         ${applicationCard(summary.formalApplication)}
@@ -410,6 +422,9 @@ function memberView(me, postsData, checkins, meData, favoritesData, eventsData) 
                     <div class="checkin-form">
                       <div>
                         ${dropzoneMarkup({ label: '上传作品图片', hint: '手绘直接拍纸；板绘建议同时附上绘画过程与软件截图' })}
+                        <div class="painter-scene" data-character="painter">
+                          <img src="/painter.png" alt="交画">
+                        </div>
                       </div>
                       <div class="checkin-aside">
                         <div class="field">
@@ -524,12 +539,14 @@ export async function renderStudio(root) {
   let postsData;
   let favoritesData;
   let eventsData;
+  let characters;
   try {
-    [checkinData, postsData, favoritesData, eventsData] = await Promise.all([
+    [checkinData, postsData, favoritesData, eventsData, characters] = await Promise.all([
       api('/api/checkins'),
       api('/api/my/posts'),
       api('/api/my/favorites'),
       api('/api/my/events'),
+      loadCharacterLines(),
     ]);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('画纸没铺开', error.message)}</div>`;
@@ -568,6 +585,15 @@ export async function renderStudio(root) {
           : memberView(me, postsData, checkins, meData, favoritesData, eventsData)
       }
     </div>`;
+
+  const guardNode = root.querySelector('[data-character="guard"]');
+  if (guardNode) {
+    mountCharacter(guardNode, 'guard', characters, { total: ritualSummary ? ritualSummary.total : 0 });
+  }
+  const painterNode = root.querySelector('[data-character="painter"]');
+  if (painterNode) {
+    mountCharacter(painterNode, 'painter', characters);
+  }
 
   root.querySelectorAll('[data-lightbox]').forEach((node) => {
     node.addEventListener('click', () => lightbox(node.dataset.lightbox, node.dataset.lightboxAlt || ''));

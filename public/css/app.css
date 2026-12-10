@@ -7956,3 +7956,214 @@ body {
     margin-left: auto;
   }
 }
+
+/* ---------------- v13 · 可对话角色 / 台词编辑 ---------------- */
+
+.character-bubble {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  z-index: 20;
+  width: max-content;
+  max-width: 260px;
+  padding: 10px 13px;
+  border: 1px solid rgba(238, 229, 211, 0.4);
+  background: #eee5d5;
+  color: #161311;
+  font-size: 12px;
+  line-height: 1.7;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+
+.character-bubble.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.character-bubble::after {
+  content: "";
+  position: absolute;
+  right: 22px;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: #eee5d5;
+  border-right: 1px solid rgba(238, 229, 211, 0.4);
+  border-bottom: 1px solid rgba(238, 229, 211, 0.4);
+  transform: rotate(45deg);
+}
+
+.guard-character-card {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  padding: 18px 22px;
+  overflow: visible;
+}
+
+.guard-scene {
+  position: relative;
+  width: 170px;
+  height: 220px;
+  flex: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.guard-scene img {
+  width: 100%;
+  height: 250px;
+  object-fit: contain;
+  object-position: top center;
+  display: block;
+  pointer-events: none;
+}
+
+.guard-character-copy {
+  padding-bottom: 14px;
+}
+
+.guard-character-copy h3 {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.guard-character-copy p {
+  margin-top: 5px;
+  max-width: 360px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--ink-faint);
+}
+
+.guard-character-card .character-bubble {
+  left: 12px;
+  right: auto;
+  bottom: calc(100% - 18px);
+}
+
+.painter-scene {
+  position: relative;
+  width: 190px;
+  margin: 14px auto 0;
+  cursor: pointer;
+}
+
+.painter-scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.painter-scene .character-bubble {
+  left: 0;
+  right: auto;
+}
+
+.wish-empty-priest {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  width: auto;
+  max-width: 44%;
+  cursor: pointer;
+}
+
+.wish-empty-priest img {
+  display: block;
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+  object-position: bottom right;
+  pointer-events: none;
+}
+
+.wish-empty-priest .character-bubble {
+  right: 10px;
+  bottom: 14px;
+}
+
+.wish-priest-dock {
+  position: relative;
+  width: 130px;
+  margin: 10px 0 0 auto;
+  cursor: pointer;
+  border-top: 1px solid var(--line);
+}
+
+.wish-priest-dock img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.wish-priest-dock .character-bubble {
+  right: 0;
+  bottom: calc(100% + 6px);
+}
+
+.character-editor__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  padding-top: 14px;
+}
+
+.character-editor textarea {
+  min-height: 100px;
+}
+
+@media (max-width: 700px) {
+  .guard-character-card {
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .guard-scene {
+    width: 118px;
+    height: 170px;
+  }
+
+  .guard-scene img {
+    height: 195px;
+  }
+
+  .guard-character-copy h3 {
+    font-size: 20px;
+  }
+
+  .guard-character-copy p {
+    font-size: 10px;
+  }
+
+  .painter-scene {
+    width: 140px;
+  }
+
+  .character-bubble {
+    max-width: 210px;
+    font-size: 11px;
+  }
+
+  .wish-empty-priest {
+    max-width: 48%;
+  }
+}
+
+.guard-scene {
+  overflow: visible;
+}
+
+.guard-scene img {
+  height: 220px;
+}

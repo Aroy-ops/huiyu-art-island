@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { state, canView, canFull } from '../store.js';
+import { loadCharacterLines, mountCharacter } from '../characters.js';
 import {
   icon,
   escapeHtml,
@@ -211,8 +212,9 @@ export async function renderWishes(root) {
   }
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开愿望池…')}</div>`;
   let data;
+  let characters;
   try {
-    data = await api('/api/wishes');
+    [data, characters] = await Promise.all([api('/api/wishes'), loadCharacterLines()]);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('愿望池暂时打不开', error.message)}</div>`;
     return;
@@ -236,14 +238,15 @@ export async function renderWishes(root) {
           <div class="wish-column__head"><h2>愿望池</h2><span>${data.total} 个愿望</span></div>
           ${
             data.wishes.length
-              ? data.wishes.map(wishCard).join('')
+              ? `${data.wishes.map(wishCard).join('')}
+                 <div class="wish-priest-dock" data-character="priest"><img src="/priest.png?v=2" alt="神父"></div>`
               : `<div class="wish-empty-panel">
                   <div class="wish-empty-copy">
                     <span class="seal">空</span>
                     <h3>愿望池还是空的</h3>
                     <p>${canFull() ? '写下第一个愿望吧。' : '完成十日淬炼后，可以在这里许愿。'}</p>
                   </div>
-                  <img class="wish-empty-priest" src="/priest.png" alt="">
+                  <div class="wish-empty-priest" data-character="priest"><img src="/priest.png?v=2" alt="神父"></div>
                 </div>`
           }
         </section>
@@ -267,6 +270,9 @@ export async function renderWishes(root) {
         </aside>
       </div>
     </div>`;
+
+  const priestNode = root.querySelector('[data-character="priest"]');
+  if (priestNode) mountCharacter(priestNode, 'priest', characters);
 
   root.querySelector('[data-new-wish]')?.addEventListener('click', () => openWishForm(() => renderWishes(root)));
   root.querySelectorAll('[data-give-gift]').forEach((button) => {

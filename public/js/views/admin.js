@@ -14,12 +14,14 @@ import {
   promptDialog,
   confirmDialog,
   openModal,
+  setBusy,
 } from '../ui.js';
 
 const TABS = [
   { key: 'users', label: '岛民管理' },
   { key: 'posts', label: '作品管理' },
   { key: 'settings', label: '安全设置' },
+  { key: 'characters', label: '角色台词' },
   { key: 'audit', label: '操作日志' },
 ];
 
@@ -270,10 +272,73 @@ function auditPage(data) {
     </div>`;
 }
 
+function characterBlock(key, label, lines) {
+  return `
+    <section class="card card-pad character-editor">
+      <div class="card-head" style="padding:0 0 14px;border-bottom:1px solid var(--line)">
+        <div><h3>${label}</h3><p>每行一句。第一次点击说「首次台词」，之后按对应顺序推进。</p></div>
+        <span class="role-badge">${key}</span>
+      </div>
+      <div class="character-editor__grid">
+        <label class="field"><span class="field-label">首次台词</span><input class="input" name="${key}.intro" value="${escapeHtml(lines.intro)}" maxlength="160"></label>
+        <label class="field"><span class="field-label">顺序台词 <span class="faint">（每行一句，按顺序）</span></span><textarea class="textarea" name="${key}.sequence" rows="${Math.max(3, lines.sequence.length)}">${escapeHtml(lines.sequence.join('\n'))}</textarea></label>
+        <label class="field"><span class="field-label">平时随机台词 <span class="faint">（每行一句）</span></span><textarea class="textarea" name="${key}.idle" rows="${Math.max(3, lines.idle.length)}">${escapeHtml(lines.idle.join('\n'))}</textarea></label>
+      </div>
+    </section>`;
+}
+
+function charactersPage(characters) {
+  return `
+    <form data-characters-form class="stack">
+      <div class="status-banner" style="margin-bottom:4px">
+        <div>${icon('book')}</div>
+        <div><strong>只有屿主可以修改</strong><span class="muted">保存后所有玩家点击角色时立即使用新台词。</span></div>
+      </div>
+      ${characterBlock('guard', '守卫 · 十日淬炼', characters.guard)}
+      ${characterBlock('painter', '交画 · 发布作品', characters.painter)}
+      ${characterBlock('priest', '神父 · 许愿池', characters.priest)}
+      <div class="form-actions"><button class="btn btn--cinnabar" type="submit">保存全部台词</button></div>
+      <div class="form-error" hidden></div>
+    </form>`;
+}
+
+function bindCharacters(root) {
+  const form = root.querySelector('[data-characters-form]');
+  if (!form) return;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const readLines = (name) =>
+      form[name].value
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+    const characters = {};
+    for (const key of ['guard', 'painter', 'priest']) {
+      characters[key] = {
+        intro: form[`${key}.intro`].value.trim(),
+        sequence: readLines(`${key}.sequence`),
+        idle: readLines(`${key}.idle`),
+      };
+    }
+    setBusy(button, true, '保存中…');
+    try {
+      await api('/api/admin/characters', { method: 'POST', body: { characters } });
+      toast('角色台词已保存。', 'success');
+      await renderAdmin(root, new URLSearchParams({ tab: 'characters' }));
+    } catch (error) {
+      const box = form.querySelector('.form-error');
+      box.textContent = error.message;
+      box.hidden = false;
+      setBusy(button, false);
+    }
+  });
+}
+
 export async function renderAdmin(root, query) {
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开管理档案…')}</div>`;
   const isOwner = Boolean(state.me && state.me.role === 'admin');
-  const visibleTabs = isOwner ? TABS : TABS.filter((item) => item.key !== 'settings');
+  const visibleTabs = isOwner ? TABS : TABS.filter((item) => !['settings', 'characters'].includes(item.key));
   let tab = query.get('tab') || 'users';
   if (!visibleTabs.some((item) => item.key === tab)) tab = 'users';
   const page = query.get('page') || '1';
@@ -294,10 +359,12 @@ export async function renderAdmin(root, query) {
     const requests = [api(`/api/admin/users?${userParams.toString()}`)];
     if (tab === 'posts') requests.push(api(`/api/admin/posts?${postParams.toString()}`));
     if (tab === 'settings' && isOwner) requests.push(api('/api/admin/settings'));
+    if (tab === 'characters' && isOwner) requests.push(api('/api/characters'));
     if (tab === 'audit') requests.push(api('/api/admin/audit?pageSize=60'));
     const [users, extra] = await Promise.all(requests);
     if (!root.isConnected) return;
     const settings = tab === 'settings' ? extra.settings : null;
+    const characters = tab === 'characters' ? extra.characters : null;
     const audit = tab === 'audit' ? extra : null;
     const posts = tab === 'posts' ? extra : null;
 
@@ -325,12 +392,13 @@ export async function renderAdmin(root, query) {
         <div class="tabs">
           ${visibleTabs.map((item) => `<a class="tab ${tab === item.key ? 'is-active' : ''}" href="#/admin?tab=${item.key}">${item.label}</a>`).join('')}
         </div>
-        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : auditPage(audit)}
+        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : auditPage(audit)}
       </div>`;
 
     if (tab === 'users') bindUsers(root, query);
     if (tab === 'posts') bindPosts(root, query);
     if (tab === 'settings') bindSettings(root);
+    if (tab === 'characters') bindCharacters(root);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('管理档案打不开', error.message)}</div>`;
   }
