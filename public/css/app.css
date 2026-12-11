@@ -9131,3 +9131,23 @@ body {
     left: 54%;
   }
 }
+
+.guillotine__head {
+  left: 51.5%;
+}
+
+@media (max-width: 600px) {
+  .guillotine__head {
+    left: 51.5%;
+  }
+}
+
+.guillotine__head {
+  left: 50.5%;
+}
+
+@media (max-width: 600px) {
+  .guillotine__head {
+    left: 50.5%;
+  }
+}
