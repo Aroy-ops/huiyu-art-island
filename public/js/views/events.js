@@ -13,6 +13,7 @@ import {
   initDropzone,
   getDropzoneValue,
   onboardingLockHtml,
+  confirmDialog,
 } from '../ui.js';
 
 function applyEventModal(onCreated) {
@@ -150,6 +151,9 @@ export async function renderEvent(root, id) {
   }
   if (!root.isConnected) return;
   const event = data.event;
+  const canDelete =
+    state.me &&
+    (state.me.id === event.creator.id || ['admin', 'chancellor', 'lord'].includes(state.me.role));
   const statusNote =
     event.status !== 'approved'
       ? `<div class="status-banner status-banner--${event.status === 'pending' ? 'pending' : 'rejected'}">${icon(event.status === 'pending' ? 'clock' : 'alert')}<div><strong>${event.status === 'pending' ? '活动申请正在审核' : '活动申请未通过'}</strong><span class="muted">${escapeHtml(event.reviewNote || '审核团队会尽快处理。')}</span></div></div>`
@@ -172,6 +176,29 @@ export async function renderEvent(root, id) {
           <span>${icon('palette')}参加方式：在活动期间发布作品，并在标签里加上活动名。</span>
           <a class="btn btn--ghost btn--small" href="#/?tag=${encodeURIComponent(event.title)}">看相关作品</a>
         </div>
+        ${canDelete ? `<div class="event-delete"><button class="btn btn--danger btn--small" type="button" data-delete-event>删除活动</button></div>` : ''}
       </div>
     </div>`;
+
+  const deleteButton = root.querySelector('[data-delete-event]');
+  if (deleteButton) {
+    deleteButton.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: `删除活动「${event.title}」？`,
+        message: '活动页和相关记录会被删除，作品不会删除。此操作不可恢复。',
+        confirmText: '删除活动',
+        danger: true,
+      });
+      if (!ok) return;
+      setBusy(deleteButton, true);
+      try {
+        await api(`/api/events/${encodeURIComponent(event.id)}`, { method: 'DELETE' });
+        toast('活动已删除。', 'success');
+        window.location.hash = '#/events';
+      } catch (error) {
+        toast(error.message, 'error');
+        setBusy(deleteButton, false);
+      }
+    });
+  }
 }

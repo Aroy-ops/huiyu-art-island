@@ -505,7 +505,7 @@ export async function renderAdmin(root, query) {
           <div>
             <span class="eyebrow">${isOwner ? 'Island keeper' : 'Island warden'}</span>
             <h1>管理后台</h1>
-            <p>${isOwner ? '岛民身份、作品与所有审核动作，都在这里留痕。' : state.me && state.me.role === 'chancellor' ? '宰相可以册封封臣、管理岛民、封禁账号和任命审核员；不能任命其他宰相，也不能处置屿主。' : '封臣可以管理岛民、封禁违规账号和任命审核员；不能处置屿主、宰相和其他封臣。'}</p>
+            <p></p>
           </div>
           <div class="page-head__side">${roleBadge(state.me && state.me.role)}<div style="margin-top:8px"><a class="link-btn" href="#/review">进入审核台</a></div></div>
         </div>

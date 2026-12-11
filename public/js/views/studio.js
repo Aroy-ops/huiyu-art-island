@@ -414,7 +414,7 @@ function memberView(me, postsData, checkins, meData, favoritesData, eventsData) 
             ? ''
             : `<section class="card" id="post-form">
                 <div class="card-head">
-                  <div><h3>发布新作品</h3><p>同人、OC、艺术都可以。所有作品审核后才会公开。</p></div>
+                  <div><h3>发布新作品</h3></div>
                   <span class="role-badge">${roleLabel(me.role)}</span>
                 </div>
                 <div class="card-body">
@@ -453,7 +453,6 @@ function memberView(me, postsData, checkins, meData, favoritesData, eventsData) 
                         </label>
                         <div class="form-actions">
                           <button class="btn btn--cinnabar" type="submit">提交审核</button>
-                          <span class="faint" style="font-size:11px">审核通过后才会出现在画廊</span>
                         </div>
                       </div>
                     </div>

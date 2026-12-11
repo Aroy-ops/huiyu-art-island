@@ -216,7 +216,7 @@ function footerTemplate() {
                 <span class="brand-en">HUIYU ART ISLAND</span>
               </span>
             </a>
-            <p>一座需要十日淬炼才能登岛的小岛。这里只做三件事：画画、看画、认真对待每一幅画。</p>
+
           </div>
           <div class="footer-links">
             <div class="footer-col">

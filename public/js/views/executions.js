@@ -55,7 +55,7 @@ function openExecutionForm(data, onDone) {
     .join('');
   openModal({
     title: '下达处刑',
-    subtitle: '处刑等同于封号；到期会自动解除。处刑结果会在处刑台公开。',
+    subtitle: '选择处刑时间。',
     wide: true,
     body: `
       <form class="wish-form" data-execution-form>
@@ -118,7 +118,6 @@ export async function renderExecutions(root) {
         <div>
           <span class="eyebrow">The scaffold</span>
           <h1>处刑台</h1>
-          <p>处刑等同于封号。只有宰相和屿主可以下达，结果对所有岛民公开；到期自动解除。</p>
         </div>
         <div class="page-head__side">
           ${data.canManage ? `<button class="btn btn--cinnabar" type="button" data-new-execution>下达处刑</button>` : ''}
@@ -131,7 +130,7 @@ export async function renderExecutions(root) {
             : emptyBlock('处刑台目前是空的', '没有被处刑的岛民。')
         }
       </div>
-      <div class="section-head" style="margin-top:34px"><div><h2>处刑记录</h2><p>已经解除的处刑也会留在这里，所有人都可以查看。</p></div></div>
+      <div class="section-head" style="margin-top:34px"><div><h2>处刑记录</h2></div></div>
       <div class="execution-history">
         ${data.released.length ? data.released.map((item) => releasedRow(item, data.canManage)).join('') : '<p class="faint" style="font-size:11px">还没有已解除的处刑。</p>'}
       </div>

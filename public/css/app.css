@@ -9273,3 +9273,9 @@ body {
     transform: rotate(45deg);
   }
 }
+
+.event-delete {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}

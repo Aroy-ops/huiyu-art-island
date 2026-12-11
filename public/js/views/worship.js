@@ -70,7 +70,6 @@ export async function renderWorship(root) {
         <div>
           <span class="eyebrow">Audience with the tyrant</span>
           <h1>朝拜</h1>
-          <p>点击屿主五次，才能递上一句话。每天只有一次机会。</p>
         </div>
         <div class="page-head__side">${data.usedToday ? '<span class="role-badge">今日已递话</span>' : ''}</div>
       </div>
@@ -81,7 +80,6 @@ export async function renderWorship(root) {
         <div class="worship-copy">
           <span class="eyebrow">The tyrant</span>
           <h2>屿主 · 暴君</h2>
-          <p>她不会轻易听人说话。点她五次，才轮到你开口。</p>
           <div class="worship-counter"><b data-worship-count>0</b> / 5</div>
           <p class="worship-hint">${isOwner ? '你是屿主本人。' : data.usedToday ? '今天的话已经递过了，明天再来。' : '还差五次触碰。'}</p>
         </div>

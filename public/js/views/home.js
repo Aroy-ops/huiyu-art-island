@@ -26,7 +26,6 @@ function heroHtml(stats) {
         <div class="hero-copy">
           <span class="eyebrow">A Dark Art Island · 十日淬炼</span>
           <h1 class="hero-title">入屿者，<br><span class="brush"><em>痕</em></span>皆判。</h1>
-          <p class="hero-sub">十日淬炼，才配在屿上留痕。这里收藏同人、OC 与艺术，也审视每一笔背后的来处。</p>
           <div class="hero-actions">
             ${
               state.me

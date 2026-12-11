@@ -227,7 +227,6 @@ export async function renderWishes(root) {
         <div>
           <span class="eyebrow">Wishes & gifts</span>
           <h1>许愿与恩赐</h1>
-          <p>把愿望放进池子，也把回应送给另一个人。匿名不会抹掉心意。</p>
         </div>
         <div class="page-head__side">
           ${canFull() ? `<button class="btn btn--cinnabar" type="button" data-new-wish>写下愿望</button>` : `<span class="faint" style="font-size:11px">完成 10 天打卡后可以许愿</span>`}
