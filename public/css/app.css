@@ -9093,3 +9093,17 @@ body {
     top: 39.5%;
   }
 }
+
+.guillotine__head {
+  top: 52%;
+  width: 64px;
+  height: 64px;
+}
+
+@media (max-width: 600px) {
+  .guillotine__head {
+    top: 52%;
+    width: 56px;
+    height: 56px;
+  }
+}
