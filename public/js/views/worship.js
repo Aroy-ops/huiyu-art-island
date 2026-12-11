@@ -75,11 +75,11 @@ export async function renderWorship(root) {
       </div>
       <section class="worship-stage">
         <div class="worship-figure" data-character="tyrant" data-worship-click>
-          <img src="/tyrant.png" alt="屿主">
+          <img src="/tyrant.png?v=2" alt="屿主">
         </div>
         <div class="worship-copy">
           <span class="eyebrow">The tyrant</span>
-          <h2>屿主 · 暴君</h2>
+          <h2>屿主</h2>
           <div class="worship-counter"><b data-worship-count>0</b> / 5</div>
           <p class="worship-hint">${isOwner ? '你是屿主本人。' : data.usedToday ? '今天的话已经递过了，明天再来。' : '还差五次触碰。'}</p>
         </div>
