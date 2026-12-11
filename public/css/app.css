@@ -9065,3 +9065,31 @@ body {
     height: 48px;
   }
 }
+
+/* ---------------- v21 · 头像对准弧线 / 刀片前后遮挡 ---------------- */
+
+.guillotine__head {
+  top: 39.5%;
+  z-index: 1;
+}
+
+.guillotine__blade {
+  z-index: 2;
+}
+
+.guillotine__frame {
+  z-index: 3;
+}
+
+.guillotine__rope {
+  top: 25%;
+  z-index: 4;
+  background: #c9bca7;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 600px) {
+  .guillotine__head {
+    top: 39.5%;
+  }
+}

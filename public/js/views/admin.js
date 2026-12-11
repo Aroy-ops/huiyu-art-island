@@ -351,7 +351,7 @@ function npcsPage(data) {
     <div class="stack">
       <section class="card card-pad">
         <div class="card-head" style="padding:0 0 14px;border-bottom:1px solid var(--line)">
-          <div><h3>创建 NPC</h3><p>NPC 是受屿主控制的普通账号，其他岛民不能封禁、降职或删除。</p></div>
+          <div><h3>创建 NPC</h3><p>NPC 是受屿主控制的创作身份，只需要一个名字；其他岛民不能封禁、降职或删除。</p></div>
         </div>
         <form class="admin-toolbar" data-npc-create style="margin-top:14px">
           <input class="input" name="nickname" placeholder="NPC 展示昵称" maxlength="24" required>
@@ -361,7 +361,7 @@ function npcsPage(data) {
         <div class="form-error" hidden></div>
       </section>
       <section class="card">
-        <div class="card-head"><div><h3>NPC 账号</h3><p>共 ${list.length} 个。屿主可以修改昵称、重置密码或删除。</p></div></div>
+        <div class="card-head"><div><h3>NPC 身份</h3><p>共 ${list.length} 个。屿主可以修改昵称、以它发帖点赞或删除。</p></div></div>
         <div class="card-body">
           ${
             list.length
