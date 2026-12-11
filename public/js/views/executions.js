@@ -19,12 +19,10 @@ function guillotineHtml(item, canManage) {
   return `
     <article class="execution-card" data-guillotine>
       <div class="guillotine" aria-hidden="true">
-        <span class="guillotine__top"></span>
-        <span class="guillotine__post guillotine__post--left"></span>
-        <span class="guillotine__post guillotine__post--right"></span>
-        <span class="guillotine__blade"></span>
         <div class="guillotine__head">${user ? avatarHtml(user, 'avatar--lg') : ''}</div>
-        <span class="guillotine__block"></span>
+        <img class="guillotine__frame" src="/guillotine-frame.png" alt="">
+        <span class="guillotine__rope"></span>
+        <img class="guillotine__blade" src="/guillotine-blade.png" alt="">
       </div>
       <div class="execution-info">
         <div class="execution-head">

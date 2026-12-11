@@ -22,6 +22,7 @@ const TABS = [
   { key: 'posts', label: '作品管理' },
   { key: 'settings', label: '安全设置' },
   { key: 'characters', label: '角色台词' },
+  { key: 'npcs', label: 'NPC管理' },
   { key: 'audit', label: '操作日志' },
 ];
 
@@ -33,6 +34,7 @@ function userRow(user) {
   const actions = [];
   const targetProtected =
     user.role === 'admin' ||
+    (user.isNpc && !isOwner) ||
     (isChancellor && user.role === 'chancellor') ||
     (isLord && ['lord', 'chancellor'].includes(user.role));
   if (!targetProtected) {
@@ -59,6 +61,7 @@ function userRow(user) {
     }
     if (isOwner) {
       actions.push(`<button class="link-btn" type="button" data-action="reset" data-id="${user.id}">重置密码</button>`);
+      actions.push(`<button class="link-btn link-btn--danger" type="button" data-action="expel" data-id="${user.id}">驱逐</button>`);
     }
   }
   return `
@@ -342,10 +345,112 @@ function bindCharacters(root) {
   });
 }
 
+function npcsPage(data) {
+  return `
+    <div class="stack">
+      <section class="card card-pad">
+        <div class="card-head" style="padding:0 0 14px;border-bottom:1px solid var(--line)">
+          <div><h3>创建 NPC</h3><p>NPC 是受屿主控制的普通账号，其他岛民不能封禁、降职或删除。</p></div>
+        </div>
+        <form class="admin-toolbar" data-npc-create style="margin-top:14px">
+          <input class="input" name="username" placeholder="登录账号" maxlength="32" required>
+          <input class="input" name="nickname" placeholder="展示昵称" maxlength="24" required>
+          <input class="input" name="password" type="password" placeholder="登录密码" minlength="8" required>
+          <button class="btn btn--cinnabar btn--small" type="submit">创建 NPC</button>
+        </form>
+        <div class="form-error" hidden></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><div><h3>NPC 账号</h3><p>共 ${data.npcs.length} 个。屿主可以修改昵称、重置密码或删除。</p></div></div>
+        <div class="card-body">
+          ${
+            data.npcs.length
+              ? `<div class="npc-list">${data.npcs
+                  .map(
+                    (npc) => `<div class="npc-row">
+                      <div><strong>${escapeHtml(npc.nickname)}</strong><small>@${escapeHtml(npc.username)} · ${npc.status === 'banned' ? '已封禁' : '正常'} · ${formatDate(npc.createdAt)}</small></div>
+                      <div class="cell-actions">
+                        <button class="link-btn" type="button" data-npc-edit="${npc.id}" data-nickname="${escapeHtml(npc.nickname)}">改昵称/密码</button>
+                        <button class="link-btn link-btn--danger" type="button" data-npc-delete="${npc.id}">删除 NPC</button>
+                      </div>
+                    </div>`,
+                  )
+                  .join('')}</div>`
+              : '<p class="faint" style="font-size:11px">还没有 NPC 账号。</p>'
+          }
+        </div>
+      </section>
+    </div>`;
+}
+
+function bindNpcs(root) {
+  const create = root.querySelector('[data-npc-create]');
+  if (create) {
+    create.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = create.querySelector('button[type="submit"]');
+      setBusy(button, true, '创建中…');
+      try {
+        await api('/api/admin/npcs', {
+          method: 'POST',
+          body: { username: create.username.value.trim(), nickname: create.nickname.value.trim(), password: create.password.value },
+        });
+        toast('NPC 已创建。', 'success');
+        await renderAdmin(root, new URLSearchParams({ tab: 'npcs' }));
+      } catch (error) {
+        const box = root.querySelector('.form-error');
+        box.textContent = error.message;
+        box.hidden = false;
+        setBusy(button, false);
+      }
+    });
+  }
+  root.querySelectorAll('[data-npc-edit]').forEach((button) => {
+    button.addEventListener('click', () => {
+      openModal({
+        title: '修改 NPC',
+        body: `<form class="wish-form" data-npc-edit-form><div class="field"><label>昵称</label><input class="input" name="nickname" value="${button.dataset.nickname}" maxlength="24" required></div><div class="field"><label>新密码 <span class="faint">（留空不改）</span></label><input class="input" type="password" name="password" minlength="8"></div><div class="form-error" hidden></div><div class="form-actions"><button class="btn btn--cinnabar" type="submit">保存</button></div></form>`,
+        onMount(modal, close) {
+          const form = modal.querySelector('[data-npc-edit-form]');
+          form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            setBusy(form.querySelector('button'), true, '保存中…');
+            try {
+              await api(`/api/admin/npcs/${button.dataset.npcEdit}`, { method: 'PATCH', body: { nickname: form.nickname.value.trim(), password: form.password.value } });
+              close();
+              toast('NPC 已更新。', 'success');
+              await renderAdmin(root, new URLSearchParams({ tab: 'npcs' }));
+            } catch (error) {
+              form.querySelector('.form-error').textContent = error.message;
+              form.querySelector('.form-error').hidden = false;
+              setBusy(form.querySelector('button'), false);
+            }
+          });
+        },
+      });
+    });
+  });
+  root.querySelectorAll('[data-npc-delete]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const ok = await confirmDialog({ title: '删除这个 NPC？', message: 'NPC 账号及其作品、打卡、评论和私信都会被删除，不可恢复。', confirmText: '删除 NPC', danger: true });
+      if (!ok) return;
+      setBusy(button, true);
+      try {
+        await api(`/api/admin/npcs/${button.dataset.npcDelete}`, { method: 'DELETE' });
+        toast('NPC 已删除。', 'success');
+        await renderAdmin(root, new URLSearchParams({ tab: 'npcs' }));
+      } catch (error) {
+        toast(error.message, 'error');
+        setBusy(button, false);
+      }
+    });
+  });
+}
+
 export async function renderAdmin(root, query) {
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开管理档案…')}</div>`;
   const isOwner = Boolean(state.me && state.me.role === 'admin');
-  const visibleTabs = isOwner ? TABS : TABS.filter((item) => !['settings', 'characters'].includes(item.key));
+  const visibleTabs = isOwner ? TABS : TABS.filter((item) => !['settings', 'characters', 'npcs'].includes(item.key));
   let tab = query.get('tab') || 'users';
   if (!visibleTabs.some((item) => item.key === tab)) tab = 'users';
   const page = query.get('page') || '1';
@@ -367,11 +472,13 @@ export async function renderAdmin(root, query) {
     if (tab === 'posts') requests.push(api(`/api/admin/posts?${postParams.toString()}`));
     if (tab === 'settings' && isOwner) requests.push(api('/api/admin/settings'));
     if (tab === 'characters' && isOwner) requests.push(api('/api/characters'));
+    if (tab === 'npcs' && isOwner) requests.push(api('/api/admin/npcs'));
     if (tab === 'audit') requests.push(api('/api/admin/audit?pageSize=60'));
     const [users, extra] = await Promise.all(requests);
     if (!root.isConnected) return;
     const settings = tab === 'settings' ? extra.settings : null;
     const characters = tab === 'characters' ? extra.characters : null;
+    const npcs = tab === 'npcs' ? extra.npcs : null;
     const audit = tab === 'audit' ? extra : null;
     const posts = tab === 'posts' ? extra : null;
 
@@ -399,13 +506,14 @@ export async function renderAdmin(root, query) {
         <div class="tabs">
           ${visibleTabs.map((item) => `<a class="tab ${tab === item.key ? 'is-active' : ''}" href="#/admin?tab=${item.key}">${item.label}</a>`).join('')}
         </div>
-        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : auditPage(audit)}
+        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : tab === 'npcs' ? npcsPage(npcs) : auditPage(audit)}
       </div>`;
 
     if (tab === 'users') bindUsers(root, query);
     if (tab === 'posts') bindPosts(root, query);
     if (tab === 'settings') bindSettings(root);
     if (tab === 'characters') bindCharacters(root);
+    if (tab === 'npcs') bindNpcs(root);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('管理档案打不开', error.message)}</div>`;
   }
@@ -562,6 +670,16 @@ function bindUsers(root, query) {
         if (!ok) return;
         await api(`/api/admin/users/${id}/unban`, { method: 'POST' });
         toast('账号已恢复。');
+      } else if (action === 'expel') {
+        const ok = await confirmDialog({
+          title: `驱逐「${name}」？`,
+          message: '这会永久删除该账号本人，以及其作品、打卡、评论、私信、关注、许愿、馈赠、处刑记录等全部数据。账号和记录都无法恢复。',
+          confirmText: '永久驱逐',
+          danger: true,
+        });
+        if (!ok) return;
+        await api(`/api/admin/users/${id}/expel`, { method: 'DELETE' });
+        toast('账号及其全部记录已删除。');
       } else if (action === 'reset') {
         const ok = await confirmDialog({
           title: `重置「${name}」的密码？`,
