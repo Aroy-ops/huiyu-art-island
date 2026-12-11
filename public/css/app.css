@@ -9107,3 +9107,17 @@ body {
     height: 56px;
   }
 }
+
+.guillotine__head {
+  top: 55%;
+  width: 46px;
+  height: 46px;
+}
+
+@media (max-width: 600px) {
+  .guillotine__head {
+    top: 55%;
+    width: 40px;
+    height: 40px;
+  }
+}
