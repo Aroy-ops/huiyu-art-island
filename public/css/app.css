@@ -9121,3 +9121,13 @@ body {
     height: 40px;
   }
 }
+
+.guillotine__head {
+  left: 54%;
+}
+
+@media (max-width: 600px) {
+  .guillotine__head {
+    left: 54%;
+  }
+}
