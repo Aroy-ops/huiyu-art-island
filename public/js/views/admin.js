@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state } from '../store.js';
+import { state, navigate, refreshMe } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -354,11 +354,10 @@ function npcsPage(data) {
           <div><h3>创建 NPC</h3><p>NPC 是受屿主控制的普通账号，其他岛民不能封禁、降职或删除。</p></div>
         </div>
         <form class="admin-toolbar" data-npc-create style="margin-top:14px">
-          <input class="input" name="username" placeholder="登录账号" maxlength="32" required>
-          <input class="input" name="nickname" placeholder="展示昵称" maxlength="24" required>
-          <input class="input" name="password" type="password" placeholder="登录密码" minlength="8" required>
+          <input class="input" name="nickname" placeholder="NPC 展示昵称" maxlength="24" required>
           <button class="btn btn--cinnabar btn--small" type="submit">创建 NPC</button>
         </form>
+        <p class="faint" style="font-size:10.5px;margin-top:8px">NPC 不需要账号和密码。创建后点「以 NPC 身份使用」即可代替它发帖、点赞和评论；退出 NPC 模式后回到屿主账号。</p>
         <div class="form-error" hidden></div>
       </section>
       <section class="card">
@@ -369,9 +368,10 @@ function npcsPage(data) {
               ? `<div class="npc-list">${list
                   .map(
                     (npc) => `<div class="npc-row">
-                      <div><strong>${escapeHtml(npc.nickname)}</strong><small>@${escapeHtml(npc.username)} · ${npc.status === 'banned' ? '已封禁' : '正常'} · ${formatDate(npc.createdAt)}</small></div>
+                      <div><strong>${escapeHtml(npc.nickname)}</strong><small>NPC · ${npc.status === 'banned' ? '已封禁' : '正常'} · ${formatDate(npc.createdAt)}</small></div>
                       <div class="cell-actions">
-                        <button class="link-btn" type="button" data-npc-edit="${npc.id}" data-nickname="${escapeHtml(npc.nickname)}">改昵称/密码</button>
+                        <button class="link-btn" type="button" data-npc-act="${npc.id}">以 NPC 身份使用</button>
+                        <button class="link-btn" type="button" data-npc-edit="${npc.id}" data-nickname="${escapeHtml(npc.nickname)}">改昵称</button>
                         <button class="link-btn link-btn--danger" type="button" data-npc-delete="${npc.id}">删除 NPC</button>
                       </div>
                     </div>`,
@@ -394,7 +394,7 @@ function bindNpcs(root) {
       try {
         await api('/api/admin/npcs', {
           method: 'POST',
-          body: { username: create.username.value.trim(), nickname: create.nickname.value.trim(), password: create.password.value },
+          body: { nickname: create.nickname.value.trim() },
         });
         toast('NPC 已创建。', 'success');
         await renderAdmin(root, new URLSearchParams({ tab: 'npcs' }));
@@ -406,18 +406,33 @@ function bindNpcs(root) {
       }
     });
   }
+  root.querySelectorAll('[data-npc-act]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      setBusy(button, true, '切换中…');
+      try {
+        await api(`/api/admin/npcs/${button.dataset.npcAct}/act`, { method: 'POST' });
+        await refreshMe();
+        window.Huiyu?.refreshShell?.();
+        navigate('/studio');
+        toast('已切换为 NPC 身份。', 'success');
+      } catch (error) {
+        toast(error.message, 'error');
+        setBusy(button, false);
+      }
+    });
+  });
   root.querySelectorAll('[data-npc-edit]').forEach((button) => {
     button.addEventListener('click', () => {
       openModal({
         title: '修改 NPC',
-        body: `<form class="wish-form" data-npc-edit-form><div class="field"><label>昵称</label><input class="input" name="nickname" value="${button.dataset.nickname}" maxlength="24" required></div><div class="field"><label>新密码 <span class="faint">（留空不改）</span></label><input class="input" type="password" name="password" minlength="8"></div><div class="form-error" hidden></div><div class="form-actions"><button class="btn btn--cinnabar" type="submit">保存</button></div></form>`,
+        body: `<form class="wish-form" data-npc-edit-form><div class="field"><label>昵称</label><input class="input" name="nickname" value="${button.dataset.nickname}" maxlength="24" required></div><div class="form-error" hidden></div><div class="form-actions"><button class="btn btn--cinnabar" type="submit">保存</button></div></form>`,
         onMount(modal, close) {
           const form = modal.querySelector('[data-npc-edit-form]');
           form.addEventListener('submit', async (event) => {
             event.preventDefault();
             setBusy(form.querySelector('button'), true, '保存中…');
             try {
-              await api(`/api/admin/npcs/${button.dataset.npcEdit}`, { method: 'PATCH', body: { nickname: form.nickname.value.trim(), password: form.password.value } });
+              await api(`/api/admin/npcs/${button.dataset.npcEdit}`, { method: 'PATCH', body: { nickname: form.nickname.value.trim() } });
               close();
               toast('NPC 已更新。', 'success');
               await renderAdmin(root, new URLSearchParams({ tab: 'npcs' }));

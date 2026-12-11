@@ -94,6 +94,7 @@ function userMenuHtml() {
           : ''}
         <a class="dropdown-item" href="#/notifications">${icon('bell')}通知${state.unread ? `（${state.unread}）` : ''}</a>
         <a class="dropdown-item" href="#/settings">${icon('user')}账号设置</a>
+        ${me.isNpc ? '<button class="dropdown-item" type="button" data-stop-npc>退出 NPC 模式</button>' : ''}
         <div class="dropdown-sep"></div>
         <button class="dropdown-item dropdown-item--danger" type="button" data-logout>${icon('logout')}退出登录</button>
       </div>
@@ -194,6 +195,7 @@ function headerTemplate() {
           </div>
         </div>
       </div>
+      ${me && me.isNpc ? `<div class="npc-mode-banner">正在以 NPC「${escapeHtml(me.nickname)}」身份操作 <button type="button" data-stop-npc>退出 NPC 模式</button></div>` : ''}
     </header>`;
 }
 
@@ -323,6 +325,20 @@ function bindHeader() {
       const input = form.querySelector('input[name="q"]');
       const value = input ? input.value.trim() : '';
       navigate(value ? `/?q=${encodeURIComponent(value)}` : '/');
+    });
+  });
+
+  header.querySelectorAll('[data-stop-npc]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        await api('/api/npcs/stop-acting', { method: 'POST' });
+        await refreshMe();
+        window.Huiyu?.refreshShell?.();
+        navigate('/admin?tab=npcs');
+        toast('已退出 NPC 模式。', 'success');
+      } catch (error) {
+        toast(error.message, 'error');
+      }
     });
   });
 
