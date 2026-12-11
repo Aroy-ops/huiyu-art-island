@@ -9151,3 +9151,125 @@ body {
     left: 50.5%;
   }
 }
+
+/* ---------------- v22 · 朝拜 ---------------- */
+
+.worship-stage {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+  padding: 26px 30px;
+  border: 1px solid var(--line);
+  background: #0c0c0f;
+}
+
+.worship-figure {
+  position: relative;
+  width: 100%;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.worship-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 620px;
+  object-fit: contain;
+  object-position: bottom center;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.worship-figure .character-bubble {
+  left: calc(100% + 12px);
+  right: auto;
+  bottom: 58%;
+  max-width: 250px;
+}
+
+.worship-figure .character-bubble::after {
+  left: -5px;
+  right: auto;
+  bottom: 16px;
+  border-right: 0;
+  border-top: 0;
+  border-left: 1px solid rgba(238, 229, 211, 0.4);
+  border-bottom: 1px solid rgba(238, 229, 211, 0.4);
+  transform: rotate(45deg);
+}
+
+.worship-copy h2 {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4vw, 46px);
+  color: var(--ink);
+}
+
+.worship-copy > p {
+  margin-top: 10px;
+  max-width: 440px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+}
+
+.worship-counter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 18px;
+  padding: 5px 12px;
+  border: 1px solid rgba(238, 229, 211, 0.3);
+  font-family: var(--font-latin);
+  color: var(--ink-faint);
+}
+
+.worship-counter b {
+  font-size: 20px;
+  color: var(--ochre);
+}
+
+.worship-hint {
+  font-size: 10.5px !important;
+  color: var(--ink-faint) !important;
+}
+
+@media (max-width: 700px) {
+  .worship-stage {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 18px;
+  }
+
+  .worship-figure {
+    max-width: 240px;
+    margin: 0 auto;
+  }
+
+  .worship-figure .character-bubble {
+    position: absolute;
+    left: 50%;
+    right: auto;
+    bottom: calc(100% + 8px);
+    max-width: 245px;
+    transform: translateX(-50%) translateY(5px);
+  }
+
+  .worship-figure .character-bubble.is-visible {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .worship-figure .character-bubble::after {
+    left: 50%;
+    right: auto;
+    bottom: -5px;
+    margin-left: -5px;
+    border-left: 1px solid rgba(238, 229, 211, 0.4);
+    border-bottom: 1px solid rgba(238, 229, 211, 0.4);
+    transform: rotate(45deg);
+  }
+}

@@ -27,6 +27,7 @@ import { renderTeaching } from './views/teaching.js';
 import { renderJobs } from './views/jobs.js';
 import { renderBestowals } from './views/bestowals.js';
 import { renderExecutions } from './views/executions.js';
+import { renderWorship } from './views/worship.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
@@ -62,6 +63,7 @@ function navHtml() {
         <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
         <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
         <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台</a>
+        <a class="dropdown-item" href="#/worship">${icon('user')}朝拜</a>
         <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
       </div>
     </details>`;
@@ -168,6 +170,7 @@ function headerTemplate() {
             <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
             <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
             <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台</a>
+            <a class="dropdown-item" href="#/worship">${icon('user')}朝拜</a>
             <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
             <div class="dropdown-sep"></div>
             ${
@@ -232,6 +235,7 @@ function footerTemplate() {
               <a href="#/teaching">教学区</a>
               <a href="#/bestowals">馈赠</a>
               <a href="#/executions">处刑台</a>
+              <a href="#/worship">朝拜</a>
               <a href="#/jobs">申请岗位</a>
               <a href="#/register">申请登岛</a>
             </div>
@@ -627,6 +631,12 @@ async function routeView() {
     if (!requireLogin('/executions')) return;
     setTitle('处刑台');
     await renderExecutions(root);
+    return;
+  }
+  if (pathname === '/worship') {
+    if (!requireLogin('/worship')) return;
+    setTitle('朝拜');
+    await renderWorship(root);
     return;
   }
   if (pathname === '/tags') {

@@ -250,6 +250,7 @@ export async function renderHome(root, query) {
               <a href="#/teaching">${icon('book')}<span>教学区</span></a>
               <a href="#/bestowals">${icon('heart')}<span>馈赠</span></a>
               <a href="#/executions">${icon('shield')}<span>处刑台</span></a>
+              <a href="#/worship">${icon('user')}<span>朝拜</span></a>
               <a href="#/jobs">${icon('shield')}<span>申请岗位</span></a>
               <a href="#/tags">${icon('book')}<span>标签</span></a>
             </section>

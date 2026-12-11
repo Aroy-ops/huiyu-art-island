@@ -17,6 +17,11 @@ const FALLBACK = {
     sequence: ['我可以实现你的愿望', '相信我，我不会让你失望', '除了某个人的愿望，我从来没失手过', '你知道作品管理员吧，能告诉我他的近况吗？', '你的愿望主会帮你完成的'],
     idle: ['我可以实现你的愿望', '相信我，我不会让你失望', '除了某个人的愿望，我从来没失手过', '你知道作品管理员吧，能告诉我他的近况吗？', '你的愿望主会帮你完成的'],
   },
+  tyrant: {
+    intro: '抬头。你站在谁的面前？',
+    sequence: ['跪下。', '你的声音，我听见了。'],
+    idle: ['暴君在看。', '说。', '别让我等。', '你只有一次机会。'],
+  },
 };
 
 export async function loadCharacterLines() {
@@ -63,7 +68,7 @@ export function mountCharacter(element, key, lines, { total = 0 } = {}) {
   const bubble = document.createElement('div');
   bubble.className = 'character-bubble';
   bubble.hidden = true;
-  bubble.dataset.speaker = key === 'guard' ? '守卫' : key === 'painter' ? '作品管理员' : '神父';
+  bubble.dataset.speaker = key === 'guard' ? '守卫' : key === 'painter' ? '作品管理员' : key === 'tyrant' ? '屿主' : '神父';
   element.append(bubble);
   element.querySelectorAll('img').forEach((image) => {
     image.draggable = false;
@@ -72,7 +77,7 @@ export function mountCharacter(element, key, lines, { total = 0 } = {}) {
   element.addEventListener('selectstart', (event) => event.preventDefault());
   element.setAttribute('role', 'button');
   element.setAttribute('tabindex', '0');
-  element.setAttribute('aria-label', `${key === 'guard' ? '守卫' : key === 'painter' ? '作品管理员' : '神父'}，点击对话`);
+  element.setAttribute('aria-label', `${key === 'guard' ? '守卫' : key === 'painter' ? '作品管理员' : key === 'tyrant' ? '屿主' : '神父'}，点击对话`);
 
   let hideTimer = null;
   const say = (text) => {
