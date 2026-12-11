@@ -55,11 +55,16 @@ function navHtml() {
   return `${categoryLinks}
     <a class="nav-link ${pathname === '/events' || pathname.startsWith('/events/') ? 'is-active' : ''}" href="#/events">活动</a>
     <a class="nav-link ${pathname === '/tags' || pathname.startsWith('/tag/') ? 'is-active' : ''}" href="#/tags">标签</a>
-    <a class="nav-link ${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿</a>
-    <a class="nav-link ${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学</a>
-    <a class="nav-link ${pathname === '/bestowals' ? 'is-active' : ''}" href="#/bestowals">馈赠</a>
-    <a class="nav-link ${pathname === '/executions' ? 'is-active' : ''}" href="#/executions">处刑</a>
-    <a class="nav-link ${pathname === '/jobs' ? 'is-active' : ''}" href="#/jobs">岗位</a>`;
+    <details class="nav-more">
+      <summary class="nav-link">更多 ${icon('chevron-down')}</summary>
+      <div class="dropdown nav-more__menu">
+        <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐</a>
+        <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
+        <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
+        <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台</a>
+        <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
+      </div>
+    </details>`;
 }
 
 function userMenuHtml() {

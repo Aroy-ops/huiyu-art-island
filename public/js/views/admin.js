@@ -346,6 +346,7 @@ function bindCharacters(root) {
 }
 
 function npcsPage(data) {
+  const list = data && Array.isArray(data.npcs) ? data.npcs : [];
   return `
     <div class="stack">
       <section class="card card-pad">
@@ -361,11 +362,11 @@ function npcsPage(data) {
         <div class="form-error" hidden></div>
       </section>
       <section class="card">
-        <div class="card-head"><div><h3>NPC 账号</h3><p>共 ${data.npcs.length} 个。屿主可以修改昵称、重置密码或删除。</p></div></div>
+        <div class="card-head"><div><h3>NPC 账号</h3><p>共 ${list.length} 个。屿主可以修改昵称、重置密码或删除。</p></div></div>
         <div class="card-body">
           ${
-            data.npcs.length
-              ? `<div class="npc-list">${data.npcs
+            list.length
+              ? `<div class="npc-list">${list
                   .map(
                     (npc) => `<div class="npc-row">
                       <div><strong>${escapeHtml(npc.nickname)}</strong><small>@${escapeHtml(npc.username)} · ${npc.status === 'banned' ? '已封禁' : '正常'} · ${formatDate(npc.createdAt)}</small></div>
@@ -478,7 +479,7 @@ export async function renderAdmin(root, query) {
     if (!root.isConnected) return;
     const settings = tab === 'settings' ? extra.settings : null;
     const characters = tab === 'characters' ? extra.characters : null;
-    const npcs = tab === 'npcs' ? extra.npcs : null;
+    const npcs = tab === 'npcs' ? extra : null;
     const audit = tab === 'audit' ? extra : null;
     const posts = tab === 'posts' ? extra : null;
 
