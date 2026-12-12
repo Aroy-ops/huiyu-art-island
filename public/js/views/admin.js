@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { state, navigate, refreshMe } from '../store.js';
+import { applyAppearance } from '../appearance.js';
 import {
   icon,
   escapeHtml,
@@ -15,6 +16,7 @@ import {
   confirmDialog,
   openModal,
   setBusy,
+  fileToDataUrl,
 } from '../ui.js';
 
 const TABS = [
@@ -23,6 +25,7 @@ const TABS = [
   { key: 'settings', label: '安全设置' },
   { key: 'characters', label: '角色台词' },
   { key: 'npcs', label: 'NPC管理' },
+  { key: 'appearance', label: '外观设置' },
   { key: 'audit', label: '操作日志' },
 ];
 
@@ -464,10 +467,78 @@ function bindNpcs(root) {
   });
 }
 
+function appearancePage(appearance) {
+  const a = appearance || {};
+  return `
+    <form class="stack" data-appearance-form data-hero-image="${escapeHtml(a.heroImage || '')}" data-logo="${escapeHtml(a.logo || '')}">
+      <section class="card card-pad">
+        <div class="card-head" style="padding:0 0 14px;border-bottom:1px solid var(--line)"><div><h3>颜色与形状</h3><p>保存后全站立即生效。</p></div></div>
+        <div class="appearance-grid">
+          <label class="field"><span class="field-label">页面背景</span><input type="color" name="backgroundColor" value="${escapeHtml(a.backgroundColor || '#050506')}"></label>
+          <label class="field"><span class="field-label">卡片背景</span><input type="color" name="cardColor" value="${escapeHtml(a.cardColor || '#0c0c0f')}"></label>
+          <label class="field"><span class="field-label">正文文字</span><input type="color" name="textColor" value="${escapeHtml(a.textColor || '#f1e9da')}"></label>
+          <label class="field"><span class="field-label">次要文字</span><input type="color" name="mutedColor" value="${escapeHtml(a.mutedColor || '#a89f92')}"></label>
+          <label class="field"><span class="field-label">强调色</span><input type="color" name="accentColor" value="${escapeHtml(a.accentColor || '#c9bca7')}"></label>
+          <label class="field"><span class="field-label">圆角大小 <span class="faint">0–40</span></span><input class="input" type="number" name="radius" min="0" max="40" value="${Number.isFinite(a.radius) ? a.radius : 3}"></label>
+        </div>
+      </section>
+      <section class="card card-pad">
+        <div class="card-head" style="padding:0 0 14px;border-bottom:1px solid var(--line)"><div><h3>首页与标志</h3><p>首页大标题留空就使用默认标题。</p></div></div>
+        <div class="appearance-grid">
+          <label class="field appearance-grid__wide"><span class="field-label">首页大标题 <span class="faint">用换行分行</span></span><textarea class="textarea" name="heroTitle" rows="2" maxlength="120">${escapeHtml(a.heroTitle || '')}</textarea></label>
+          <label class="field"><span class="field-label">首页背景图</span><input class="input" type="file" name="heroImage" accept="image/jpeg,image/png,image/webp"></label>
+          <label class="field"><span class="field-label">站点 Logo</span><input class="input" type="file" name="logo" accept="image/jpeg,image/png,image/webp"></label>
+        </div>
+        <div class="appearance-previews">
+          ${a.heroImage ? `<div><span class="faint">当前背景</span><img src="${escapeHtml(a.heroImage)}" alt=""></div>` : ''}
+          ${a.logo ? `<div><span class="faint">当前 Logo</span><img src="${escapeHtml(a.logo)}" alt=""></div>` : ''}
+        </div>
+      </section>
+      <div class="form-error" hidden></div>
+      <div class="form-actions"><button class="btn btn--cinnabar" type="submit">保存外观</button></div>
+    </form>`;
+}
+
+function bindAppearance(root) {
+  const form = root.querySelector('[data-appearance-form]');
+  if (!form) return;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    setBusy(button, true, '保存中…');
+    try {
+      const heroFile = form.heroImage.files[0];
+      const logoFile = form.logo.files[0];
+      const appearance = {
+        backgroundColor: form.backgroundColor.value,
+        cardColor: form.cardColor.value,
+        textColor: form.textColor.value,
+        mutedColor: form.mutedColor.value,
+        accentColor: form.accentColor.value,
+        radius: Number(form.radius.value),
+        heroTitle: form.heroTitle.value.trim(),
+        heroImage: heroFile ? await fileToDataUrl(heroFile) : form.dataset.heroImage || '',
+        logo: logoFile ? await fileToDataUrl(logoFile) : form.dataset.logo || '',
+      };
+      const result = await api('/api/admin/appearance', { method: 'POST', body: { appearance } });
+      state.appearance = result.appearance;
+      applyAppearance(result.appearance);
+      window.Huiyu?.refreshShell?.();
+      toast('外观已保存。', 'success');
+      await renderAdmin(root, new URLSearchParams({ tab: 'appearance' }));
+    } catch (error) {
+      const box = form.querySelector('.form-error');
+      box.textContent = error.message;
+      box.hidden = false;
+      setBusy(button, false);
+    }
+  });
+}
+
 export async function renderAdmin(root, query) {
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开管理档案…')}</div>`;
   const isOwner = Boolean(state.me && state.me.role === 'admin');
-  const visibleTabs = isOwner ? TABS : TABS.filter((item) => !['settings', 'characters', 'npcs'].includes(item.key));
+  const visibleTabs = isOwner ? TABS : TABS.filter((item) => !['settings', 'characters', 'npcs', 'appearance'].includes(item.key));
   let tab = query.get('tab') || 'users';
   if (!visibleTabs.some((item) => item.key === tab)) tab = 'users';
   const page = query.get('page') || '1';
@@ -490,12 +561,14 @@ export async function renderAdmin(root, query) {
     if (tab === 'settings' && isOwner) requests.push(api('/api/admin/settings'));
     if (tab === 'characters' && isOwner) requests.push(api('/api/characters'));
     if (tab === 'npcs' && isOwner) requests.push(api('/api/admin/npcs'));
+    if (tab === 'appearance' && isOwner) requests.push(api('/api/appearance'));
     if (tab === 'audit') requests.push(api('/api/admin/audit?pageSize=60'));
     const [users, extra] = await Promise.all(requests);
     if (!root.isConnected) return;
     const settings = tab === 'settings' ? extra.settings : null;
     const characters = tab === 'characters' ? extra.characters : null;
     const npcs = tab === 'npcs' ? extra : null;
+    const appearance = tab === 'appearance' ? extra.appearance : null;
     const audit = tab === 'audit' ? extra : null;
     const posts = tab === 'posts' ? extra : null;
 
@@ -523,7 +596,7 @@ export async function renderAdmin(root, query) {
         <div class="tabs">
           ${visibleTabs.map((item) => `<a class="tab ${tab === item.key ? 'is-active' : ''}" href="#/admin?tab=${item.key}">${item.label}</a>`).join('')}
         </div>
-        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : tab === 'npcs' ? npcsPage(npcs) : auditPage(audit)}
+        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : tab === 'npcs' ? npcsPage(npcs) : tab === 'appearance' ? appearancePage(appearance) : auditPage(audit)}
       </div>`;
 
     if (tab === 'users') bindUsers(root, query);
@@ -531,6 +604,7 @@ export async function renderAdmin(root, query) {
     if (tab === 'settings') bindSettings(root);
     if (tab === 'characters') bindCharacters(root);
     if (tab === 'npcs') bindNpcs(root);
+    if (tab === 'appearance') bindAppearance(root);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('管理档案打不开', error.message)}</div>`;
   }

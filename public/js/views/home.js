@@ -25,7 +25,11 @@ function heroHtml(stats) {
       <div class="container hero-grid">
         <div class="hero-copy">
           <span class="eyebrow">A Dark Art Island · 十日淬炼</span>
-          <h1 class="hero-title">入屿者，<br><span class="brush"><em>痕</em></span>皆判。</h1>
+          <h1 class="hero-title">${
+            state.appearance && state.appearance.heroTitle
+              ? escapeHtml(state.appearance.heroTitle).replace(/\n/g, '<br>')
+              : '入屿者，<br><span class="brush"><em>痕</em></span>皆判。'
+          }</h1>
           <div class="hero-actions">
             ${
               state.me

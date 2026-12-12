@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { state, setMe, navigate, parseLocation, refreshMe, canFull } from './store.js';
+import { applyAppearance } from './appearance.js';
 import {
   icon,
   escapeHtml,
@@ -111,7 +112,7 @@ function headerTemplate() {
     <header class="site-header" id="site-header">
       <div class="container header-inner">
         <a class="brand" href="#/" aria-label="绘屿首页">
-          <img class="brand-mark" src="/logo.svg" alt="" width="40" height="40">
+          <img class="brand-mark" src="${escapeHtml((state.appearance && state.appearance.logo) || '/logo.svg')}" alt="" width="40" height="40">
           <span class="brand-text">
             <span class="brand-name">绘屿</span>
             <span class="brand-en">HUIYU ART ISLAND</span>
@@ -210,7 +211,7 @@ function footerTemplate() {
         <div class="footer-inner">
           <div class="footer-brand">
             <a class="brand" href="#/">
-              <img class="brand-mark" src="/logo.svg" alt="" width="40" height="40">
+              <img class="brand-mark" src="${escapeHtml((state.appearance && state.appearance.logo) || '/logo.svg')}" alt="" width="40" height="40">
               <span class="brand-text">
                 <span class="brand-name">绘屿</span>
                 <span class="brand-en">HUIYU ART ISLAND</span>
@@ -727,9 +728,17 @@ function bindGlobal() {
 }
 
 async function boot() {
-  const results = await Promise.allSettled([api('/api/site'), api('/api/auth/me')]);
+  const results = await Promise.allSettled([
+    api('/api/site'),
+    api('/api/auth/me'),
+    api('/api/appearance'),
+  ]);
   if (results[0].status === 'fulfilled') state.site = results[0].value;
   if (results[1].status === 'fulfilled') setMe(results[1].value);
+  if (results[2].status === 'fulfilled') {
+    state.appearance = results[2].value.appearance;
+    applyAppearance(state.appearance);
+  }
   renderHeader();
   renderFooter();
   window.Huiyu = {

@@ -1,0 +1,67 @@
+function rgba(hex, alpha) {
+  const value = String(hex || '#000000').replace('#', '');
+  if (value.length !== 6) return `rgba(0,0,0,${alpha})`;
+  const r = Number.parseInt(value.slice(0, 2), 16);
+  const g = Number.parseInt(value.slice(2, 4), 16);
+  const b = Number.parseInt(value.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export function applyAppearance(appearance) {
+  if (!appearance) return;
+  let style = document.getElementById('huiyu-appearance');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'huiyu-appearance';
+    document.head.appendChild(style);
+  }
+  const {
+    backgroundColor,
+    cardColor,
+    textColor,
+    mutedColor,
+    accentColor,
+    radius,
+    heroImage,
+  } = appearance;
+  const hero = heroImage
+    ? `.hero {
+        background:
+          linear-gradient(90deg, ${backgroundColor} 0%, ${rgba(backgroundColor, 0.84)} 52%, ${rgba(backgroundColor, 0.25)} 100%),
+          url("${String(heroImage).replace(/"/g, '')}") right bottom / contain no-repeat,
+          ${backgroundColor} !important;
+      }`
+    : '';
+  style.textContent = `
+    :root {
+      --paper: ${backgroundColor};
+      --paper-deep: ${backgroundColor};
+      --paper-light: ${cardColor};
+      --card: ${cardColor};
+      --ink: ${textColor};
+      --ink-2: ${textColor};
+      --ink-soft: ${mutedColor};
+      --ink-faint: ${mutedColor};
+      --line: ${rgba(textColor, 0.14)};
+      --line-strong: ${rgba(textColor, 0.28)};
+      --cinnabar: ${accentColor};
+      --ochre: ${accentColor};
+      --radius: ${radius}px;
+      --radius-sm: ${Math.max(1, Math.round(radius * 0.7))}px;
+      --radius-lg: ${Math.round(radius * 1.6)}px;
+    }
+    body { background: ${backgroundColor} !important; color: ${textColor} !important; }
+    .card, .modal, .dropdown, .bell-panel, .wish-card, .job-card, .job-application,
+    .teaching-card, .profile-hero, .admin-stat, .gallery-card, .work-info,
+    .settings-section, .today-panel, .bestowal-card, .execution-card, .worship-stage {
+      background: ${cardColor} !important;
+      border-color: ${rgba(textColor, 0.14)} !important;
+    }
+    .site-header { background: ${rgba(backgroundColor, 0.92)} !important; }
+    .site-footer { background: ${backgroundColor} !important; }
+    .btn--cinnabar { background: ${accentColor} !important; border-color: ${accentColor} !important; color: ${backgroundColor} !important; }
+    .btn { border-radius: ${radius}px !important; }
+    .hero-title { color: ${textColor} !important; }
+    ${hero}
+  `;
+}
