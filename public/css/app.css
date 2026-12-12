@@ -10629,3 +10629,85 @@ body {
 .character-bubble {
   font-family: var(--font-pixel);
 }
+
+/* 刽子手移到右侧并放大 */
+.executioner-stage {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 30px;
+  padding: 20px 0 0;
+}
+
+.executioner-figure {
+  width: 340px;
+}
+
+.executioner-figure img {
+  max-height: 390px;
+}
+
+.executioner-caption {
+  text-align: right;
+  padding-bottom: 24px;
+}
+
+.executioner-caption h2 {
+  font-size: 36px;
+}
+
+.executioner-figure .character-bubble {
+  left: auto;
+  right: calc(100% + 12px);
+  bottom: 54%;
+}
+
+.executioner-figure .character-bubble::after {
+  left: auto;
+  right: -5px;
+  border-left: 0;
+  border-top: 0;
+  border-right: 1px solid rgba(238, 229, 211, 0.4);
+  border-bottom: 1px solid rgba(238, 229, 211, 0.4);
+  transform: rotate(-45deg);
+}
+
+@media (max-width: 700px) {
+  .executioner-stage {
+    gap: 10px;
+    align-items: center;
+  }
+
+  .executioner-figure {
+    width: 195px;
+  }
+
+  .executioner-figure img {
+    max-height: 230px;
+  }
+
+  .executioner-caption {
+    padding-bottom: 8px;
+  }
+
+  .executioner-caption h2 {
+    font-size: 24px;
+  }
+
+  .executioner-figure .character-bubble {
+    left: 50%;
+    right: auto;
+    bottom: calc(100% + 8px);
+  }
+
+  .executioner-figure .character-bubble::after {
+    left: 50%;
+    right: auto;
+    bottom: -5px;
+    margin-left: -5px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(238, 229, 211, 0.4);
+    border-left: 1px solid rgba(238, 229, 211, 0.4);
+    transform: rotate(45deg);
+  }
+}
