@@ -75,7 +75,7 @@ export async function renderWorship(root) {
       </div>
       <section class="worship-stage">
         <div class="worship-figure" data-character="tyrant" data-worship-click>
-          <img src="/tyrant.png?v=2" alt="屿主">
+          <img src="/tyrant.png?v=3" alt="屿主">
         </div>
         <div class="worship-copy">
           <span class="eyebrow">The tyrant</span>
