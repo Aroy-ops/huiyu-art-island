@@ -9879,3 +9879,434 @@ body {
     drop-shadow(0 2px 0 #f2e8d5)
     drop-shadow(0 -2px 0 #f2e8d5) !important;
 }
+
+/* ---------------- v27 · 恢复参考网站之前的黑 / 象牙界面 ---------------- */
+
+:root {
+  --paper: #050506;
+  --paper-deep: #0b0b0d;
+  --paper-light: #111114;
+  --card: #0c0c0f;
+  --ink: #f1e9da;
+  --ink-2: #d8cfc0;
+  --ink-soft: #a89f92;
+  --ink-faint: #756e64;
+  --line: rgba(238, 229, 211, 0.12);
+  --line-strong: rgba(238, 229, 211, 0.24);
+  --cinnabar: #b9b1a4;
+  --cinnabar-deep: #928a7e;
+  --cinnabar-soft: #5e594f;
+  --ochre: #cfc5b3;
+  --teal: #a5aca5;
+  --moss: #9a9f8b;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.6), 0 8px 22px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45), 0 20px 48px rgba(0, 0, 0, 0.3);
+  --radius: 3px;
+  --radius-sm: 2px;
+  --radius-lg: 6px;
+}
+
+body {
+  background: #050506 !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+}
+
+.paper-grain {
+  opacity: 0.16;
+  mix-blend-mode: screen;
+}
+
+.site-header {
+  background: rgba(5, 5, 6, 0.92) !important;
+  border-bottom: 1px solid rgba(238, 229, 211, 0.14) !important;
+  backdrop-filter: blur(16px);
+}
+
+.site-header.is-scrolled {
+  background: rgba(5, 5, 6, 0.96) !important;
+  box-shadow: none;
+}
+
+.brand-seal {
+  background: #0c0c0f !important;
+  border: 1px solid rgba(238, 229, 211, 0.3);
+  border-radius: 4px;
+  color: #f1e9da;
+  box-shadow: none;
+}
+
+.brand-name,
+.nav-link,
+.header-search input,
+.user-chip,
+.icon-btn {
+  color: var(--ink-soft) !important;
+}
+
+.brand-name {
+  color: var(--ink) !important;
+}
+
+.nav-link {
+  border: 1px solid transparent;
+  border-radius: 2px;
+  font-weight: 500;
+}
+
+.nav-link:hover {
+  background: rgba(238, 229, 211, 0.06);
+  border-color: transparent;
+  color: var(--ink) !important;
+}
+
+.nav-link.is-active {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink) !important;
+}
+
+.nav-link.is-active::after {
+  display: block;
+  background: #d8cdbb;
+}
+
+.icon-btn {
+  border: 1px solid transparent;
+  border-radius: 50%;
+}
+
+.icon-btn:hover {
+  background: rgba(238, 229, 211, 0.07);
+  border-color: transparent;
+}
+
+.user-chip {
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+
+.user-chip:hover {
+  background: rgba(238, 229, 211, 0.06);
+  border-color: transparent;
+}
+
+.header-search input {
+  background: rgba(255, 255, 255, 0.035) !important;
+  border: 1px solid rgba(238, 229, 211, 0.2) !important;
+  border-radius: 3px;
+  color: var(--ink) !important;
+}
+
+.header-search input:focus {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: var(--ochre) !important;
+  box-shadow: 0 0 0 3px rgba(200, 162, 104, 0.1);
+}
+
+.hero {
+  background:
+    radial-gradient(760px 520px at 82% 34%, rgba(207, 197, 179, 0.06), transparent 70%),
+    #050506 !important;
+  border-top: 1px solid rgba(238, 229, 211, 0.1) !important;
+  border-bottom: 1px solid rgba(238, 229, 211, 0.16) !important;
+  box-shadow: none !important;
+}
+
+.hero::before {
+  opacity: 0.16;
+  filter: none;
+  background: url("/hero-lighthouse-silhouette.png") right bottom / contain no-repeat;
+}
+
+.hero::after {
+  background: linear-gradient(90deg, transparent, rgba(207, 197, 179, 0.22), transparent) !important;
+}
+
+.hero .eyebrow,
+.hero-sigil,
+.hero-sigil strong {
+  color: #b9b0a2 !important;
+}
+
+.hero-title {
+  color: #f4ecdd !important;
+  text-shadow: 0 3px 30px rgba(0, 0, 0, 0.35) !important;
+}
+
+.hero-title .brush em {
+  color: transparent !important;
+  -webkit-text-stroke: 2px #f1e6d2;
+  text-shadow: none;
+}
+
+.hero-title .brush::after {
+  height: 2px;
+  background: linear-gradient(90deg, #e9dfcd, rgba(233, 223, 205, 0)) !important;
+}
+
+.hero-actions .btn--cinnabar,
+.hero-actions .btn--ghost {
+  border: 1px solid #d8cdbb !important;
+  box-shadow: none !important;
+}
+
+.hero-stats {
+  border-top: 1px solid var(--line) !important;
+}
+
+.hero-stats .stat {
+  border-right-color: var(--line) !important;
+}
+
+.hero-stats .stat b {
+  color: #e8dfcf !important;
+}
+
+.btn {
+  background: #050506 !important;
+  color: #f1e9da !important;
+  border: 1px solid #d8cdbb !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  font-weight: 500;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn:hover {
+  transform: none;
+  box-shadow: none;
+  background: #f1e9da !important;
+  color: #050506 !important;
+  border-color: #f1e9da !important;
+}
+
+.btn:active {
+  transform: none;
+  box-shadow: none;
+}
+
+.btn--cinnabar {
+  background: #050506 !important;
+  color: #f1e9da !important;
+  border-color: #d8cdbb !important;
+}
+
+.btn--ghost,
+.btn--quiet {
+  background: transparent !important;
+  color: #c4bbad !important;
+  border-color: rgba(216, 205, 187, 0.3) !important;
+}
+
+.btn--danger {
+  background: #2a1714 !important;
+  color: #f1e9da !important;
+  border-color: rgba(198, 77, 61, 0.45) !important;
+}
+
+.card,
+.settings-section,
+.today-panel,
+.gallery-card,
+.work-info,
+.modal,
+.dropdown,
+.bell-panel,
+.wish-card,
+.job-card,
+.job-application,
+.teaching-card,
+.profile-hero,
+.admin-stat,
+.leaderboard-card,
+.home-quick,
+.thread-list,
+.character-editor,
+.bestowal-card,
+.execution-card,
+.execution-history,
+.worship-stage {
+  background: #0c0c0f !important;
+  border: 1px solid rgba(238, 229, 211, 0.12) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+
+.section-head h2,
+.card-head h3,
+.gallery-card__title,
+.work-title,
+.bestowal-body h3,
+.teaching-card__head h3,
+.execution-head strong,
+.leaderboard-head h3,
+.page-head h1 {
+  color: var(--ink) !important;
+}
+
+.page-head p,
+.section-head p,
+.card-head p,
+.gallery-card__excerpt,
+.work-desc,
+.faint,
+.muted {
+  color: var(--ink-soft) !important;
+}
+
+.eyebrow {
+  color: var(--ochre) !important;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+}
+
+.tag,
+.role-badge,
+.status-chip,
+.job-status,
+.bestowal-type,
+.event-card__date {
+  border: 1px solid rgba(238, 229, 211, 0.24) !important;
+  border-radius: 2px !important;
+  background: rgba(238, 229, 211, 0.04) !important;
+  color: var(--ink-soft) !important;
+}
+
+.input,
+.textarea,
+.select,
+.admin-toolbar input,
+.admin-toolbar select {
+  background: rgba(255, 255, 255, 0.035) !important;
+  border: 1px solid rgba(238, 229, 211, 0.22) !important;
+  border-radius: 3px !important;
+  color: var(--ink) !important;
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus {
+  border-color: var(--ochre) !important;
+  box-shadow: 0 0 0 3px rgba(200, 162, 104, 0.1) !important;
+}
+
+.gallery-card {
+  transform: none;
+}
+
+.gallery-card:hover {
+  transform: none;
+  box-shadow: none !important;
+}
+
+.modal-backdrop {
+  background: rgba(2, 4, 7, 0.72) !important;
+}
+
+.modal,
+.dropdown {
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.4) !important;
+}
+
+.site-footer {
+  background: #030304 !important;
+  color: var(--ink-soft) !important;
+  border-top: 1px solid rgba(238, 229, 211, 0.14) !important;
+}
+
+.site-footer .brand-name,
+.site-footer a,
+.site-footer h4,
+.site-footer p {
+  color: var(--ink-soft) !important;
+}
+
+.table-wrap,
+.data th,
+.data td {
+  border-color: var(--line) !important;
+}
+
+.data th {
+  background: rgba(255, 255, 255, 0.025) !important;
+  color: var(--ink-faint) !important;
+}
+
+.data tr:hover td {
+  background: rgba(255, 255, 255, 0.025) !important;
+}
+
+.thread-item:hover,
+.bell-item:hover {
+  background: rgba(255, 255, 255, 0.025) !important;
+}
+
+.npc-mode-banner {
+  background: #111114 !important;
+  color: var(--ink) !important;
+  border-bottom: 1px solid var(--line);
+}
+
+/* 立绘恢复为无边框、无滤镜的象牙线稿 */
+.guard-scene,
+.painter-scene,
+.wish-priest-outside,
+.worship-figure {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.guard-scene img,
+.painter-scene img,
+.wish-priest-outside img,
+.worship-figure img {
+  filter: none !important;
+}
+
+.wish-priest-outside {
+  border-top: 1px solid var(--line) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+
+.character-bubble {
+  background: #eee5d5 !important;
+  color: #161311 !important;
+  border: 1px solid rgba(238, 229, 211, 0.4) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4) !important;
+  font-weight: 400;
+}
+
+.character-bubble::before {
+  color: #8a4a40 !important;
+}
+
+.character-bubble::after {
+  background: #eee5d5 !important;
+  border-color: rgba(238, 229, 211, 0.4) !important;
+}
+
+.guillotine {
+  filter: none !important;
+}
+
+.guillotine__rope {
+  background: #c9bca7 !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28) !important;
+}
+
+@media (max-width: 700px) {
+  .site-header {
+    border-bottom-width: 1px;
+  }
+
+  .card,
+  .gallery-card,
+  .modal,
+  .bell-panel {
+    box-shadow: none !important;
+  }
+}

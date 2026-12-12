@@ -10,12 +10,12 @@ function rgba(hex, alpha) {
 export function applyAppearance(appearance) {
   if (!appearance) return;
   const isDefault =
-    appearance.backgroundColor === '#f2e8d5' &&
-    appearance.cardColor === '#fffdf7' &&
-    appearance.textColor === '#111111' &&
-    appearance.mutedColor === '#5d564b' &&
-    appearance.accentColor === '#df4938' &&
-    Number(appearance.radius) === 0 &&
+    appearance.backgroundColor === '#050506' &&
+    appearance.cardColor === '#0c0c0f' &&
+    appearance.textColor === '#f1e9da' &&
+    appearance.mutedColor === '#a89f92' &&
+    appearance.accentColor === '#c9bca7' &&
+    Number(appearance.radius) === 3 &&
     !appearance.heroImage;
   if (isDefault) {
     const old = document.getElementById('huiyu-appearance');

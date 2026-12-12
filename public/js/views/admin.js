@@ -474,12 +474,12 @@ function appearancePage(appearance) {
       <section class="card card-pad">
         <div class="card-head" style="padding:0 0 14px;border-bottom:1px solid var(--line)"><div><h3>颜色与形状</h3><p>保存后全站立即生效。</p></div></div>
         <div class="appearance-grid">
-          <label class="field"><span class="field-label">页面背景</span><input type="color" name="backgroundColor" value="${escapeHtml(a.backgroundColor || '#f2e8d5')}"></label>
-          <label class="field"><span class="field-label">卡片背景</span><input type="color" name="cardColor" value="${escapeHtml(a.cardColor || '#fffdf7')}"></label>
-          <label class="field"><span class="field-label">正文文字</span><input type="color" name="textColor" value="${escapeHtml(a.textColor || '#111111')}"></label>
-          <label class="field"><span class="field-label">次要文字</span><input type="color" name="mutedColor" value="${escapeHtml(a.mutedColor || '#5d564b')}"></label>
-          <label class="field"><span class="field-label">强调色</span><input type="color" name="accentColor" value="${escapeHtml(a.accentColor || '#df4938')}"></label>
-          <label class="field"><span class="field-label">圆角大小 <span class="faint">0–40</span></span><input class="input" type="number" name="radius" min="0" max="40" value="${Number.isFinite(a.radius) ? a.radius : 0}"></label>
+          <label class="field"><span class="field-label">页面背景</span><input type="color" name="backgroundColor" value="${escapeHtml(a.backgroundColor || '#050506')}"></label>
+          <label class="field"><span class="field-label">卡片背景</span><input type="color" name="cardColor" value="${escapeHtml(a.cardColor || '#0c0c0f')}"></label>
+          <label class="field"><span class="field-label">正文文字</span><input type="color" name="textColor" value="${escapeHtml(a.textColor || '#f1e9da')}"></label>
+          <label class="field"><span class="field-label">次要文字</span><input type="color" name="mutedColor" value="${escapeHtml(a.mutedColor || '#a89f92')}"></label>
+          <label class="field"><span class="field-label">强调色</span><input type="color" name="accentColor" value="${escapeHtml(a.accentColor || '#c9bca7')}"></label>
+          <label class="field"><span class="field-label">圆角大小 <span class="faint">0–40</span></span><input class="input" type="number" name="radius" min="0" max="40" value="${Number.isFinite(a.radius) ? a.radius : 3}"></label>
         </div>
       </section>
       <section class="card card-pad">
