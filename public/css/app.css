@@ -9335,3 +9335,34 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------------- v24 · 免费字体：Bricolage Grotesque + Noto Sans SC ---------------- */
+
+:root {
+  --font-display: "Bricolage Grotesque", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Bricolage Grotesque", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-latin: "Bricolage Grotesque", "Noto Sans SC", Georgia, serif;
+}
+
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--font-body);
+}
+
+.hero-title,
+.brand-name,
+.section-head h2,
+.card-head h3,
+.modal-title,
+.work-title,
+.profile-hero__name,
+.execution-head strong,
+.bestowal-body h3,
+.teaching-card__head h3,
+.leaderboard-head h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
