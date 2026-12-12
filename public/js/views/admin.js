@@ -311,6 +311,7 @@ function charactersPage(characters) {
       ${characterBlock('painter', '作品管理员 · 发布作品', characters.painter)}
       ${characterBlock('priest', '神父 · 许愿池', characters.priest)}
       ${characterBlock('tyrant', '屿主 · 朝拜', characters.tyrant)}
+      ${characterBlock('executioner', '刽子手 · 处刑台', characters.executioner)}
       <div class="form-actions"><button class="btn btn--cinnabar" type="submit">保存全部台词</button></div>
       <div class="form-error" hidden></div>
     </form>`;
@@ -328,7 +329,7 @@ function bindCharacters(root) {
         .map((line) => line.trim())
         .filter(Boolean);
     const characters = {};
-    for (const key of ['guard', 'painter', 'priest', 'tyrant']) {
+    for (const key of ['guard', 'painter', 'priest', 'tyrant', 'executioner']) {
       characters[key] = {
         intro: form[`${key}.intro`].value.trim(),
         sequence: readLines(`${key}.sequence`),

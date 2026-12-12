@@ -10505,3 +10505,127 @@ body {
     box-shadow: 2px 2px 0 rgba(238, 229, 211, 0.18) !important;
   }
 }
+
+/* 刽子手 */
+.executioner-stage {
+  display: flex;
+  align-items: flex-end;
+  gap: 26px;
+  margin: 6px 0 24px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.executioner-figure {
+  position: relative;
+  width: 230px;
+  flex: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.executioner-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+  object-fit: contain;
+  object-position: left bottom;
+  pointer-events: none;
+}
+
+.executioner-figure .character-bubble {
+  left: calc(100% + 10px);
+  right: auto;
+  bottom: 52%;
+  max-width: 230px;
+}
+
+.executioner-figure .character-bubble::after {
+  left: -5px;
+  right: auto;
+  bottom: 16px;
+  border-right: 0;
+  border-top: 0;
+  border-left: 1px solid rgba(238, 229, 211, 0.4);
+  border-bottom: 1px solid rgba(238, 229, 211, 0.4);
+  transform: rotate(45deg);
+}
+
+.executioner-caption h2 {
+  font-family: var(--font-pixel);
+  font-size: 28px;
+  color: var(--ink);
+}
+
+@media (max-width: 700px) {
+  .executioner-stage {
+    gap: 12px;
+    align-items: center;
+  }
+
+  .executioner-figure {
+    width: 145px;
+  }
+
+  .executioner-figure img {
+    max-height: 180px;
+  }
+
+  .executioner-caption h2 {
+    font-size: 20px;
+  }
+
+  .executioner-figure .character-bubble {
+    left: 50%;
+    right: auto;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%) translateY(5px);
+  }
+
+  .executioner-figure .character-bubble.is-visible {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .executioner-figure .character-bubble::after {
+    left: 50%;
+    right: auto;
+    bottom: -5px;
+    margin-left: -5px;
+    border-left: 1px solid rgba(238, 229, 211, 0.4);
+    border-bottom: 1px solid rgba(238, 229, 211, 0.4);
+    transform: rotate(45deg);
+  }
+}
+
+/* 中文像素字体：Zpix（免费开源像素字体） */
+@font-face {
+  font-family: "Zpix";
+  src: url("https://cdn.jsdelivr.net/gh/SolidZORO/zpix-pixel-font@master/website/zpix.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+
+:root {
+  --font-pixel: "Zpix", "Press Start 2P", "ZCOOL QingKe HuangYou", "Noto Sans SC", sans-serif;
+}
+
+.nav-link,
+.btn,
+.brand-name,
+.eyebrow,
+.section-head h2,
+.card-head h3,
+.page-head h1,
+.hero-title,
+.role-badge,
+.status-chip,
+.tag,
+.worship-counter,
+.execution-status,
+.leaderboard-rank,
+.character-bubble {
+  font-family: var(--font-pixel);
+}

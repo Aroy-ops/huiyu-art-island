@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { loadCharacterLines, mountCharacter } from '../characters.js';
 import { state, canFull } from '../store.js';
 import {
   icon,
@@ -105,8 +106,9 @@ export async function renderExecutions(root) {
   }
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开处刑台…')}</div>`;
   let data;
+  let characters;
   try {
-    data = await api('/api/executions');
+    [data, characters] = await Promise.all([api('/api/executions'), loadCharacterLines()]);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('处刑台暂时打不开', error.message)}</div>`;
     return;
@@ -123,6 +125,15 @@ export async function renderExecutions(root) {
           ${data.canManage ? `<button class="btn btn--cinnabar" type="button" data-new-execution>下达处刑</button>` : ''}
         </div>
       </div>
+      <section class="executioner-stage">
+        <div class="executioner-figure" data-character="executioner">
+          <img src="/executioner.png?v=1" alt="刽子手">
+        </div>
+        <div class="executioner-caption">
+          <span class="eyebrow">Executioner</span>
+          <h2>刽子手</h2>
+        </div>
+      </section>
       <div class="execution-grid">
         ${
           data.active.length
@@ -135,6 +146,9 @@ export async function renderExecutions(root) {
         ${data.released.length ? data.released.map((item) => releasedRow(item, data.canManage)).join('') : '<p class="faint" style="font-size:11px">还没有已解除的处刑。</p>'}
       </div>
     </div>`;
+
+  const executioner = root.querySelector('[data-character="executioner"]');
+  if (executioner) mountCharacter(executioner, 'executioner', characters);
 
   root.querySelector('[data-new-execution]')?.addEventListener('click', () => openExecutionForm(data, () => renderExecutions(root)));
   root.querySelectorAll('[data-guillotine]').forEach((card) => {
