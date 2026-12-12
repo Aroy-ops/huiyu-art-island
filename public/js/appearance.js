@@ -71,6 +71,16 @@ export function applyAppearance(appearance) {
       border-color: ${rgba(textColor, 0.14)} !important;
     }
     .site-header { background: ${rgba(backgroundColor, 0.92)} !important; }
+    .site-header .nav-link,
+    .site-header .brand-name,
+    .site-header .brand-en,
+    .site-header .icon-btn,
+    .site-header .user-chip,
+    .site-header .header-search input { color: ${textColor} !important; }
+    .site-header .header-search input { border-color: ${rgba(textColor, 0.3)} !important; background: ${rgba(textColor, 0.06)} !important; }
+    .site-header .header-search input::placeholder { color: ${rgba(textColor, 0.55)} !important; }
+    .site-header .header-actions .btn { color: ${textColor} !important; border-color: ${rgba(textColor, 0.3)} !important; background: transparent !important; }
+    .site-header .nav-link.is-active { color: ${textColor} !important; background: ${rgba(textColor, 0.12)} !important; border-color: ${rgba(textColor, 0.35)} !important; }
     .site-footer { background: ${backgroundColor} !important; }
     .btn--cinnabar { background: ${accentColor} !important; border-color: ${accentColor} !important; color: ${backgroundColor} !important; }
     .btn { border-radius: ${radius}px !important; }

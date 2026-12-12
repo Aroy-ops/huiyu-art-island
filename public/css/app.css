@@ -9826,3 +9826,56 @@ body {
     box-shadow: 3px 3px 0 #111 !important;
   }
 }
+
+/* ---------------- v26 · 透明立绘描边 / 导航可读性 ---------------- */
+
+.nav-link,
+.brand-name,
+.brand-en,
+.header-search input,
+.user-chip {
+  color: var(--ink);
+}
+
+.guard-scene,
+.painter-scene,
+.wish-priest-outside,
+.worship-figure {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.guard-scene img,
+.painter-scene img,
+.wish-priest-outside img,
+.worship-figure img {
+  filter:
+    invert(1) grayscale(1) brightness(0.2) contrast(1.5)
+    drop-shadow(1px 0 0 #111)
+    drop-shadow(-1px 0 0 #111)
+    drop-shadow(0 1px 0 #111)
+    drop-shadow(0 -1px 0 #111) !important;
+}
+
+.wish-priest-outside {
+  border-top: 1px solid rgba(17, 17, 17, 0.2) !important;
+  border-bottom: 1px solid rgba(17, 17, 17, 0.2) !important;
+}
+
+.guard-scene img,
+.painter-scene img,
+.wish-priest-outside img,
+.worship-figure img {
+  filter:
+    invert(1) grayscale(1) brightness(0.2) contrast(1.5)
+    drop-shadow(1px 0 0 #111)
+    drop-shadow(-1px 0 0 #111)
+    drop-shadow(0 1px 0 #111)
+    drop-shadow(0 -1px 0 #111)
+    drop-shadow(2px 0 0 #f2e8d5)
+    drop-shadow(-2px 0 0 #f2e8d5)
+    drop-shadow(0 2px 0 #f2e8d5)
+    drop-shadow(0 -2px 0 #f2e8d5) !important;
+}
