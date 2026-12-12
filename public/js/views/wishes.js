@@ -265,7 +265,7 @@ export async function renderWishes(root) {
             </ul>
           </div>
           <figure class="wish-priest-outside" data-character="priest">
-            <img src="/priest.png?v=3" alt="神父">
+            <img src="/priest.png?v=4" alt="神父">
           </figure>
         </aside>
       </div>
