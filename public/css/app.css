@@ -9366,3 +9366,463 @@ select {
   font-family: var(--font-display);
   font-weight: 500;
 }
+
+/* ---------------- v25 · 漫画风：纸张、黑边、网点、贴纸 ---------------- */
+
+:root {
+  --paper: #f2e8d5;
+  --paper-deep: #e7dac2;
+  --paper-light: #fffaf0;
+  --card: #fffdf7;
+  --ink: #111111;
+  --ink-2: #2d2a25;
+  --ink-soft: #5d564b;
+  --ink-faint: #8b8173;
+  --line: #171512;
+  --line-strong: #111111;
+  --cinnabar: #df4938;
+  --cinnabar-deep: #b93226;
+  --cinnabar-soft: #f0b3a6;
+  --ochre: #d94734;
+  --teal: #496d68;
+  --moss: #747d5c;
+  --gold-bg: #f3e3c5;
+  --red-bg: #f7d9d2;
+  --green-bg: #e3e9d6;
+  --shadow-sm: 4px 4px 0 #111;
+  --shadow-md: 6px 6px 0 #111;
+  --shadow-lg: 9px 9px 0 #111;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-lg: 0px;
+}
+
+body {
+  background-color: var(--paper) !important;
+  background-image: radial-gradient(rgba(17, 17, 17, 0.14) 0.7px, transparent 0.7px) !important;
+  background-size: 14px 14px !important;
+  color: var(--ink) !important;
+}
+
+.paper-grain {
+  opacity: 0.1;
+  mix-blend-mode: multiply;
+}
+
+.site-header {
+  background: rgba(242, 232, 213, 0.96) !important;
+  border-bottom: 3px solid #111 !important;
+  backdrop-filter: none;
+}
+
+.site-header.is-scrolled {
+  background: #f2e8d5 !important;
+  box-shadow: 0 4px 0 #111;
+}
+
+.brand-seal {
+  background: #df4938 !important;
+  border: 2px solid #111;
+  border-radius: 0;
+  color: #fff8e9;
+  box-shadow: 3px 3px 0 #111;
+}
+
+.brand-name,
+.nav-link,
+.header-search input,
+.user-chip {
+  color: #111;
+}
+
+.nav-link {
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-weight: 600;
+}
+
+.nav-link:hover {
+  background: #fffaf0;
+  border-color: #111;
+}
+
+.nav-link.is-active {
+  color: #111;
+  background: #f0d8b8;
+  border-color: #111;
+}
+
+.nav-link.is-active::after {
+  display: none;
+}
+
+.header-search input {
+  border: 2px solid #111;
+  border-radius: 0;
+  background: #fffaf0;
+  color: #111;
+}
+
+.header-search input:focus {
+  background: #fff;
+  border-color: #111;
+  box-shadow: 3px 3px 0 #111;
+}
+
+.icon-btn {
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: #111;
+}
+
+.icon-btn:hover {
+  background: #fffaf0;
+  border-color: #111;
+}
+
+.user-chip {
+  border: 1px solid transparent;
+  border-radius: 0;
+}
+
+.user-chip:hover {
+  background: #fffaf0;
+  border-color: #111;
+}
+
+.avatar {
+  border: 1px solid #111;
+  border-radius: 50%;
+}
+
+.hero {
+  background:
+    radial-gradient(rgba(17, 17, 17, 0.13) 0.7px, transparent 0.7px) 0 0 / 13px 13px,
+    #f2e8d5 !important;
+  border-bottom: 3px solid #111 !important;
+  box-shadow: none !important;
+}
+
+.hero::before {
+  opacity: 0.13;
+  filter: invert(1) grayscale(1) brightness(0.25);
+}
+
+.hero::after {
+  background: #111 !important;
+}
+
+.hero .eyebrow,
+.hero-sigil,
+.hero-sigil strong {
+  color: #111 !important;
+}
+
+.hero-title {
+  color: #111 !important;
+  text-shadow: 5px 5px 0 rgba(223, 73, 56, 0.28);
+  -webkit-text-stroke: 0;
+}
+
+.hero-title .brush em {
+  color: #df4938 !important;
+  -webkit-text-stroke: 0;
+  text-shadow: 4px 4px 0 #111;
+}
+
+.hero-title .brush::after {
+  background: #111;
+  height: 4px;
+}
+
+.hero-actions .btn--cinnabar,
+.hero-actions .btn--ghost {
+  border: 2px solid #111 !important;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 #111;
+}
+
+.hero-stats {
+  border-top: 2px solid #111;
+}
+
+.hero-stats .stat {
+  border-right-color: #111;
+}
+
+.hero-stats .stat b {
+  color: #111;
+}
+
+.hero-note {
+  color: #111;
+}
+
+.btn {
+  border: 2px solid #111 !important;
+  border-radius: 0 !important;
+  background: #fffaf0 !important;
+  color: #111 !important;
+  box-shadow: 3px 3px 0 #111;
+  font-weight: 600;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #111;
+}
+
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #111;
+}
+
+.btn--cinnabar {
+  background: #df4938 !important;
+  color: #fff8e9 !important;
+  border-color: #111 !important;
+}
+
+.btn--ghost,
+.btn--quiet {
+  background: transparent !important;
+  color: #111 !important;
+}
+
+.btn--danger {
+  background: #111 !important;
+  color: #fff8e9 !important;
+}
+
+.card,
+.settings-section,
+.today-panel,
+.gallery-card,
+.work-info,
+.modal,
+.dropdown,
+.bell-panel,
+.wish-card,
+.job-card,
+.job-application,
+.teaching-card,
+.profile-hero,
+.admin-stat,
+.leaderboard-card,
+.home-quick,
+.thread-list,
+.character-editor,
+.bestowal-card,
+.execution-card,
+.execution-history,
+.worship-stage {
+  background: #fffdf7 !important;
+  border: 2px solid #111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111 !important;
+}
+
+.section-head h2,
+.card-head h3,
+.gallery-card__title,
+.work-title,
+.bestowal-body h3,
+.teaching-card__head h3,
+.execution-head strong,
+.leaderboard-head h3 {
+  color: #111 !important;
+}
+
+.page-head p,
+.section-head p,
+.card-head p,
+.gallery-card__excerpt,
+.work-desc,
+.faint,
+.muted {
+  color: #5d564b !important;
+}
+
+.eyebrow {
+  color: #b93226 !important;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.tag,
+.role-badge,
+.status-chip,
+.job-status,
+.bestowal-type,
+.event-card__date {
+  border: 1px solid #111 !important;
+  border-radius: 0 !important;
+  background: #f2e8d5 !important;
+  color: #111 !important;
+}
+
+.input,
+.textarea,
+.select,
+.admin-toolbar input,
+.admin-toolbar select {
+  border: 2px solid #111 !important;
+  border-radius: 0 !important;
+  background: #fffaf0 !important;
+  color: #111 !important;
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus {
+  border-color: #111 !important;
+  box-shadow: 3px 3px 0 #df4938 !important;
+}
+
+.gallery-card {
+  transform: none;
+}
+
+.gallery-card:hover {
+  transform: rotate(-0.35deg) translateY(-2px);
+  box-shadow: 7px 7px 0 #111 !important;
+}
+
+.gallery-card__media img,
+.work-canvas img,
+.event-hero img,
+.bestowal-cover img {
+  border-bottom: 2px solid #111;
+}
+
+.modal-backdrop {
+  background: rgba(17, 17, 17, 0.5) !important;
+}
+
+.modal {
+  box-shadow: 9px 9px 0 #111 !important;
+}
+
+.dropdown {
+  box-shadow: 5px 5px 0 #111 !important;
+}
+
+.site-footer {
+  background: #111 !important;
+  color: #f2e8d5 !important;
+  border-top: 3px solid #111 !important;
+}
+
+.site-footer .brand-name,
+.site-footer a,
+.site-footer h4,
+.site-footer p {
+  color: #f2e8d5 !important;
+}
+
+.footer-bottom {
+  border-top-color: rgba(242, 232, 213, 0.25) !important;
+}
+
+.table-wrap,
+.data th,
+.data td {
+  border-color: #111 !important;
+}
+
+.data th {
+  background: #f2e8d5 !important;
+  color: #111 !important;
+}
+
+.data tr:hover td {
+  background: #f8eeda !important;
+}
+
+.thread-item,
+.execution-history-row,
+.npc-row {
+  border-color: #111 !important;
+}
+
+.thread-item:hover,
+.bell-item:hover {
+  background: #f8eeda !important;
+}
+
+.npc-mode-banner {
+  background: #111 !important;
+  color: #f2e8d5 !important;
+  border-bottom: 2px solid #df4938;
+}
+
+/* 人物立绘：奶白画框，黑色线稿，厚边缘 */
+.guard-scene,
+.painter-scene,
+.wish-priest-outside,
+.worship-figure {
+  background: #f5ecd9 !important;
+  border: 3px solid #111 !important;
+  box-shadow: 6px 6px 0 #111 !important;
+  padding: 5px;
+}
+
+.guard-scene img,
+.painter-scene img,
+.wish-priest-outside img,
+.worship-figure img {
+  filter: invert(1) grayscale(1) brightness(0.2) contrast(1.5) !important;
+}
+
+.character-bubble {
+  background: #fffdf7 !important;
+  color: #111 !important;
+  border: 2px solid #111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111 !important;
+  font-weight: 600;
+}
+
+.character-bubble::before {
+  color: #b93226 !important;
+}
+
+.character-bubble::after {
+  background: #fffdf7 !important;
+  border-color: #111 !important;
+}
+
+.guillotine {
+  filter: drop-shadow(4px 4px 0 #111);
+}
+
+.guillotine__rope {
+  background: #111 !important;
+  box-shadow: none !important;
+}
+
+/* 手机漫画风 */
+@media (max-width: 700px) {
+  .site-header {
+    border-bottom-width: 2px;
+  }
+
+  .hero-title {
+    text-shadow: 3px 3px 0 rgba(223, 73, 56, 0.3);
+  }
+
+  .card,
+  .gallery-card,
+  .modal,
+  .bell-panel {
+    box-shadow: 3px 3px 0 #111 !important;
+  }
+
+  .guard-scene,
+  .painter-scene,
+  .wish-priest-outside,
+  .worship-figure {
+    box-shadow: 3px 3px 0 #111 !important;
+  }
+}

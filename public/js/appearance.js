@@ -9,6 +9,19 @@ function rgba(hex, alpha) {
 
 export function applyAppearance(appearance) {
   if (!appearance) return;
+  const isDefault =
+    appearance.backgroundColor === '#f2e8d5' &&
+    appearance.cardColor === '#fffdf7' &&
+    appearance.textColor === '#111111' &&
+    appearance.mutedColor === '#5d564b' &&
+    appearance.accentColor === '#df4938' &&
+    Number(appearance.radius) === 0 &&
+    !appearance.heroImage;
+  if (isDefault) {
+    const old = document.getElementById('huiyu-appearance');
+    if (old) old.textContent = '';
+    return;
+  }
   let style = document.getElementById('huiyu-appearance');
   if (!style) {
     style = document.createElement('style');
