@@ -10941,3 +10941,17 @@ body::before {
 .character-bubble {
   font-family: var(--font-pixel);
 }
+
+/* 登录/注册页移除插画，只保留文字与像素背景 */
+.auth-visual {
+  background-color: #0b0b0d;
+  background-image:
+    radial-gradient(700px 420px at 80% 12%, rgba(238, 229, 211, 0.07), transparent 70%),
+    linear-gradient(rgba(238, 229, 211, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238, 229, 211, 0.035) 1px, transparent 1px);
+  background-size: auto, 20px 20px, 20px 20px;
+}
+
+.auth-visual::after {
+  background: linear-gradient(180deg, transparent 20%, rgba(5, 5, 6, 0.65) 100%);
+}

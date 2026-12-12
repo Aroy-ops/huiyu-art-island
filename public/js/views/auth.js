@@ -5,7 +5,6 @@ import { icon, setBusy, showFormError, toast, bindPasswordToggles } from '../ui.
 function authVisual() {
   return `
     <div class="auth-visual">
-      <img src="/demo/art-3.jpg" alt="">
       <div class="auth-quote">
         <img class="auth-mark" src="/logo.svg" alt="绘屿" width="54" height="54">
         <blockquote>画到第十天，<br>海会自己让路。</blockquote>
