@@ -99,7 +99,9 @@ export async function renderConversation(root, userId) {
         data.blocked
           ? `<div class="status-banner status-banner--rejected">${icon('shield')}<div><strong>你们之间存在拉黑关系</strong><span class="muted">私信已关闭。需要恢复交流时，请到对方主页解除拉黑。</span></div></div>`
           : !data.canSend
-            ? `<div class="status-banner">${icon('shield')}<div><strong>对方暂时不接收私信</strong><span class="muted">你仍可以查看之前的对话，但无法继续发送。</span></div></div>`
+            ? other.role === 'admin' && !['lord', 'chancellor', 'admin'].includes(state.me && state.me.role)
+              ? `<div class="status-banner">${icon('shield')}<div><strong>不能直接私信屿主</strong><span class="muted">普通岛民只能通过 <a href="#/worship">朝拜</a> 向屿主递话。</span></div></div>`
+              : `<div class="status-banner">${icon('shield')}<div><strong>对方暂时不接收私信</strong><span class="muted">你仍可以查看之前的对话，但无法继续发送。</span></div></div>`
             : ''
       }
       <div class="message-list">

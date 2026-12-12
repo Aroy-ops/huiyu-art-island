@@ -12,10 +12,10 @@ import {
   onboardingLockHtml,
 } from '../ui.js';
 
-function openWorshipMessage(onDone) {
+function openWorshipMessage(onDone, { unlimited = false, remaining = 0 } = {}) {
   openModal({
     title: '向屿主递话',
-    subtitle: '每天只有一次机会。这句话会作为私信送到屿主那里。',
+    subtitle: unlimited ? '你可以继续与屿主交谈。' : `今天还可以递 ${remaining} 次话。`,
     wide: true,
     body: `
       <form class="wish-form" data-worship-form>
@@ -71,7 +71,13 @@ export async function renderWorship(root) {
           <span class="eyebrow">Audience with the tyrant</span>
           <h1>朝拜</h1>
         </div>
-        <div class="page-head__side">${data.usedToday ? '<span class="role-badge">今日已递话</span>' : ''}</div>
+        <div class="page-head__side">${
+          data.unlimited
+            ? '<span class="role-badge">无限递话</span>'
+            : data.usedToday
+              ? '<span class="role-badge">今日 3 / 3</span>'
+              : `<span class="role-badge">今日 ${data.usedCount || 0} / 3</span>`
+        }</div>
       </div>
       <section class="worship-stage">
         <div class="worship-figure" data-character="tyrant" data-worship-click>
@@ -81,7 +87,15 @@ export async function renderWorship(root) {
           <span class="eyebrow">The tyrant</span>
           <h2>屿主</h2>
           <div class="worship-counter"><b data-worship-count>0</b> / 5</div>
-          <p class="worship-hint">${isOwner ? '你是屿主本人。' : data.usedToday ? '今天的话已经递过了，明天再来。' : '还差五次触碰。'}</p>
+          <p class="worship-hint">${
+            isOwner
+              ? '你是屿主本人。'
+              : data.unlimited
+                ? '封臣与宰相可以无限递话。'
+                : data.usedToday
+                  ? '今天的话已经递满了，明天再来。'
+                  : `今天还可以递 ${3 - (data.usedCount || 0)} 次。`
+          }</p>
         </div>
       </section>
     </div>`;
@@ -100,11 +114,14 @@ export async function renderWorship(root) {
       if (clicks < 5) return;
       clicks = 0;
       if (counter) counter.textContent = '0';
-      if (data.usedToday) {
-        toast('今天的话已经递过了，明天再来。', 'error');
+      if (!data.canMessage) {
+        toast('今天的话已经递满了，明天再来。', 'error');
         return;
       }
-      openWorshipMessage(() => renderWorship(root));
+      openWorshipMessage(() => renderWorship(root), {
+        unlimited: data.unlimited,
+        remaining: data.unlimited ? 0 : 3 - (data.usedCount || 0),
+      });
     });
   }
 }
