@@ -125,21 +125,23 @@ export async function renderExecutions(root) {
           ${data.canManage ? `<button class="btn btn--cinnabar" type="button" data-new-execution>下达处刑</button>` : ''}
         </div>
       </div>
-      <section class="executioner-stage">
-        <div class="executioner-figure" data-character="executioner">
-          <img src="/executioner.png?v=1" alt="刽子手">
+      <div class="execution-layout">
+        <div class="execution-grid">
+          ${
+            data.active.length
+              ? data.active.map((item) => guillotineHtml(item, data.canManage)).join('')
+              : emptyBlock('处刑台目前是空的', '没有被处刑的岛民。')
+          }
         </div>
-        <div class="executioner-caption">
-          <span class="eyebrow">Executioner</span>
-          <h2>刽子手</h2>
-        </div>
-      </section>
-      <div class="execution-grid">
-        ${
-          data.active.length
-            ? data.active.map((item) => guillotineHtml(item, data.canManage)).join('')
-            : emptyBlock('处刑台目前是空的', '没有被处刑的岛民。')
-        }
+        <aside class="executioner-stage">
+          <div class="executioner-figure" data-character="executioner">
+            <img src="/executioner.png?v=1" alt="刽子手">
+          </div>
+          <div class="executioner-caption">
+            <span class="eyebrow">Executioner</span>
+            <h2>刽子手</h2>
+          </div>
+        </aside>
       </div>
       <div class="section-head" style="margin-top:34px"><div><h2>处刑记录</h2></div></div>
       <div class="execution-history">

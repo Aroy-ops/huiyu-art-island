@@ -10711,3 +10711,84 @@ body {
     transform: rotate(45deg);
   }
 }
+
+/* 刽子手移到处刑内容右侧 */
+.execution-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 26px;
+  align-items: start;
+}
+
+.execution-layout .execution-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.executioner-stage {
+  position: sticky;
+  top: calc(var(--header-h) + 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.executioner-figure {
+  width: 100%;
+  max-width: 360px;
+}
+
+.executioner-figure img {
+  max-height: 430px;
+}
+
+.executioner-caption {
+  width: 100%;
+  padding: 10px 0 0;
+  text-align: right;
+}
+
+.executioner-caption h2 {
+  font-size: 34px;
+}
+
+@media (max-width: 1100px) {
+  .execution-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .executioner-stage {
+    position: static;
+    align-items: center;
+  }
+
+  .executioner-figure {
+    width: 230px;
+  }
+
+  .executioner-figure img {
+    max-height: 260px;
+  }
+
+  .executioner-caption {
+    width: auto;
+    text-align: center;
+  }
+}
+
+@media (max-width: 700px) {
+  .execution-layout .execution-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .executioner-figure {
+    width: 190px;
+  }
+
+  .executioner-figure img {
+    max-height: 220px;
+  }
+}
