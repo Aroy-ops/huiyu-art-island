@@ -10918,3 +10918,24 @@ body::before {
     padding-bottom: 10px;
   }
 }
+
+/* 修复下拉菜单被页面内容挡住 */
+#header {
+  position: relative;
+  z-index: 300 !important;
+}
+
+.site-header {
+  z-index: 310 !important;
+}
+
+.dropdown,
+.bell-panel,
+.mobile-menu {
+  z-index: 320 !important;
+}
+
+#app {
+  position: relative;
+  z-index: 1;
+}
