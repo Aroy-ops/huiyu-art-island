@@ -10600,35 +10600,7 @@ body {
   }
 }
 
-/* 中文像素字体：Zpix（免费开源像素字体） */
-@font-face {
-  font-family: "Zpix";
-  src: url("https://cdn.jsdelivr.net/gh/SolidZORO/zpix-pixel-font@master/website/zpix.woff2") format("woff2");
-  font-display: swap;
-  font-weight: 400;
-}
 
-:root {
-  --font-pixel: "Zpix", "Press Start 2P", "ZCOOL QingKe HuangYou", "Noto Sans SC", sans-serif;
-}
-
-.nav-link,
-.btn,
-.brand-name,
-.eyebrow,
-.section-head h2,
-.card-head h3,
-.page-head h1,
-.hero-title,
-.role-badge,
-.status-chip,
-.tag,
-.worship-counter,
-.execution-status,
-.leaderboard-rank,
-.character-bubble {
-  font-family: var(--font-pixel);
-}
 
 /* 刽子手移到右侧并放大 */
 .executioner-stage {
@@ -10938,4 +10910,34 @@ body::before {
 #app {
   position: relative;
   z-index: 1;
+}
+
+/* 中文像素字体：Cubic 11（SIL Open Font License） */
+@font-face {
+  font-family: "Cubic11";
+  src: url("https://cdn.jsdelivr.net/gh/ACh-K/Cubic-11@1.500/fonts/web/Cubic_11.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+
+:root {
+  --font-pixel: "Cubic11", "Press Start 2P", "ZCOOL QingKe HuangYou", "Noto Sans SC", sans-serif;
+}
+
+.nav-link,
+.btn,
+.brand-name,
+.eyebrow,
+.section-head h2,
+.card-head h3,
+.page-head h1,
+.hero-title,
+.role-badge,
+.status-chip,
+.tag,
+.worship-counter,
+.execution-status,
+.leaderboard-rank,
+.character-bubble {
+  font-family: var(--font-pixel);
 }
