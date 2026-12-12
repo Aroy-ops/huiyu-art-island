@@ -10792,3 +10792,129 @@ body {
     max-height: 220px;
   }
 }
+
+/* ---------------- v30 · 像素网格与更明显的像素细节 ---------------- */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(238, 229, 211, 0.038) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238, 229, 211, 0.038) 1px, transparent 1px),
+    linear-gradient(rgba(238, 229, 211, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238, 229, 211, 0.018) 1px, transparent 1px);
+  background-size: 18px 18px, 18px 18px, 72px 72px, 72px 72px;
+  opacity: 0.8;
+}
+
+#header,
+#app,
+.site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.hero::after {
+  height: 4px !important;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(238, 229, 211, 0.35) 0 4px,
+    transparent 4px 14px
+  ) !important;
+}
+
+.page-head {
+  border-bottom: 1px dashed rgba(238, 229, 211, 0.18);
+  padding-bottom: 14px;
+}
+
+.section-head {
+  border-bottom: 1px solid rgba(238, 229, 211, 0.12);
+  padding-bottom: 10px;
+}
+
+.eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  vertical-align: 1px;
+  background: var(--ochre);
+  box-shadow: 3px 0 0 rgba(238, 229, 211, 0.2);
+}
+
+.btn,
+.input,
+.select,
+.textarea,
+.tag,
+.role-badge,
+.status-chip,
+.dropdown-item,
+.tab,
+.header-search input {
+  border-radius: 0 !important;
+}
+
+.header-search input {
+  background-image:
+    linear-gradient(rgba(238, 229, 211, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238, 229, 211, 0.03) 1px, transparent 1px);
+  background-size: 9px 9px;
+}
+
+.card::after,
+.gallery-card::after,
+.wish-card::after,
+.job-card::after,
+.teaching-card::after,
+.execution-card::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid rgba(238, 229, 211, 0.28);
+  border-bottom: 2px solid rgba(238, 229, 211, 0.28);
+  pointer-events: none;
+}
+
+.card,
+.gallery-card,
+.wish-card,
+.job-card,
+.teaching-card,
+.execution-card {
+  position: relative;
+}
+
+.site-footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(238, 229, 211, 0.22) 0 4px,
+    transparent 4px 12px
+  );
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  body::before {
+    background-size: 14px 14px, 14px 14px, 56px 56px, 56px 56px;
+    opacity: 0.65;
+  }
+
+  .page-head {
+    padding-bottom: 10px;
+  }
+}
