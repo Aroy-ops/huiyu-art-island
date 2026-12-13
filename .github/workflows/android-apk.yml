@@ -1,0 +1,69 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Capacitor
+        run: npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+      - name: Create Android shell
+        run: |
+          mkdir -p capacitor-web
+          cat > capacitor-web/index.html <<'EOF'
+          <!doctype html>
+          <html lang="zh-CN"><head><meta charset="utf-8"><title>初屿</title></head>
+          <body style="background:#050506;color:#f1e9da;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0">
+            <p>正在进入初屿…</p>
+          </body></html>
+          EOF
+
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.chuyu.artisland",
+            "appName": "初屿",
+            "webDir": "capacitor-web",
+            "server": {
+              "url": "https://huiyu-art-island-production.up.railway.app",
+              "cleartext": false
+            },
+            "android": {
+              "allowMixedContent": false
+            }
+          }
+          EOF
+
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuyu-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
