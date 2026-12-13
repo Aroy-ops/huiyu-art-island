@@ -29,6 +29,7 @@ import { renderJobs } from './views/jobs.js';
 import { renderBestowals } from './views/bestowals.js';
 import { renderExecutions } from './views/executions.js';
 import { renderWorship } from './views/worship.js';
+import { renderOcs } from './views/ocs.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
@@ -63,6 +64,7 @@ function navHtml() {
         <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐</a>
         <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
         <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
+        <a class="dropdown-item" href="#/ocs">${icon('user')}人物</a>
         <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台</a>
         <a class="dropdown-item" href="#/worship">${icon('user')}朝拜</a>
         <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
@@ -170,6 +172,7 @@ function headerTemplate() {
             <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐</a>
             <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
             <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
+            <a class="dropdown-item" href="#/ocs">${icon('user')}人物</a>
             <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台</a>
             <a class="dropdown-item" href="#/worship">${icon('user')}朝拜</a>
             <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
@@ -205,6 +208,7 @@ function headerTemplate() {
 
 function footerTemplate() {
   const me = state.me;
+  const { pathname } = parseLocation();
   return `
     <footer class="site-footer">
       <div class="container">
@@ -235,6 +239,7 @@ function footerTemplate() {
               <a href="#/wishes">许愿与恩赐</a>
               <a href="#/teaching">教学区</a>
               <a href="#/bestowals">馈赠</a>
+              <a href="#/ocs">人物</a>
               <a href="#/executions">处刑台</a>
               <a href="#/worship">朝拜</a>
               <a href="#/jobs">申请岗位</a>
@@ -253,7 +258,14 @@ function footerTemplate() {
           <span>入屿者，痕皆判。</span>
         </div>
       </div>
-    </footer>`;
+    </footer>
+    <nav class="mobile-bottom-nav" aria-label="手机导航">
+      <a class="${pathname === '/' ? 'is-active' : ''}" href="#/">${icon('home')}<span>画作</span></a>
+      <a class="${pathname === '/ocs' ? 'is-active' : ''}" href="#/ocs">${icon('user')}<span>人物</span></a>
+      <a class="${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">${icon('heart')}<span>许愿</span></a>
+      <a class="${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">${icon('book')}<span>教学</span></a>
+      <a class="${pathname === '/studio' ? 'is-active' : ''}" href="${me ? '#/studio' : '#/login'}">${icon('palette')}<span>我的</span></a>
+    </nav>`;
 }
 
 function maybeShowAnnouncement() {
@@ -640,6 +652,12 @@ async function routeView() {
     await renderWorship(root);
     return;
   }
+  if (pathname === '/ocs') {
+    if (!requireLogin('/ocs')) return;
+    setTitle('人物');
+    await renderOcs(root);
+    return;
+  }
   if (pathname === '/tags') {
     setTitle('标签');
     await renderTags(root);
@@ -714,6 +732,40 @@ function bindGlobal() {
       if (header) header.classList.toggle('is-scrolled', window.scrollY > 8);
     },
     { passive: true },
+  );
+
+  // 手机上左右滑动切换主要板块。
+  const swipeOrder = ['/', '/ocs', '/wishes', '/teaching', '/bestowals'];
+  let swipeStart = null;
+  document.addEventListener(
+    'touchstart',
+    (event) => {
+      if (!window.matchMedia('(max-width: 900px)').matches) return;
+      if (event.touches.length !== 1) return;
+      const target = event.target.closest('input, textarea, select, [contenteditable="true"], .modal, .dropdown, [data-no-swipe]');
+      if (target) return;
+      swipeStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'touchend',
+    (event) => {
+      if (!swipeStart || !window.matchMedia('(max-width: 900px)').matches) return;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - swipeStart.x;
+      const dy = touch.clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.abs(dx) < 80 || Math.abs(dy) > 55) return;
+      const { pathname } = parseLocation();
+      const index = swipeOrder.indexOf(pathname);
+      if (index < 0) return;
+      const next = index + (dx < 0 ? 1 : -1);
+      if (next < 0 || next >= swipeOrder.length) return;
+      if (event.cancelable) event.preventDefault();
+      navigate(swipeOrder[next]);
+    },
+    { passive: false },
   );
   document.addEventListener('keydown', (event) => {
     if (event.key === '/') {

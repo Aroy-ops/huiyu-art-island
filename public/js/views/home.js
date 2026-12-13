@@ -123,7 +123,8 @@ export async function renderHome(root, query) {
   const q = (query.get('q') || '').trim();
   const tag = (query.get('tag') || '').trim();
   const page = Math.max(1, Number.parseInt(query.get('page') || '1', 10) || 1);
-  const showHero = !q && !category && !tag && page === 1;
+  const isMobile = window.matchMedia('(max-width: 900px)').matches;
+  const showHero = !isMobile && !q && !category && !tag && page === 1;
 
   if (!canView()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
