@@ -108,7 +108,8 @@ function userMenuHtml() {
 
 function headerTemplate() {
   const me = state.me;
-  const { pathname } = parseLocation();
+  const { pathname, query } = parseLocation();
+  const mobileCategory = query.get('category') || '';
   const reviewActive = pathname === '/review' || pathname === '/admin';
   return `
     <header class="site-header" id="site-header">
@@ -203,7 +204,22 @@ function headerTemplate() {
         </div>
       </div>
       ${me && me.isNpc ? `<div class="npc-mode-banner">正在以 NPC「${escapeHtml(me.nickname)}」身份操作 <button type="button" data-stop-npc>退出 NPC 模式</button></div>` : ''}
-    </header>`;
+    </header>
+    <nav class="mobile-section-nav" aria-label="手机板块">
+      <a class="${pathname === '/' && !mobileCategory ? 'is-active' : ''}" href="#/">画作</a>
+      <a class="${pathname === '/' && mobileCategory === 'fanart' ? 'is-active' : ''}" href="#/?category=fanart">同人</a>
+      <a class="${pathname === '/' && mobileCategory === 'oc' ? 'is-active' : ''}" href="#/?category=oc">OC</a>
+      <a class="${pathname === '/' && mobileCategory === 'art' ? 'is-active' : ''}" href="#/?category=art">艺术</a>
+      <a class="${pathname === '/ocs' ? 'is-active' : ''}" href="#/ocs">人物</a>
+      <a class="${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿</a>
+      <a class="${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学</a>
+      <a class="${pathname === '/bestowals' ? 'is-active' : ''}" href="#/bestowals">馈赠</a>
+      <a class="${pathname === '/events' ? 'is-active' : ''}" href="#/events">活动</a>
+      <a class="${pathname === '/tags' ? 'is-active' : ''}" href="#/tags">标签</a>
+      <a class="${pathname === '/executions' ? 'is-active' : ''}" href="#/executions">处刑</a>
+      <a class="${pathname === '/worship' ? 'is-active' : ''}" href="#/worship">朝拜</a>
+      <a class="${pathname === '/jobs' ? 'is-active' : ''}" href="#/jobs">岗位</a>
+    </nav>`;
 }
 
 function footerTemplate() {
@@ -258,14 +274,7 @@ function footerTemplate() {
           <span>入屿者，痕皆判。</span>
         </div>
       </div>
-    </footer>
-    <nav class="mobile-bottom-nav" aria-label="手机导航">
-      <a class="${pathname === '/' ? 'is-active' : ''}" href="#/">${icon('home')}<span>画作</span></a>
-      <a class="${pathname === '/ocs' ? 'is-active' : ''}" href="#/ocs">${icon('user')}<span>人物</span></a>
-      <a class="${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">${icon('heart')}<span>许愿</span></a>
-      <a class="${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">${icon('book')}<span>教学</span></a>
-      <a class="${pathname === '/studio' ? 'is-active' : ''}" href="${me ? '#/studio' : '#/login'}">${icon('palette')}<span>我的</span></a>
-    </nav>`;
+    </footer>`;
 }
 
 function maybeShowAnnouncement() {

@@ -197,7 +197,7 @@ export async function renderHome(root, query) {
         ${
           showHero
             ? ''
-            : `<div style="padding:22px 0 0"><a class="back-link" href="#/">${icon('arrow-left')}回到首页</a></div>`
+            : `<div class="back-home-wrap" style="padding:22px 0 0"><a class="back-link" href="#/">${icon('arrow-left')}回到首页</a></div>`
         }
         <div class="gallery-shell">
           <aside class="category-rail" aria-label="画廊分类">
