@@ -111,10 +111,10 @@ function headerTemplate() {
   return `
     <header class="site-header" id="site-header">
       <div class="container header-inner">
-        <a class="brand" href="#/" aria-label="绘屿首页">
+        <a class="brand" href="#/" aria-label="初屿首页">
           <img class="brand-mark" src="${escapeHtml((state.appearance && state.appearance.logo) || '/logo.svg')}" alt="" width="40" height="40">
           <span class="brand-text">
-            <span class="brand-name">绘屿</span>
+            <span class="brand-name">初屿</span>
             <span class="brand-en">HUIYU ART ISLAND</span>
           </span>
         </a>
@@ -213,7 +213,7 @@ function footerTemplate() {
             <a class="brand" href="#/">
               <img class="brand-mark" src="${escapeHtml((state.appearance && state.appearance.logo) || '/logo.svg')}" alt="" width="40" height="40">
               <span class="brand-text">
-                <span class="brand-name">绘屿</span>
+                <span class="brand-name">初屿</span>
                 <span class="brand-en">HUIYU ART ISLAND</span>
               </span>
             </a>
@@ -249,7 +249,7 @@ function footerTemplate() {
           </div>
         </div>
         <div class="footer-bottom">
-          <span>© ${new Date().getFullYear()} HUIYU · 绘屿</span>
+          <span>© ${new Date().getFullYear()} HUIYU · 初屿</span>
           <span>入屿者，痕皆判。</span>
         </div>
       </div>
@@ -288,7 +288,7 @@ function maybeShowAnnouncement() {
     subtitle: announcement.subtitle,
     body,
     wide: true,
-    footer: `<button class="btn btn--cinnabar" type="button" data-accept>我已知晓，进入绘屿</button>`,
+    footer: `<button class="btn btn--cinnabar" type="button" data-accept>我已知晓，进入初屿</button>`,
     onMount(element, close) {
       element.querySelector('[data-accept]').addEventListener('click', () => {
         try {
@@ -484,7 +484,7 @@ function renderFooter() {
 }
 
 function setTitle(title) {
-  document.title = title ? `${title} · 绘屿` : '绘屿 · 入屿者，痕皆判';
+  document.title = title ? `${title} · 初屿` : '初屿 · 入屿者，痕皆判';
 }
 
 function requireLogin(next) {

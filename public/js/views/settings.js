@@ -155,7 +155,7 @@ export async function renderSettings(root) {
 
           <section class="settings-section" id="account">
             <h3>账号信息</h3>
-            <p>关于这个账号在绘屿上的状态。</p>
+            <p>关于这个账号在初屿上的状态。</p>
             <div class="audit-list">
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>账号（登录用）</time><span>@${escapeHtml(me.username || '')} <span class="faint">· 注册后不可更改</span></span></div>
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>昵称（展示名）</time><span>${escapeHtml(me.nickname)}</span></div>

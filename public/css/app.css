@@ -1,5 +1,5 @@
 /* ============================================================
-   绘屿 · Huiyu
+   初屿 · Huiyu
    纸、墨、朱砂。慢一点，认真一点。
    ============================================================ */
 
@@ -5946,7 +5946,7 @@ body.protect-content [contenteditable="true"] {
   }
 
   body.protect-content::before {
-    content: "绘屿内容受保护，禁止打印或截屏外传。";
+    content: "初屿内容受保护，禁止打印或截屏外传。";
     display: block;
     margin: 80px auto;
     text-align: center;

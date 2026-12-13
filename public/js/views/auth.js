@@ -6,7 +6,7 @@ function authVisual() {
   return `
     <div class="auth-visual">
       <div class="auth-quote">
-        <img class="auth-mark" src="/logo.svg" alt="绘屿" width="54" height="54">
+        <img class="auth-mark" src="/logo.svg" alt="初屿" width="54" height="54">
         <blockquote>画到第十天，<br>海会自己让路。</blockquote>
         <p>十日淬炼 · HUIYU ART ISLAND</p>
       </div>
@@ -140,7 +140,7 @@ export async function renderRegister(root, query) {
             </div>
             <label class="checkbox">
               <input type="checkbox" name="agree" required>
-              <span>我愿意遵守绘屿的社区规则，尊重每一幅画与每一位创作者；也理解十日打卡中断需要重新开始。</span>
+              <span>我愿意遵守初屿的社区规则，尊重每一幅画与每一位创作者；也理解十日打卡中断需要重新开始。</span>
             </label>
             <button class="btn btn--cinnabar btn--large btn--block" type="submit">开始十日淬炼</button>
             <div class="form-error" hidden></div>

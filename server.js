@@ -167,7 +167,7 @@ const server = http.createServer(async (req, res) => {
     console.error('[static]', error);
   }
   res.writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' });
-  res.end('<h1>404 · 这片海域还没有画</h1><p><a href="/">回到绘屿</a></p>');
+  res.end('<h1>404 · 这片海域还没有画</h1><p><a href="/">回到初屿</a></p>');
 });
 
 server.on('error', (error) => {
@@ -209,7 +209,7 @@ setInterval(() => {
 
 server.listen(config.port, config.host, () => {
   console.log('');
-  console.log('  绘屿 · Huiyu');
+  console.log('  初屿 · Huiyu');
   console.log('  ────────────────────────────────');
   console.log(`  本地地址   http://127.0.0.1:${config.port}`);
   console.log(`  数据目录   ${config.dataDir}`);

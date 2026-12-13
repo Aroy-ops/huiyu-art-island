@@ -37,7 +37,7 @@ export async function renderProfile(root, id) {
   const { user, posts, stats } = data;
   const own = state.me && state.me.id === user.id;
   const relationship = data.relationship || {};
-  document.title = `${user.nickname} · 绘屿`;
+  document.title = `${user.nickname} · 初屿`;
 
   root.innerHTML = `
     <div class="page container">

@@ -157,7 +157,7 @@ export async function renderWork(root, id) {
       </div>`
     : '';
 
-  document.title = `${post.title} · 绘屿`;
+  document.title = `${post.title} · 初屿`;
 
   root.innerHTML = `
     <div class="work-page container">

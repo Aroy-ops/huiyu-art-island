@@ -17,9 +17,9 @@ function isOwner() {
 
 function watermarkText() {
   if (state.me) {
-    return `${state.me.nickname} · @${state.me.username} · 绘屿 · 禁止截屏`;
+    return `${state.me.nickname} · @${state.me.username} · 初屿 · 禁止截屏`;
   }
-  return '访客 · 绘屿 · 请先登岛';
+  return '访客 · 初屿 · 请先登岛';
 }
 
 function makeWatermark() {
@@ -104,7 +104,7 @@ function blurContent(reason) {
   if (overlay) {
     overlay.hidden = false;
     overlay.querySelector('[data-privacy-reason]').textContent =
-      reason === 'print' ? '打印预览已隐藏内容' : '页面暂时隐藏，点击回到绘屿';
+      reason === 'print' ? '打印预览已隐藏内容' : '页面暂时隐藏，点击回到初屿';
   }
 }
 
@@ -123,8 +123,8 @@ function installPrivacyScreen() {
     <div class="privacy-screen__card">
       <span class="privacy-screen__seal">绘</span>
       <strong>内容已隐藏</strong>
-      <p data-privacy-reason>页面暂时隐藏，点击回到绘屿</p>
-      <button class="btn btn--cinnabar btn--small" type="button" data-privacy-return>回到绘屿</button>
+      <p data-privacy-reason>页面暂时隐藏，点击回到初屿</p>
+      <button class="btn btn--cinnabar btn--small" type="button" data-privacy-return>回到初屿</button>
     </div>`;
   document.body.appendChild(overlay);
   overlay.querySelector('[data-privacy-return]').addEventListener('click', clearBlur);

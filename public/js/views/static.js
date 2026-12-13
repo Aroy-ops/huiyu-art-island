@@ -9,7 +9,7 @@ export async function renderRules(root) {
         <div>
           <span class="eyebrow">The ten-day pact</span>
           <h1>十日淬炼</h1>
-          <p>绘屿没有一键注册。想留下，先画十天。</p>
+          <p>初屿没有一键注册。想留下，先画十天。</p>
         </div>
       </div>
 
@@ -88,7 +88,7 @@ export async function renderRules(root) {
 export async function renderAnnouncements(root) {
   const announcement = (state.site && state.site.announcements) || {
     title: '上岛之前，请读这几条',
-    subtitle: '绘屿只接受真实、原创、被尊重的画。',
+    subtitle: '初屿只接受真实、原创、被尊重的画。',
     items: [
       { title: '禁止 AI 融图与 AI 生图', body: '不接受 AI 融合、生成、扩图或把 AI 结果当作手绘作品发布。（备注：这不代表否定 AI；融图和生图功能在本网站不支持。）' },
       { title: '禁止搬运与盗图', body: '发布他人作品必须获得作者本人明确授权，并注明出处。' },
@@ -138,7 +138,7 @@ export async function renderNotFound(root) {
         <div class="seal">404</div>
         <h3>这片海还没有画</h3>
         <p>页面可能已经离开，或者链接写错了。</p>
-        <div style="margin-top:18px"><a class="btn btn--ghost btn--small" href="#/">回到绘屿</a></div>
+        <div style="margin-top:18px"><a class="btn btn--ghost btn--small" href="#/">回到初屿</a></div>
       </div>
     </div>`;
 }
