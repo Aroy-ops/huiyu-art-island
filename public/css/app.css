@@ -13285,3 +13285,75 @@ button:focus:not(:focus-visible),
   width: 17px;
   height: 17px;
 }
+
+/* v42 · 上传按钮只保留加号，去掉文件框和文字 */
+.upload-plus {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 0;
+}
+
+.upload-plus__icon {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(238, 229, 211, 0.22);
+  background: transparent;
+}
+
+.upload-plus.has-file {
+  border: 0;
+}
+
+.upload-plus__name {
+  display: none !important;
+}
+
+.upload-plus:hover {
+  border: 0;
+}
+
+.upload-plus:hover .upload-plus__icon {
+  border-color: var(--ochre);
+  color: var(--ochre);
+}
+
+.dropzone {
+  min-height: 96px;
+  padding: 14px;
+  gap: 0;
+  border: 0;
+  background: transparent;
+}
+
+.dropzone:hover,
+.dropzone.is-drag {
+  border: 0;
+  background: transparent;
+}
+
+.dropzone__hint {
+  display: none !important;
+}
+
+.dropzone__icon {
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(238, 229, 211, 0.22);
+  background: transparent;
+  clip-path: none;
+}
+
+.dropzone__icon .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.dropzone.has-image .dropzone__icon {
+  display: none;
+}
