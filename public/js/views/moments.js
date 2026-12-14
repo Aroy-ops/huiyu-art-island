@@ -11,6 +11,7 @@ import {
   setBusy,
   lightbox,
   fileToDataUrl,
+  confirmDialog,
   onboardingLockHtml,
 } from '../ui.js';
 
@@ -27,6 +28,7 @@ function renderMoment(moment) {
       <div class="moment-actions">
         <button class="${moment.liked ? 'is-liked' : ''}" type="button" data-moment-like="${moment.id}">${icon('heart')} ${moment.likeCount}</button>
         <span>${icon('send')} ${moment.commentCount}</span>
+        ${moment.canDelete ? `<button type="button" data-moment-delete="${moment.id}" aria-label="撤回动态" title="撤回">${icon('trash')}</button>` : ''}
       </div>
       ${
         moment.comments && moment.comments.length
@@ -58,12 +60,13 @@ export async function renderMoments(root) {
     <div class="page container container--narrow">
       <div class="page-head">
         <div><span class="eyebrow">Island feed</span><h1>动态</h1></div>
+        <div class="page-head__side"><button class="icon-btn" type="button" data-moments-refresh aria-label="刷新动态">${icon('refresh')}</button></div>
       </div>
       <section class="moment-compose">
         <form data-moment-form>
           <textarea class="textarea" name="content" maxlength="2000" rows="3" placeholder="写下此刻的想法…"></textarea>
           <div class="moment-compose__row">
-            <input class="input" type="file" name="image" accept="image/jpeg,image/png,image/webp">
+            <label class="compose-add" aria-label="添加图片">${icon('plus')}<input type="file" name="image" accept="image/jpeg,image/png,image/webp" hidden></label>
             <select class="select" name="visibility"><option value="public">所有人可见</option><option value="followers">仅粉丝可见</option></select>
             <button class="btn btn--cinnabar btn--small" type="submit">发布动态</button>
           </div>
@@ -95,6 +98,25 @@ export async function renderMoments(root) {
     }
   });
 
+  root.querySelector('[data-moments-refresh]')?.addEventListener('click', () => renderMoments(root));
+  root.querySelectorAll('[data-moment-delete]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: '撤回这条动态？',
+        message: '撤回后动态、点赞和评论都会消失。',
+        confirmText: '撤回',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await api(`/api/moments/${button.dataset.momentDelete}`, { method: 'DELETE' });
+        toast('动态已撤回。', 'success');
+        await renderMoments(root);
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  });
   root.querySelectorAll('[data-moment-like]').forEach((button) => {
     button.addEventListener('click', async () => {
       try {

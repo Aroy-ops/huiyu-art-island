@@ -770,6 +770,33 @@ function bindGlobal() {
     { passive: true },
   );
 
+  // 手机下拉刷新；点击右上角刷新按钮也可以刷新。
+  let pullStart = null;
+  document.addEventListener(
+    'touchstart',
+    (event) => {
+      if (!window.matchMedia('(max-width: 900px)').matches) return;
+      if (event.touches.length !== 1 || window.scrollY > 0) return;
+      if (event.target.closest('input, textarea, select, [contenteditable="true"], .modal, .dropdown')) return;
+      pullStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'touchend',
+    (event) => {
+      if (!pullStart || window.scrollY > 0) return;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - pullStart.x;
+      const dy = touch.clientY - pullStart.y;
+      pullStart = null;
+      if (dy < 90 || Math.abs(dx) > 60) return;
+      if (event.cancelable) event.preventDefault();
+      safeRoute();
+    },
+    { passive: false },
+  );
+
   // 手机上左右滑动切换主要板块。
   const swipeOrder = ['/', '/ocs', '/wishes', '/teaching', '/bestowals'];
   let swipeStart = null;

@@ -10,6 +10,7 @@ import {
   toast,
   setBusy,
   fileToDataUrl,
+  confirmDialog,
 } from '../ui.js';
 
 function messageHtml(message) {
@@ -20,6 +21,7 @@ function messageHtml(message) {
         <div class="lobby-message__meta"><strong>${escapeHtml(message.author ? message.author.nickname : '岛民')}</strong><time>${formatDate(message.createdAt, true)}</time></div>
         ${message.content ? `<p>${escapeHtml(message.content)}</p>` : ''}
         ${message.image ? `<img class="lobby-image" src="${escapeHtml(message.image)}" alt="">` : ''}
+        ${message.canDelete ? `<button class="lobby-recall" type="button" data-lobby-delete="${message.id}" aria-label="撤回消息" title="撤回">${icon('trash')}</button>` : ''}
       </div>
     </div>`;
 }
@@ -50,6 +52,7 @@ export async function renderLobby(root) {
     <div class="page container container--narrow">
       <div class="page-head">
         <div><span class="eyebrow">Island lobby</span><h1>聊天大厅</h1></div>
+        <div class="page-head__side"><button class="icon-btn" type="button" data-lobby-refresh aria-label="刷新大厅">${icon('refresh')}</button></div>
       </div>
       <section class="lobby-panel">
         <div class="lobby-messages" data-lobby-messages>
@@ -57,7 +60,7 @@ export async function renderLobby(root) {
         </div>
         <form class="lobby-form" data-lobby-form>
           <textarea class="textarea" name="content" maxlength="500" rows="2" placeholder="在大厅说点什么…"></textarea>
-          <label class="btn btn--ghost btn--small lobby-image-button">${icon('image')} 图片<input type="file" name="image" accept="image/jpeg,image/png,image/webp" hidden></label>
+          <label class="compose-add lobby-image-button" aria-label="添加图片">${icon('plus')}<input type="file" name="image" accept="image/jpeg,image/png,image/webp" hidden></label>
           <button class="btn btn--cinnabar btn--small" type="submit">发送</button>
           <div class="form-error" hidden></div>
         </form>
@@ -69,6 +72,25 @@ export async function renderLobby(root) {
     if (messages) messages.scrollTop = messages.scrollHeight;
   };
   scrollBottom();
+  root.querySelector('[data-lobby-refresh]')?.addEventListener('click', () => renderLobby(root));
+  root.querySelectorAll('[data-lobby-delete]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: '撤回这条消息？',
+        message: '撤回后大厅里将不再显示。',
+        confirmText: '撤回',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await api(`/api/lobby/${button.dataset.lobbyDelete}`, { method: 'DELETE' });
+        toast('消息已撤回。', 'success');
+        await renderLobby(root);
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  });
   const form = root.querySelector('[data-lobby-form]');
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

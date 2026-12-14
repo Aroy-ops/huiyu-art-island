@@ -225,11 +225,14 @@ export async function renderHome(root, query) {
                 <h2>${heading}</h2>
                 <p>${subheading}</p>
               </div>
-              ${tag ? `<a class="btn btn--quiet btn--small" href="${buildHref({ tag: '' })}">清除标签</a>` : ''}
+              <div class="section-head__tools">
+                <button class="icon-btn" type="button" data-gallery-refresh aria-label="刷新作品">${icon('refresh')}</button>
+                ${tag ? `<a class="btn btn--quiet btn--small" href="${buildHref({ tag: '' })}">清除标签</a>` : ''}
+              </div>
             </div>
             ${
               data.items.length
-                ? `<div class="gallery">${data.items.map((post, index) => galleryCard(post, index)).join('')}</div>${paginationHtml(data.page, data.pages)}`
+                ? `<div class="gallery" data-gallery-list>${data.items.map((post, index) => galleryCard(post, index)).join('')}</div>${data.page < data.pages ? '<div class="gallery-sentinel" data-gallery-sentinel><span></span></div>' : ''}`
                 : emptyBlock(
                     q ? '没有找到这样的画' : '画廊还是空的',
                     q ? '换个词试试，或者去看最新作品。' : '第一幅画，往往从一个预备岛民的第十天开始。',
@@ -286,5 +289,44 @@ export async function renderHome(root, query) {
       const gallery = document.getElementById('gallery');
       if (gallery) gallery.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+  }
+
+  root.querySelector('[data-gallery-refresh]')?.addEventListener('click', () => renderHome(root, query));
+
+  let nextPage = data.page + 1;
+  let loadingMore = false;
+  const list = root.querySelector('[data-gallery-list]');
+  const sentinel = root.querySelector('[data-gallery-sentinel]');
+  const loadMore = async () => {
+    if (loadingMore || !list || nextPage > data.pages) return;
+    loadingMore = true;
+    try {
+      const params = new URLSearchParams();
+      if (category) params.set('category', category);
+      if (q) params.set('q', q);
+      if (tag) params.set('tag', tag);
+      params.set('page', String(nextPage));
+      params.set('pageSize', '24');
+      const more = await api(`/api/gallery?${params.toString()}`);
+      list.insertAdjacentHTML(
+        'beforeend',
+        more.items.map((post, index) => galleryCard(post, data.items.length + index)).join(''),
+      );
+      nextPage += 1;
+      if (nextPage > data.pages && sentinel) sentinel.remove();
+    } catch (error) {
+      if (sentinel) sentinel.innerHTML = `<span>${icon('alert')} 加载失败，稍后再试</span>`;
+    } finally {
+      loadingMore = false;
+    }
+  };
+  if (sentinel && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
+      },
+      { rootMargin: '240px' },
+    );
+    observer.observe(sentinel);
   }
 }

@@ -36,7 +36,7 @@ export async function renderMessages(root) {
           <h1>私信</h1>
           <p>只和愿意交流的人说话。受到骚扰时可以拉黑或关闭私信。</p>
         </div>
-        <div class="page-head__side"><a class="link-btn" href="#/settings">防骚扰设置</a></div>
+        <div class="page-head__side"><button class="icon-btn" type="button" data-messages-refresh aria-label="刷新私信">${icon('refresh')}</button><a class="link-btn" href="#/settings">防骚扰设置</a></div>
       </div>
       ${
         data.threads.length
@@ -62,6 +62,7 @@ export async function renderMessages(root) {
           : emptyBlock('信箱里还没有信', '在创作者页或作品页点「私信」开始一段对话。', '<a class="btn btn--ghost btn--small" href="#/">去逛画廊</a>')
       }
     </div>`;
+  root.querySelector('[data-messages-refresh]')?.addEventListener('click', () => renderMessages(root));
 }
 
 export async function renderConversation(root, userId) {
@@ -92,6 +93,7 @@ export async function renderConversation(root, userId) {
         </div>
         <div class="conversation-head__actions">
           <a class="link-btn" href="#/u/${escapeHtml(other.id)}">创作者页</a>
+          <button class="icon-btn" type="button" data-conversation-refresh aria-label="刷新对话">${icon('refresh')}</button>
           <button class="link-btn" type="button" data-report-user>举报</button>
         </div>
       </div>
@@ -130,6 +132,7 @@ export async function renderConversation(root, userId) {
       }
     </div>`;
 
+  root.querySelector('[data-conversation-refresh]')?.addEventListener('click', () => renderConversation(root, other.id));
   const report = root.querySelector('[data-report-user]');
   if (report) report.addEventListener('click', () => openReportModal({ type: 'user', id: other.id, title: other.nickname }));
 

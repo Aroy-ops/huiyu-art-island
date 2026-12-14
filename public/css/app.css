@@ -11533,3 +11533,102 @@ body::before {
     flex: 1 1 100%;
   }
 }
+
+/* v35 · 刷新 / 撤回 / 加号图片 */
+.section-head__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.compose-add {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.compose-add:hover {
+  border-color: var(--ochre);
+  color: var(--ochre);
+}
+
+.compose-add .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.lobby-recall {
+  display: block;
+  margin-top: 4px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  font-size: 9px;
+}
+
+.lobby-recall:hover {
+  color: var(--ochre);
+}
+
+.gallery-sentinel {
+  display: grid;
+  place-items: center;
+  min-height: 72px;
+  padding: 18px 0;
+  color: var(--ink-faint);
+  font-size: 10px;
+}
+
+.gallery-sentinel span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gallery-sentinel .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.moment-actions button[data-moment-delete] {
+  margin-left: auto;
+  color: var(--ink-faint);
+}
+
+.moment-actions button[data-moment-delete]:hover {
+  color: var(--ochre);
+}
+
+@media (max-width: 900px) {
+  .moment-compose__row {
+    gap: 6px;
+  }
+
+  .moment-compose__row .select {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .compose-add {
+    width: 34px;
+    height: 34px;
+  }
+
+  .section-head__tools {
+    gap: 4px;
+  }
+}
+
+.lobby-recall .icon,
+.moment-actions button[data-moment-delete] .icon {
+  width: 13px;
+  height: 13px;
+}
