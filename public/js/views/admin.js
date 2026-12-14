@@ -487,8 +487,8 @@ function appearancePage(appearance) {
         <div class="card-head" style="padding:0 0 14px;border-bottom:1px solid var(--line)"><div><h3>首页与标志</h3><p>首页大标题留空就使用默认标题。</p></div></div>
         <div class="appearance-grid">
           <label class="field appearance-grid__wide"><span class="field-label">首页大标题 <span class="faint">用换行分行</span></span><textarea class="textarea" name="heroTitle" rows="2" maxlength="120">${escapeHtml(a.heroTitle || '')}</textarea></label>
-          <label class="field"><span class="field-label">首页背景图</span><input class="input" type="file" name="heroImage" accept="image/jpeg,image/png,image/webp"></label>
-          <label class="field"><span class="field-label">站点 Logo</span><input class="input" type="file" name="logo" accept="image/jpeg,image/png,image/webp"></label>
+          <div class="field"><span class="field-label">首页背景图</span><label class="upload-plus" title="上传首页背景图"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="heroImage" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label></div>
+          <div class="field"><span class="field-label">站点 Logo</span><label class="upload-plus" title="上传站点 Logo"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="logo" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label></div>
         </div>
         <div class="appearance-previews">
           ${a.heroImage ? `<div><span class="faint">当前背景</span><img src="${escapeHtml(a.heroImage)}" alt=""></div>` : ''}

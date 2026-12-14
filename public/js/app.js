@@ -811,6 +811,19 @@ function bindGlobal() {
     { passive: false },
   );
 
+  // 所有图片上传入口统一显示为加号，选中后显示文件名。
+  document.addEventListener('change', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== 'file') return;
+    const label = input.closest('.upload-plus');
+    if (!label) return;
+    const file = input.files && input.files[0];
+    label.classList.toggle('has-file', Boolean(file));
+    const name = label.querySelector('.upload-plus__name');
+    if (name) name.textContent = file ? file.name : '';
+    label.title = file ? file.name : label.dataset.emptyTitle || '选择图片';
+  });
+
   // 手机上左右滑动切换主要板块。
   const swipeOrder = ['/', '/ocs', '/wishes', '/teaching', '/bestowals'];
   let swipeStart = null;

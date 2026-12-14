@@ -57,7 +57,7 @@ export async function renderSettings(root) {
               </div>
               <div class="profile-preview__avatar-actions">
                 <input type="file" accept="image/jpeg,image/png,image/webp" data-avatar-input hidden>
-                <button class="btn btn--ghost btn--small" type="button" data-avatar-change>更换头像</button>
+                <button class="icon-btn" type="button" data-avatar-change aria-label="更换头像" title="更换头像">${icon('plus')}</button>
                 ${me.avatar ? `<button class="link-btn" type="button" data-avatar-remove>移除</button>` : ''}
               </div>
             </div>

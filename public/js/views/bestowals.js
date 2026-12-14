@@ -76,7 +76,7 @@ function openUpload(onDone) {
         <div class="field"><label for="bestowal-desc">介绍 <span class="faint">（选填）</span></label><textarea class="textarea" id="bestowal-desc" name="description" maxlength="2000"></textarea></div>
         <div class="field" data-field="body"><label for="bestowal-body">文章正文 <span class="req">*</span></label><textarea class="textarea" id="bestowal-body" name="body" maxlength="30000" rows="10"></textarea></div>
         <div class="field" data-field="url" hidden><label for="bestowal-url">公开链接 <span class="req">*</span></label><input class="input" id="bestowal-url" name="url" placeholder="https://…" type="url"><span class="field-hint">视频或笔刷需要可公开访问的链接。</span></div>
-        <div class="field"><label>封面 / 预览图 <span class="faint">（选填）</span></label><input class="input" type="file" name="cover" accept="image/jpeg,image/png,image/webp"></div>
+        <div class="field"><label>封面 / 预览图 <span class="faint">（选填）</span></label><label class="upload-plus" title="上传封面"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="cover" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label></div>
         <div class="form-error" hidden></div>
         <div class="form-actions"><button class="btn btn--cinnabar" type="submit">提交审核</button></div>
       </form>`,

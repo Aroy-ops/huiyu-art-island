@@ -66,7 +66,7 @@ function openWishForm(onDone) {
         </div>
         <div class="field">
           <label>附一张图片 <span class="faint">（选填）</span></label>
-          <input class="input" type="file" name="file" accept="image/jpeg,image/png,image/webp">
+          <label class="upload-plus" title="上传图片"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="file" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label>
         </div>
         <label class="wish-check"><input type="checkbox" name="anonymous"> 匿名许愿，不公开我的账号</label>
         <div class="form-error" hidden></div>
@@ -114,7 +114,7 @@ function openGiftForm(wish, onDone) {
         </div>
         <div class="field">
           <label>附一张图片 <span class="faint">（选填）</span></label>
-          <input class="input" type="file" name="file" accept="image/jpeg,image/png,image/webp">
+          <label class="upload-plus" title="上传图片"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="file" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label>
         </div>
         <div class="field">
           <span class="field-label">展示方式</span>

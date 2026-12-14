@@ -43,7 +43,7 @@ function openUpload(onDone) {
     body: `
       <form class="wish-form" data-teaching-form>
         <div class="field"><label for="teaching-title">习作名 <span class="req">*</span></label><input class="input" id="teaching-title" name="title" maxlength="80" required></div>
-        <div class="field"><label>习作图片 <span class="req">*</span></label><input class="input" type="file" name="file" accept="image/jpeg,image/png,image/webp" required></div>
+        <div class="field"><label>习作图片 <span class="req">*</span></label><label class="upload-plus" title="上传习作图片"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="file" accept="image/jpeg,image/png,image/webp" required><span class="upload-plus__name"></span></label></div>
         <div class="field"><label for="teaching-desc">想请教什么 <span class="faint">（选填）</span></label><textarea class="textarea" id="teaching-desc" name="description" maxlength="1000" placeholder="结构、光影、人体、配色……哪里最想被指出问题？"></textarea></div>
         <div class="form-error" hidden></div>
         <div class="form-actions"><button class="btn btn--cinnabar" type="submit">提交给老师</button></div>

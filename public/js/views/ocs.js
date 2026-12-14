@@ -36,7 +36,7 @@ function openEditor(oc, onDone) {
         <div class="field"><label for="oc-name">人物名 <span class="req">*</span></label><input class="input" id="oc-name" name="name" maxlength="40" value="${editing ? escapeHtml(oc.name) : ''}" required></div>
         <div class="field"><label for="oc-setting">人物设定 <span class="req">*</span></label><textarea class="textarea" id="oc-setting" name="setting" rows="8" maxlength="5000" required>${editing ? escapeHtml(oc.setting) : ''}</textarea></div>
         <div class="field"><label for="oc-tags">标签 <span class="faint">（逗号分隔）</span></label><input class="input" id="oc-tags" name="tags" maxlength="120" value="${editing ? escapeHtml((oc.tags || []).join('，')) : ''}"></div>
-        <div class="field"><label>人物立绘 <span class="faint">（选填）</span></label><input class="input" type="file" name="image" accept="image/jpeg,image/png,image/webp">${editing && oc.image ? '<span class="field-hint">不选新图会保留原图</span>' : ''}</div>
+        <div class="field"><label>人物立绘 <span class="faint">（选填）</span></label><label class="upload-plus" title="上传人物立绘"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label>${editing && oc.image ? '<span class="field-hint">不选新图会保留原图</span>' : ''}</div>
         <div class="form-error" hidden></div>
         <div class="form-actions"><button class="btn btn--cinnabar" type="submit">${editing ? '保存' : '创建人物'}</button></div>
       </form>`,

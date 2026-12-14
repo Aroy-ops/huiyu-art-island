@@ -272,13 +272,12 @@ export function dropzoneMarkup({ label = '上传绘画记录', hint = 'JPG / PNG
     <div class="dropzone" data-dropzone ${aspect ? `style="min-height:${aspect}"` : ''}>
       <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="${escapeHtml(label)}">
       <div class="dz-empty">
-        <span class="dropzone__icon">${icon('upload')}</span>
-        <strong>${escapeHtml(label)}</strong>
-        <span>${escapeHtml(hint)}</span>
+        <span class="dropzone__icon">${icon('plus')}</span>
+        <span class="dropzone__hint">${escapeHtml(hint)}</span>
       </div>
       <div class="dropzone__preview" hidden>
         <img alt="预览">
-        <button class="dropzone__replace" type="button">更换图片</button>
+        <button class="dropzone__replace" type="button" aria-label="更换图片">${icon('plus')}</button>
       </div>
     </div>`;
 }
