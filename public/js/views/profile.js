@@ -48,40 +48,44 @@ export async function renderProfile(root, id) {
       </header>
       <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
       <div class="profile-hero">
-        ${avatarHtml(user, 'avatar--lg')}
+        <div class="profile-avatar">${avatarHtml(user, 'avatar--lg')}</div>
         <div class="profile-hero__main">
-          <h1 class="profile-hero__name">${escapeHtml(user.nickname)} ${roleBadge(user.role)}</h1>
-          <p class="profile-hero__handle">@${escapeHtml(user.username || '')} <span class="faint">· 账号不可更改</span></p>
+          <div class="profile-name-row">
+            <h1 class="profile-hero__name">${escapeHtml(user.nickname)}</h1>
+            ${roleBadge(user.role)}
+          </div>
+          <p class="profile-hero__handle">@${escapeHtml(user.username || '')} <span class="faint">· 初屿号 ${escapeHtml(user.id)}</span></p>
           <p class="profile-hero__bio">${escapeHtml(user.bio || '这位岛民还没有写下简介。')}</p>
           <div class="profile-hero__meta">
-            <span><b>${stats.works}</b> 幅作品</span>
-            <span><b>${stats.days}</b> 个创作日</span>
-            <button class="link-btn" type="button" data-follow-list="followers"><b>${stats.followers || 0}</b> 粉丝</button>
-            <button class="link-btn" type="button" data-follow-list="following"><b>${stats.following || 0}</b> 关注</button>
-            <span>${formatDate(user.createdAt)} 上岛</span>
-            ${user.formalAt ? `<span>${formatDate(user.formalAt)} 正式登岛</span>` : ''}
+            <button type="button" data-follow-list="following"><b>${stats.following || 0}</b><span>关注</span></button>
+            <button type="button" data-follow-list="followers"><b>${stats.followers || 0}</b><span>粉丝</span></button>
+            <span class="profile-stat"><b>${stats.works}</b><span>作品</span></span>
+            <span class="profile-stat"><b>${stats.days}</b><span>创作日</span></span>
+          </div>
+          <div class="profile-hero__actions">
+            ${
+              own
+                ? `<a class="btn btn--ghost btn--small" href="#/studio">进入创作中心</a>`
+                : state.me
+                  ? `<div class="profile-actions">
+                      ${
+                        relationship.canFollow && canFull()
+                          ? `<button class="btn ${relationship.isFollowing ? 'btn--ghost' : 'btn--cinnabar'} btn--small" type="button" data-follow-user>${relationship.isFollowing ? '已关注' : '关注'}</button>`
+                          : ''
+                      }
+                      ${
+                        relationship.canMessage && canFull()
+                          ? `<a class="btn btn--ghost btn--small" href="#/messages/${escapeHtml(user.id)}">${icon('send')}私信</a>`
+                          : ''
+                      }
+                      <button class="btn btn--ghost btn--small" type="button" data-block-user>${relationship.blockedByMe ? '解除拉黑' : '拉黑'}</button>
+                      <button class="link-btn" type="button" data-report-user>举报</button>
+                    </div>`
+                  : ''
+            }
           </div>
         </div>
-        ${
-          own
-            ? `<a class="btn btn--ghost btn--small" href="#/studio">进入创作中心</a>`
-            : state.me
-              ? `<div class="profile-actions">
-                  ${
-                    relationship.canFollow && canFull()
-                      ? `<button class="btn ${relationship.isFollowing ? 'btn--ghost' : 'btn--cinnabar'} btn--small" type="button" data-follow-user>${relationship.isFollowing ? '已关注' : '关注'}</button>`
-                      : ''
-                  }
-                  ${
-                    relationship.canMessage && canFull()
-                      ? `<a class="btn btn--ghost btn--small" href="#/messages/${escapeHtml(user.id)}">${icon('send')}私信</a>`
-                      : ''
-                  }
-                  <button class="btn btn--ghost btn--small" type="button" data-block-user>${relationship.blockedByMe ? '解除拉黑' : '拉黑'}</button>
-                  <button class="link-btn" type="button" data-report-user>举报</button>
-                </div>`
-              : ''
-        }
+        <span class="profile-joined">${formatDate(user.createdAt)} 上岛</span>
       </div>
 
       ${

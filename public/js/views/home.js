@@ -181,14 +181,14 @@ export async function renderHome(root, query) {
       ? `# ${escapeHtml(tag)}`
       : category
         ? `${categoryName(category)} · 画廊`
-        : '今日潮汐';
+        : '画作';
   const subheading = q
     ? `共找到 ${data.total} 幅作品`
     : tag
       ? `共 ${data.total} 幅作品使用这个标签`
       : category
         ? '所有公开作品均已通过审核'
-        : '从最近的一笔开始看';
+        : '';
 
   root.innerHTML = `
     ${showHero ? heroHtml(stats) : ''}
