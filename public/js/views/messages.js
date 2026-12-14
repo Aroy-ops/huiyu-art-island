@@ -29,27 +29,32 @@ export async function renderMessages(root) {
   }
   if (!root.isConnected) return;
   root.innerHTML = `
-    <div class="page container container--narrow">
-      <div class="page-head">
+    <div class="page container container--narrow messages-page">
+      <div class="messages-heading">
         <div>
           <span class="eyebrow">Private letters</span>
-          <h1>私信</h1>
-          <p>只和愿意交流的人说话。受到骚扰时可以拉黑或关闭私信。</p>
+          <h1>消息</h1>
         </div>
-        <div class="page-head__side"><button class="icon-btn" type="button" data-messages-refresh aria-label="刷新私信">${icon('refresh')}</button><a class="link-btn" href="#/settings">防骚扰设置</a></div>
+        <div class="messages-heading__actions">
+          <button class="icon-btn" type="button" data-messages-refresh aria-label="刷新私信">${icon('refresh')}</button>
+          <a class="icon-btn" href="#/settings" aria-label="私信设置">${icon('settings')}</a>
+        </div>
       </div>
+      <label class="messages-search">
+        ${icon('search')}
+        <input class="input" type="search" placeholder="搜索名字或消息" data-thread-search>
+      </label>
       ${
         data.threads.length
-          ? `<div class="thread-list">
+          ? `<div class="thread-list" data-thread-list>
               ${data.threads
                 .map(
                   (thread) => `
-                    <a class="thread-item" href="#/messages/${escapeHtml(thread.user.id)}">
-                      ${avatarHtml(thread.user)}
+                    <a class="thread-item" href="#/messages/${escapeHtml(thread.user.id)}" data-thread-row="${escapeHtml(`${thread.user.nickname} ${thread.lastMessage}`)}">
+                      ${avatarHtml(thread.user, 'avatar--sm')}
                       <div class="thread-main">
                         <div class="thread-top">
                           <strong>${escapeHtml(thread.user.nickname)}</strong>
-                          ${thread.user.username ? `<span class="thread-handle">@${escapeHtml(thread.user.username)}</span>` : ''}
                           <time>${relativeTime(thread.lastAt)}</time>
                         </div>
                         <p>${escapeHtml(thread.lastMessage)}</p>
@@ -63,6 +68,13 @@ export async function renderMessages(root) {
       }
     </div>`;
   root.querySelector('[data-messages-refresh]')?.addEventListener('click', () => renderMessages(root));
+  const search = root.querySelector('[data-thread-search]');
+  search?.addEventListener('input', () => {
+    const value = search.value.trim().toLowerCase();
+    root.querySelectorAll('[data-thread-row]').forEach((row) => {
+      row.hidden = Boolean(value) && !row.dataset.threadRow.toLowerCase().includes(value);
+    });
+  });
 }
 
 export async function renderConversation(root, userId) {
@@ -81,21 +93,54 @@ export async function renderConversation(root, userId) {
   if (!root.isConnected) return;
   const other = data.other;
   refreshMe().then(() => window.Huiyu?.refreshShell?.());
+  let lastDay = '';
+  let lastFrom = '';
+  const messagesHtml = data.messages.length
+    ? data.messages
+        .map((message) => {
+          const day = new Date(message.createdAt).toLocaleDateString('zh-CN', {
+            month: 'numeric',
+            day: 'numeric',
+          });
+          const dayDivider =
+            day !== lastDay
+              ? `<div class="message-day"><span>${escapeHtml(day)}</span></div>`
+              : '';
+          const grouped = message.fromId === lastFrom;
+          lastDay = day;
+          lastFrom = message.fromId;
+          return `${dayDivider}
+            <div class="message-row ${message.mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}">
+              ${message.mine ? '' : avatarHtml(other, 'avatar--xs')}
+              <div class="message-bubble-wrap">
+                <div class="message-bubble">${escapeHtml(message.content)}</div>
+                <div class="message-meta">
+                  <time>${formatDate(message.createdAt, true)}</time>
+                  ${message.mine ? `<span>${message.readAt ? '已读' : '已送达'}</span>` : ''}
+                </div>
+              </div>
+            </div>`;
+        })
+        .join('')
+    : '<p class="comment-empty">还没有消息。写一句问候吧。</p>';
   root.innerHTML = `
-    <div class="page container container--narrow">
-      <a class="back-link" href="#/messages">${icon('arrow-left')}回到私信</a>
-      <div class="conversation-head">
-        ${avatarHtml(other)}
-        <div>
-          <h1>${escapeHtml(other.nickname)}</h1>
-          <p class="conversation-handle">@${escapeHtml(other.username || '')}</p>
-          <p>${escapeHtml(other.bio || '这位岛民还没有写简介。')}</p>
-        </div>
-        <div class="conversation-head__actions">
-          <a class="link-btn" href="#/u/${escapeHtml(other.id)}">创作者页</a>
+    <div class="page container container--narrow conversation-page">
+      <header class="conversation-bar">
+        <a class="conversation-back" href="#/messages" aria-label="回到消息">${icon('arrow-left')}</a>
+        ${avatarHtml(other, 'avatar--sm')}
+        <a class="conversation-person" href="#/u/${escapeHtml(other.id)}">
+          <strong>${escapeHtml(other.nickname)}</strong>
+          <span>@${escapeHtml(other.username || '岛民')}</span>
+        </a>
+        <div class="conversation-bar__actions">
           <button class="icon-btn" type="button" data-conversation-refresh aria-label="刷新对话">${icon('refresh')}</button>
-          <button class="link-btn" type="button" data-report-user>举报</button>
+          <button class="icon-btn" type="button" data-report-user aria-label="举报">${icon('alert')}</button>
         </div>
+      </header>
+      <div class="conversation-intro">
+        ${avatarHtml(other, 'avatar--lg')}
+        <h2>${escapeHtml(other.nickname)}</h2>
+        <p>${escapeHtml(other.bio || '这位岛民还没有写简介。')}</p>
       </div>
       ${
         data.blocked
@@ -106,26 +151,14 @@ export async function renderConversation(root, userId) {
               : `<div class="status-banner">${icon('shield')}<div><strong>对方暂时不接收私信</strong><span class="muted">你仍可以查看之前的对话，但无法继续发送。</span></div></div>`
             : ''
       }
-      <div class="message-list">
-        ${
-          data.messages.length
-            ? data.messages
-                .map(
-                  (message) => `
-                    <div class="message-row ${message.mine ? 'is-mine' : ''}">
-                      <div class="message-bubble">${escapeHtml(message.content)}</div>
-                      <time>${formatDate(message.createdAt, true)}</time>
-                    </div>`,
-                )
-                .join('')
-            : '<p class="comment-empty">还没有消息。写一句问候吧。</p>'
-        }
+      <div class="message-list" data-conversation-messages>
+        ${messagesHtml}
       </div>
       ${
         data.canSend
-          ? `<form class="message-form" data-message-form>
-              <textarea class="textarea" name="content" maxlength="1000" placeholder="写一封简短的信…" required></textarea>
-              <button class="btn btn--cinnabar" type="submit">发送</button>
+          ? `<form class="message-form conversation-composer" data-message-form>
+              <textarea class="textarea" name="content" maxlength="1000" rows="1" placeholder="写消息…" required></textarea>
+              <button class="composer-send" type="submit" aria-label="发送">${icon('send')}</button>
               <div class="form-error" hidden></div>
             </form>`
           : ''
@@ -135,9 +168,21 @@ export async function renderConversation(root, userId) {
   root.querySelector('[data-conversation-refresh]')?.addEventListener('click', () => renderConversation(root, other.id));
   const report = root.querySelector('[data-report-user]');
   if (report) report.addEventListener('click', () => openReportModal({ type: 'user', id: other.id, title: other.nickname }));
+  const list = root.querySelector('[data-conversation-messages]');
+  if (list) list.scrollTop = list.scrollHeight;
 
   const form = root.querySelector('[data-message-form]');
   if (form) {
+    form.content.addEventListener('input', () => {
+      form.content.style.height = 'auto';
+      form.content.style.height = `${Math.min(form.content.scrollHeight, 120)}px`;
+    });
+    form.content.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const content = form.content.value.trim();
