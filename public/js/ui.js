@@ -494,12 +494,57 @@ export function onboardingLockHtml(info, { title = '先画两天，再看海。'
     </div>`;
 }
 
-export function emptyBlock(title, message, action = '') {
+function emptyKindFor(title) {
+  const text = String(title || '');
+  const rules = [
+    [/动态/, 'moments'],
+    [/信箱|私信|信/, 'messages'],
+    [/大厅/, 'lobby'],
+    [/人物/, 'people'],
+    [/标签/, 'tags'],
+    [/活动/, 'events'],
+    [/馈赠/, 'gifts'],
+    [/习作|教学/, 'teaching'],
+    [/岗位|申请/, 'jobs'],
+    [/处刑/, 'execution'],
+    [/愿望/, 'wishes'],
+    [/收藏/, 'bookmarks'],
+    [/打卡/, 'calendar'],
+    [/画|作品|画廊/, 'gallery'],
+  ];
+  const found = rules.find(([pattern]) => pattern.test(text));
+  return found ? found[1] : 'default';
+}
+
+const EMPTY_GLYPHS = {
+  gallery: 'image',
+  moments: 'spark',
+  messages: 'inbox',
+  lobby: 'send',
+  people: 'user',
+  tags: 'book',
+  events: 'spark',
+  gifts: 'heart',
+  teaching: 'book',
+  jobs: 'shield',
+  execution: 'shield',
+  wishes: 'heart',
+  bookmarks: 'heart',
+  calendar: 'clock',
+  default: 'spark',
+};
+
+export function emptyBlock(title, message, action = '', kind = '') {
+  const scene = kind || emptyKindFor(title);
   return `
-    <div class="gallery-empty">
-      <div class="seal">空</div>
+    <div class="empty-scene empty-scene--${scene}">
+      <div class="empty-art" aria-hidden="true">
+        <i></i><i></i><i></i>
+        <span class="empty-glyph">${icon(EMPTY_GLYPHS[scene] || 'spark')}</span>
+        <i></i><i></i>
+      </div>
       <h3>${escapeHtml(title)}</h3>
       <p>${escapeHtml(message)}</p>
-      ${action ? `<div style="margin-top:18px">${action}</div>` : ''}
+      ${action ? `<div class="empty-action">${action}</div>` : ''}
     </div>`;
 }

@@ -122,7 +122,7 @@ export async function renderConversation(root, userId) {
             </div>`;
         })
         .join('')
-    : '<p class="comment-empty">还没有消息。写一句问候吧。</p>';
+    : emptyBlock('还没有消息', '写一句问候吧。', '', 'messages');
   root.innerHTML = `
     <div class="page container container--narrow conversation-page">
       <header class="conversation-bar">

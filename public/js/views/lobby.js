@@ -29,14 +29,12 @@ function messageHtml(message) {
 export async function renderLobby(root) {
   const approved = state.onboarding ? state.onboarding.approved : 0;
   if (state.me && state.me.role !== 'admin' && approved < 2) {
-    root.innerHTML = `<div class="page container container--narrow">
-      <div class="gallery-empty">
-        <div class="seal">锁</div>
-        <h3>聊天大厅还锁着</h3>
-        <p>完成 2 天审核通过的打卡后解锁，你还差 ${2 - approved} 天。</p>
-        <div style="margin-top:18px"><a class="btn btn--ghost btn--small" href="#/studio">去打卡</a></div>
-      </div>
-    </div>`;
+    root.innerHTML = `<div class="page container container--narrow">${emptyBlock(
+      '聊天大厅还锁着',
+      `完成 2 天审核通过的打卡后解锁，你还差 ${2 - approved} 天。`,
+      '<a class="btn btn--ghost btn--small" href="#/studio">去打卡</a>',
+      'lobby',
+    )}</div>`;
     return;
   }
   root.innerHTML = `<div class="page container container--narrow">${loadingBlock('正在进入大厅…')}</div>`;
@@ -57,7 +55,7 @@ export async function renderLobby(root) {
       </div>
       <section class="lobby-panel">
         <div class="lobby-messages" data-lobby-messages>
-          ${data.messages.length ? data.messages.map(messageHtml).join('') : '<p class="faint" style="font-size:11px">大厅还没有人说话。</p>'}
+          ${data.messages.length ? data.messages.map(messageHtml).join('') : emptyBlock('大厅还没有人说话', '说第一句话吧。', '', 'lobby')}
         </div>
         <form class="lobby-form" data-lobby-form>
           <textarea class="textarea" name="content" maxlength="500" rows="2" placeholder="在大厅说点什么…"></textarea>
@@ -123,7 +121,7 @@ export async function renderLobby(root) {
       if (messages) {
         messages.innerHTML = next.messages.length
           ? next.messages.map(messageHtml).join('')
-          : '<p class="faint" style="font-size:11px">大厅还没有人说话。</p>';
+          : emptyBlock('大厅还没有人说话', '说第一句话吧。', '', 'lobby');
         scrollBottom();
       }
     } catch {
