@@ -13,6 +13,7 @@ import {
   toast,
   confirmDialog,
   setBusy,
+  openModal,
   onboardingLockHtml,
 } from '../ui.js';
 import { openReportModal } from '../report.js';
@@ -64,11 +65,26 @@ function commentThread(comment, post, expanded) {
 function commentsHtml(comments, total, sort, post) {
   const me = state.me;
   const fullAllowed = Boolean(me && canFull());
+  const composer = fullAllowed
+    ? `<form class="comment-form comment-form--top" data-comment-form>
+        ${me ? avatarHtml(me, 'avatar--sm') : ''}
+        <div class="comment-form__main">
+          <textarea class="textarea" name="content" maxlength="500" placeholder="说点什么，让作者知道有人在看…" required></textarea>
+          <div class="form-actions">
+            <span class="faint">评论不需要审核，但会被举报与移除。</span>
+            <button class="btn btn--cinnabar btn--small" type="submit">发表评论</button>
+          </div>
+          <div class="form-error" hidden></div>
+        </div>
+      </form>`
+    : me
+      ? `<p class="comment-login-note">${state.onboarding && state.onboarding.fullRemaining ? `再通过 ${state.onboarding.fullRemaining} 天打卡，解锁评论与回复。` : '完成十日打卡后解锁评论。'}</p>`
+      : `<p class="comment-login-note"><a href="#/login?next=${encodeURIComponent(`/work/${post.id}`)}">登录</a>后参与评论区。</p>`;
   return `
     <section class="comments-section" id="comments">
       <div class="comment-heading">
         <div>
-          <h2>评论区</h2>
+          <h2>评论 <span>${total}</span></h2>
           <p><span data-comment-total>${total}</span> 条评论 · ${sort === 'hot' ? '按点赞数与时间' : '按时间'}排序</p>
         </div>
         <div class="comment-sort">
@@ -76,25 +92,14 @@ function commentsHtml(comments, total, sort, post) {
           <button type="button" data-comment-sort="new" class="${sort === 'new' ? 'is-active' : ''}">最新</button>
         </div>
       </div>
+      <div class="comment-composer">${composer}</div>
       <div class="comment-list" data-comment-list>
-        ${comments.length ? comments.map((comment) => commentThread(comment, post, new Set())).join('') : '<p class="comment-empty">评论区还是空的。说点什么，让画知道有人在看。</p>'}
+        ${
+          comments.length
+            ? comments.map((comment) => commentThread(comment, post, new Set())).join('')
+            : `<div class="comment-empty"><span>${icon('send')}</span><strong>还没有人留下评论</strong><p>第一个说话的人，会被作者记住。</p></div>`
+        }
       </div>
-      ${
-        fullAllowed
-          ? `<form class="comment-form" data-comment-form>
-              <div class="field">
-                <textarea class="textarea" name="content" maxlength="500" placeholder="写下你的感受、想法，或者一条回复…" required></textarea>
-              </div>
-              <div class="form-actions">
-                <button class="btn btn--cinnabar btn--small" type="submit">发表评论</button>
-                <span class="faint" style="font-size:11px">评论不需要审核，但会被举报与移除。</span>
-              </div>
-              <div class="form-error" hidden></div>
-            </form>`
-          : me
-            ? `<p class="comment-login-note">${state.onboarding && state.onboarding.fullRemaining ? `再通过 ${state.onboarding.fullRemaining} 天打卡，解锁评论与回复。` : '完成十日打卡后解锁评论。'}</p>`
-            : `<p class="comment-login-note"><a href="#/login?next=${encodeURIComponent(`/work/${post.id}`)}">登录</a>后参与评论区。</p>`
-      }
     </section>`;
 }
 
@@ -159,39 +164,75 @@ export async function renderWork(root, id) {
 
   document.title = `${post.title} · 初屿`;
 
-  root.innerHTML = `
-    <div class="work-page container">
-      <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
+  const reviewInfoHtml = `
+    <div class="review-sheet">
       ${hiddenNote}
       ${statusNote}
-      <div class="work-layout">
-        <div>
-          <div class="work-canvas" data-zoom>
-            <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}">
-          </div>
-          <div class="work-social">
-            <button class="like-btn ${post.liked ? 'is-active' : ''}" type="button" data-like-post ${likeAllowed ? '' : 'disabled'} title="${likeAllowed ? '点赞' : '通过 4 天打卡后可以点赞'}">
-              ${icon('heart')}<span>${post.liked ? '已点赞' : '点赞'}</span><b data-like-count>${post.likeCount || 0}</b>
-            </button>
-            <button class="favorite-btn ${post.favorited ? 'is-active' : ''}" type="button" data-favorite ${fullAllowed ? '' : 'disabled'} title="${fullAllowed ? '收藏' : '通过 10 天打卡后可以收藏'}">
-              ${icon('book')}<span>${post.favorited ? '已收藏' : '收藏'}</span><b data-favorite-count>${post.favoriteCount || 0}</b>
-            </button>
-            <span class="work-social__stat">${icon('send')} <span data-comment-total>${post.commentCount || 0}</span> 条评论</span>
-            <button class="link-btn" type="button" data-report-post>${icon('alert')} 举报这幅作品</button>
-          </div>
+      <div class="review-sheet__row">
+        <span>当前状态</span>
+        <b>${post.status === 'approved' ? '已通过审核' : post.status === 'pending' ? '等待审核' : '未通过审核'}</b>
+      </div>
+      ${
+        post.status === 'approved'
+          ? `<div class="review-sheet__row"><span>审核人</span><b>${escapeHtml(post.reviewerName || '审核团队')}</b></div>
+             <div class="review-sheet__row"><span>审核时间</span><b>${formatDate(post.reviewedAt)}</b></div>`
+          : ''
+      }
+      ${
+        post.reviewHistory && post.reviewHistory.length
+          ? `<div class="review-record">
+              <h4>审核记录</h4>
+              ${post.reviewHistory
+                .slice()
+                .reverse()
+                .map(
+                  (entry) => `<div class="review-record__item">
+                    <span>${escapeHtml(entry.reviewerName || '审核团队')}</span>
+                    <b class="review-record__decision review-record__decision--${escapeHtml(entry.decision)}">${entry.decision === 'approve' ? '通过' : entry.decision === 'reject' ? '驳回' : '移除'}</b>
+                    <time>${formatDate(entry.at, true)}</time>
+                    ${entry.note ? `<p>${escapeHtml(entry.note)}</p>` : ''}
+                  </div>`,
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
+      <div class="work-meta">
+        <span>HUIYU · ${escapeHtml(post.id.toUpperCase())}</span>
+      </div>
+      ${
+        isAdmin
+          ? `<div class="admin-work-actions">
+              <button class="link-btn link-btn--danger" type="button" data-admin-delete-post>${icon('trash')}删除这幅作品</button>
+              <span>屿主操作 · 不可恢复</span>
+            </div>`
+          : ''
+      }
+      ${
+        canReview
+          ? `<div style="margin-top:18px"><a class="btn btn--ghost btn--small" href="#/review?tab=posts">去审核台处理 ${icon('arrow-right')}</a></div>`
+          : ''
+      }
+    </div>`;
+
+  root.innerHTML = `
+    <div class="work-page container">
+      <div class="work-topbar">
+        <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
+        <button class="icon-btn work-review-btn ${post.status !== 'approved' || post.author.hideWorks ? 'has-alert' : ''}" type="button" data-review-info aria-label="审核信息" title="审核信息">
+          ${icon('shield')}
+        </button>
+      </div>
+      <article class="work-main">
+        <div class="work-canvas" data-zoom>
+          <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}">
         </div>
-        <aside class="work-info">
-          <span class="work-cat">${categoryName(post.category)} · ${formatDate(post.createdAt)}</span>
-          <h1 class="work-title">${escapeHtml(post.title)}</h1>
-          <div class="work-author">
-            ${avatarHtml(post.author)}
-            <div class="work-author__text">
-              <a class="work-author__name" href="#/u/${escapeHtml(post.author.id)}">${escapeHtml(post.author.nickname)}</a>
-              <span class="work-author__handle">@${escapeHtml(post.author.username || '')}</span>
-              <span class="work-author__bio">${escapeHtml(post.author.bio || '这位岛民还没有写简介。')}</span>
-            </div>
+        <div class="work-under">
+          <div class="work-under__eyebrow">
+            <span class="work-cat">${categoryName(post.category)} · ${formatDate(post.createdAt)}</span>
             ${post.status !== 'approved' ? statusChip(post.status) : ''}
           </div>
+          <h1 class="work-title">${escapeHtml(post.title)}</h1>
           ${
             post.description
               ? `<p class="work-desc">${escapeHtml(post.description)}</p>`
@@ -204,52 +245,33 @@ export async function renderWork(root, id) {
                   .join('')}</div>`
               : ''
           }
-          ${
-            post.reviewHistory && post.reviewHistory.length
-              ? `<div class="review-record">
-                  <h4>审核记录</h4>
-                  ${post.reviewHistory
-                    .slice()
-                    .reverse()
-                    .map(
-                      (entry) => `<div class="review-record__item">
-                        <span>${escapeHtml(entry.reviewerName || '审核团队')}</span>
-                        <b class="review-record__decision review-record__decision--${escapeHtml(entry.decision)}">${entry.decision === 'approve' ? '通过' : entry.decision === 'reject' ? '驳回' : '移除'}</b>
-                        <time>${formatDate(entry.at, true)}</time>
-                        ${entry.note ? `<p>${escapeHtml(entry.note)}</p>` : ''}
-                      </div>`,
-                    )
-                    .join('')}
-                </div>`
-              : ''
-          }
-          <div class="work-meta">
-            <span>${post.status === 'approved' ? `审核：${escapeHtml(post.reviewerName || '审核团队')} · ${formatDate(post.reviewedAt)}` : '尚未公开'}</span>
-            <span>HUIYU · ${escapeHtml(post.id.toUpperCase())}</span>
+          <div class="work-author">
+            ${avatarHtml(post.author, 'avatar--sm')}
+            <div class="work-author__text">
+              <a class="work-author__name" href="#/u/${escapeHtml(post.author.id)}">${escapeHtml(post.author.nickname)}</a>
+              <span class="work-author__bio">${escapeHtml(post.author.bio || '这位岛民还没有写简介。')}</span>
+            </div>
+            ${
+              me && !own
+                ? `<div class="work-author-actions">
+                    ${fullAllowed ? `<a class="link-btn" href="#/messages/${escapeHtml(post.author.id)}">${icon('send')}私信</a>` : ''}
+                    <button class="link-btn" type="button" data-report-post>举报</button>
+                  </div>`
+                : ''
+            }
           </div>
-          ${
-            isAdmin
-              ? `<div class="admin-work-actions">
-                  <button class="link-btn link-btn--danger" type="button" data-admin-delete-post>${icon('trash')}删除这幅作品</button>
-                  <span>屿主操作 · 不可恢复</span>
-                </div>`
-              : ''
-          }
-          ${
-            canReview
-              ? `<div style="margin-top:22px"><a class="btn btn--ghost btn--small" href="#/review?tab=posts">去审核台处理 ${icon('arrow-right')}</a></div>`
-              : ''
-          }
-          ${
-            me && !own
-              ? `<div class="work-author-actions">
-                  ${fullAllowed ? `<a class="link-btn" href="#/messages/${escapeHtml(post.author.id)}">${icon('send')}私信作者</a>` : ''}
-                  <button class="link-btn" type="button" data-report-post>举报</button>
-                </div>`
-              : ''
-          }
-        </aside>
-      </div>
+          <div class="work-social">
+            <button class="like-btn ${post.liked ? 'is-active' : ''}" type="button" data-like-post ${likeAllowed ? '' : 'disabled'} title="${likeAllowed ? '点赞' : '通过 4 天打卡后可以点赞'}">
+              ${icon('heart')}<span>${post.liked ? '已点赞' : '点赞'}</span><b data-like-count>${post.likeCount || 0}</b>
+            </button>
+            <button class="favorite-btn ${post.favorited ? 'is-active' : ''}" type="button" data-favorite ${fullAllowed ? '' : 'disabled'} title="${fullAllowed ? '收藏' : '通过 10 天打卡后可以收藏'}">
+              ${icon('book')}<span>${post.favorited ? '已收藏' : '收藏'}</span><b data-favorite-count>${post.favoriteCount || 0}</b>
+            </button>
+            <span class="work-social__stat">${icon('send')} <span data-comment-total>${post.commentCount || 0}</span> 条评论</span>
+            <button class="link-btn" type="button" data-report-post>${icon('alert')} 举报</button>
+          </div>
+        </div>
+      </article>
 
       ${post.status === 'approved' ? commentsHtml(commentData.comments, commentData.total, commentData.sort, post) : ''}
 
@@ -278,6 +300,33 @@ export async function renderWork(root, id) {
 
   const canvas = root.querySelector('[data-zoom]');
   if (canvas) canvas.addEventListener('click', () => lightbox(post.image, post.title));
+
+  root.querySelector('[data-review-info]')?.addEventListener('click', () => {
+    openModal({
+      title: '作品信息',
+      subtitle: '审核状态、审核记录与作品编号。',
+      body: reviewInfoHtml,
+      onMount(modal, close) {
+        modal.querySelector('[data-admin-delete-post]')?.addEventListener('click', async () => {
+          const ok = await confirmDialog({
+            title: `删除《${post.title}》？`,
+            message: '作品会立即从画廊和作者的作品列表移除，这个操作不可恢复。',
+            confirmText: '确认删除',
+            danger: true,
+          });
+          if (!ok) return;
+          try {
+            await api(`/api/posts/${encodeURIComponent(post.id)}`, { method: 'DELETE' });
+            close();
+            toast('作品已删除。', 'success');
+            navigate('/');
+          } catch (error) {
+            toast(error.message, 'error');
+          }
+        });
+      },
+    });
+  });
 
   root.querySelectorAll('[data-report-post]').forEach((button) => {
     button.addEventListener('click', () => {

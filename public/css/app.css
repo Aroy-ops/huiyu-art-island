@@ -12537,3 +12537,408 @@ body::before {
     font-size: 11px;
   }
 }
+
+/* ---------------- v39 · 作品详情：无框画作 + 小红书式信息 + 独立评论区 ---------------- */
+
+.work-page {
+  max-width: 920px;
+  padding-top: 18px;
+}
+
+.work-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.work-review-btn.has-alert {
+  position: relative;
+  color: var(--ochre);
+}
+
+.work-review-btn.has-alert::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 5px;
+  height: 5px;
+  background: var(--cinnabar);
+}
+
+.work-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.work-canvas {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  cursor: zoom-in;
+}
+
+.work-canvas img {
+  display: block;
+  width: 100%;
+  max-height: 82vh;
+  margin: 0 auto;
+  object-fit: contain;
+  background: transparent !important;
+}
+
+.work-under {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 22px 0 8px;
+}
+
+.work-under__eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.work-under .work-cat {
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+}
+
+.work-under .work-title {
+  margin-top: 9px;
+  font-family: var(--font-pixel);
+  font-size: clamp(25px, 3.4vw, 36px);
+  line-height: 1.4;
+}
+
+.work-under .work-desc {
+  margin-top: 10px;
+  font-size: 13.5px;
+  line-height: 1.9;
+}
+
+.work-under .work-tags {
+  margin-top: 14px;
+}
+
+.work-under .work-author {
+  margin-top: 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.work-under .work-author__bio {
+  max-width: 100%;
+}
+
+.work-under .work-social {
+  margin-top: 14px;
+}
+
+.work-author-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+/* 评论区：和作品内容明显分层 */
+.comments-section {
+  max-width: 760px;
+  margin: 30px auto 0;
+  padding: 24px 20px 26px;
+  background: #0b0b0e;
+  border: 1px solid rgba(238, 229, 211, 0.14);
+  border-radius: 0;
+}
+
+.comment-heading {
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.comment-heading h2 {
+  font-family: var(--font-pixel);
+  font-size: 19px;
+  font-weight: 400;
+}
+
+.comment-heading h2 span {
+  margin-left: 5px;
+  color: var(--ink-faint);
+  font-family: var(--font-latin);
+  font-size: 12px;
+}
+
+.comment-heading p {
+  margin-top: 5px;
+  font-size: 10px;
+}
+
+.comment-sort {
+  border-radius: 0;
+  background: transparent;
+}
+
+.comment-sort button {
+  border-radius: 0;
+}
+
+.comment-sort button.is-active {
+  background: var(--ochre);
+  color: #050506;
+}
+
+.comment-composer {
+  margin: 0 0 8px;
+}
+
+.comment-form {
+  border: 0;
+  background: transparent;
+}
+
+.comment-form--top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.comment-form--top .avatar {
+  margin-top: 2px;
+}
+
+.comment-form__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-form--top .textarea {
+  min-height: 74px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  background: #08080a;
+  font-size: 12.5px;
+}
+
+.comment-form--top .form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 7px;
+}
+
+.comment-form--top .form-actions .faint {
+  font-size: 9.5px;
+}
+
+.comment-list {
+  margin-top: 4px;
+}
+
+.comment-thread {
+  border-bottom: 1px solid rgba(238, 229, 211, 0.1);
+}
+
+.comment-thread:last-child {
+  border-bottom: 0;
+}
+
+.comment-thread .comment-item {
+  padding: 15px 0;
+}
+
+.comment-item {
+  gap: 10px;
+}
+
+.comment-head {
+  align-items: baseline;
+}
+
+.comment-name {
+  font-family: var(--font-display);
+  font-size: 13px;
+}
+
+.comment-handle,
+.comment-time {
+  font-size: 9px;
+}
+
+.comment-content {
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.comment-actions {
+  margin-top: 6px;
+  gap: 13px;
+}
+
+.comment-actions .link-btn,
+.comment-like {
+  font-size: 10px;
+}
+
+.comment-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 34px 12px 26px;
+  text-align: center;
+}
+
+.comment-empty > span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 3px;
+  border: 1px solid var(--line);
+  color: var(--ink-faint);
+}
+
+.comment-empty .icon {
+  width: 19px;
+  height: 19px;
+}
+
+.comment-empty strong {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.comment-empty p {
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.comment-login-note {
+  padding: 12px 0 4px;
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.review-sheet__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.review-sheet__row span {
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+.review-sheet__row b {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.work-meta {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 900px) {
+  .work-page {
+    padding-top: 0;
+  }
+
+  body.mobile-immersive .work-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 290;
+    min-height: 50px;
+    margin: 0 -4px 8px;
+    padding: 4px;
+    background: rgba(5, 5, 6, 0.96);
+    border-bottom: 1px solid rgba(238, 229, 211, 0.14);
+    backdrop-filter: blur(16px);
+  }
+
+  .work-topbar .back-link {
+    font-size: 10px;
+  }
+
+  .work-canvas img {
+    max-height: none;
+    width: 100%;
+  }
+
+  .work-under {
+    padding-top: 16px;
+  }
+
+  .work-under .work-title {
+    font-size: 23px;
+  }
+
+  .work-under .work-desc {
+    font-size: 13px;
+  }
+
+  .work-under .work-author {
+    flex-wrap: wrap;
+  }
+
+  .work-author-actions {
+    width: 100%;
+    margin-left: 35px;
+  }
+
+  .work-under .work-social {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+
+  .comments-section {
+    margin: 22px -8px 0;
+    padding: 18px 12px 20px;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .comment-form--top {
+    padding-top: 8px;
+  }
+
+  .comment-form--top .form-actions {
+    align-items: flex-end;
+  }
+
+  .comment-form--top .form-actions .faint {
+    max-width: 170px;
+    line-height: 1.5;
+  }
+
+  .comment-heading h2 {
+    font-size: 17px;
+  }
+}
+
+/* 手机端不显示页脚，避免每次滑到底部出现大段链接 */
+@media (max-width: 900px) {
+  .site-footer {
+    display: none !important;
+  }
+}
