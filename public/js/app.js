@@ -30,6 +30,8 @@ import { renderBestowals } from './views/bestowals.js';
 import { renderExecutions } from './views/executions.js';
 import { renderWorship } from './views/worship.js';
 import { renderOcs } from './views/ocs.js';
+import { renderMoments } from './views/moments.js';
+import { renderLobby } from './views/lobby.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
@@ -65,6 +67,8 @@ function navHtml() {
         <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
         <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
         <a class="dropdown-item" href="#/ocs">${icon('user')}人物</a>
+        <a class="dropdown-item" href="#/moments">${icon('spark')}动态</a>
+        <a class="dropdown-item" href="#/lobby">${icon('send')}聊天大厅</a>
         <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台</a>
         <a class="dropdown-item" href="#/worship">${icon('user')}朝拜</a>
         <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
@@ -174,6 +178,8 @@ function headerTemplate() {
             <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
             <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
             <a class="dropdown-item" href="#/ocs">${icon('user')}人物</a>
+            <a class="dropdown-item" href="#/moments">${icon('spark')}动态</a>
+            <a class="dropdown-item" href="#/lobby">${icon('send')}聊天大厅</a>
             <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台</a>
             <a class="dropdown-item" href="#/worship">${icon('user')}朝拜</a>
             <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
@@ -214,6 +220,8 @@ function headerTemplate() {
       <a class="${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿</a>
       <a class="${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学</a>
       <a class="${pathname === '/bestowals' ? 'is-active' : ''}" href="#/bestowals">馈赠</a>
+      <a class="${pathname === '/moments' ? 'is-active' : ''}" href="#/moments">动态</a>
+      <a class="${pathname === '/lobby' ? 'is-active' : ''}" href="#/lobby">大厅</a>
       <a class="${pathname === '/events' ? 'is-active' : ''}" href="#/events">活动</a>
       <a class="${pathname === '/tags' ? 'is-active' : ''}" href="#/tags">标签</a>
       <a class="${pathname === '/executions' ? 'is-active' : ''}" href="#/executions">处刑</a>
@@ -274,7 +282,14 @@ function footerTemplate() {
           <span>入屿者，痕皆判。</span>
         </div>
       </div>
-    </footer>`;
+    </footer>
+    <nav class="mobile-douyin-nav" aria-label="手机主导航">
+      <a class="${pathname === '/' ? 'is-active' : ''}" href="#/">${icon('home')}<span>首页</span></a>
+      <a class="${pathname === '/moments' ? 'is-active' : ''}" href="#/moments">${icon('spark')}<span>动态</span></a>
+      <a class="mobile-douyin-add" href="${me ? '#/studio' : '#/login'}" aria-label="发布作品">${icon('plus')}</a>
+      <a class="${pathname === '/messages' || pathname.startsWith('/messages/') ? 'is-active' : ''}" href="${me ? '#/messages' : '#/login'}">${icon('send')}<span>消息</span></a>
+      <a class="${pathname === '/settings' || pathname.startsWith('/u/') ? 'is-active' : ''}" href="${me ? `#/u/${me.id}` : '#/login'}">${icon('user')}<span>我的</span></a>
+    </nav>`;
 }
 
 function maybeShowAnnouncement() {
@@ -665,6 +680,18 @@ async function routeView() {
     if (!requireLogin('/ocs')) return;
     setTitle('人物');
     await renderOcs(root);
+    return;
+  }
+  if (pathname === '/moments') {
+    if (!requireLogin('/moments')) return;
+    setTitle('动态');
+    await renderMoments(root);
+    return;
+  }
+  if (pathname === '/lobby') {
+    if (!requireLogin('/lobby')) return;
+    setTitle('聊天大厅');
+    await renderLobby(root);
     return;
   }
   if (pathname === '/tags') {
