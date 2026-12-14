@@ -50,7 +50,8 @@ export async function renderLobby(root) {
   if (!root.isConnected) return;
   root.innerHTML = `
     <div class="page container container--narrow">
-      <div class="page-head">
+      <div class="page-head mobile-page-head">
+        <a class="mobile-page-back" href="#/" aria-label="回到首页">${icon('arrow-left')}</a>
         <div><span class="eyebrow">Island lobby</span><h1>聊天大厅</h1></div>
         <div class="page-head__side"><button class="icon-btn" type="button" data-lobby-refresh aria-label="刷新大厅">${icon('refresh')}</button></div>
       </div>

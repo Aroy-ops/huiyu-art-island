@@ -12027,3 +12027,192 @@ body::before {
 .thread-item[hidden] {
   display: none !important;
 }
+
+/* ---------------- v37 · 手机沉浸式消息 / 动态 / 我的 ---------------- */
+
+.mobile-appbar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  body.mobile-immersive .site-header,
+  body.mobile-immersive .mobile-section-nav {
+    display: none !important;
+  }
+
+  .mobile-appbar {
+    position: sticky;
+    top: 0;
+    z-index: 290;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 52px;
+    padding: 0 2px;
+    margin-bottom: 8px;
+    background: rgba(5, 5, 6, 0.96);
+    border-bottom: 1px solid rgba(238, 229, 211, 0.14);
+    backdrop-filter: blur(16px);
+  }
+
+  .mobile-appbar h1 {
+    flex: 1;
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: 17px;
+    font-weight: 400;
+    text-align: center;
+  }
+
+  .mobile-appbar a {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    color: var(--ink-soft);
+  }
+
+  .mobile-appbar a .icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  body.mobile-immersive .page-head.mobile-page-head {
+    position: sticky;
+    top: 0;
+    z-index: 290;
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    margin: 0 0 8px;
+    padding: 4px 0;
+    background: rgba(5, 5, 6, 0.96);
+    border-bottom: 1px solid rgba(238, 229, 211, 0.14);
+    backdrop-filter: blur(16px);
+  }
+
+  body.mobile-immersive .page-head.mobile-page-head .eyebrow {
+    display: none;
+  }
+
+  body.mobile-immersive .page-head.mobile-page-head h1 {
+    font-size: 17px;
+  }
+
+  body.mobile-immersive .page-head.mobile-page-head .page-head__side {
+    margin-left: auto;
+  }
+
+  body.mobile-immersive .messages-heading {
+    position: sticky;
+    top: 0;
+    z-index: 290;
+    min-height: 52px;
+    margin: 0 0 8px;
+    padding: 4px 0;
+    background: rgba(5, 5, 6, 0.96);
+    border-bottom: 1px solid rgba(238, 229, 211, 0.14);
+    backdrop-filter: blur(16px);
+  }
+
+  body.mobile-immersive .messages-heading .eyebrow {
+    display: none;
+  }
+
+  body.mobile-immersive .messages-heading h1 {
+    margin: 0;
+    font-size: 17px;
+  }
+
+  body.mobile-immersive .page > .back-link {
+    display: none;
+  }
+
+  body.mobile-immersive .profile-hero {
+    padding-top: 4px;
+  }
+
+  body.mobile-immersive .conversation-bar {
+    top: 0;
+    z-index: 295;
+  }
+
+  body.mobile-fullscreen .mobile-douyin-nav {
+    display: none !important;
+  }
+
+  body.mobile-fullscreen {
+    padding-bottom: 0 !important;
+  }
+
+  body.mobile-fullscreen .conversation-page {
+    padding-bottom: 90px;
+  }
+
+  body.mobile-fullscreen .conversation-intro {
+    padding: 10px 8px 8px;
+  }
+
+  body.mobile-fullscreen .conversation-intro p {
+    display: none;
+  }
+
+  body.mobile-fullscreen .conversation-intro h2 {
+    font-size: 14px;
+  }
+
+  body.mobile-fullscreen .conversation-page .message-list {
+    max-height: calc(100dvh - 190px);
+    min-height: 45dvh;
+    padding-bottom: 86px;
+  }
+
+  body.mobile-fullscreen .message-form.conversation-composer {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: 310;
+    width: auto;
+    max-width: 740px;
+    margin: 0 auto;
+    padding: 6px;
+    border-radius: 24px;
+    background: rgba(20, 20, 22, 0.97);
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
+  }
+
+  body.mobile-fullscreen .conversation-composer .textarea {
+    border-radius: 18px;
+    padding: 9px 12px;
+  }
+
+  body.mobile-fullscreen .composer-send {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.mobile-page-back {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mobile-page-back {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    color: var(--ink-soft);
+  }
+
+  .mobile-page-back .icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  body.mobile-immersive .page-head.mobile-page-head > div {
+    min-width: 0;
+  }
+}

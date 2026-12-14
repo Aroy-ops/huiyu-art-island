@@ -58,7 +58,7 @@ export async function renderMoments(root) {
   if (!root.isConnected) return;
   root.innerHTML = `
     <div class="page container container--narrow">
-      <div class="page-head">
+      <div class="page-head mobile-page-head">
         <div><span class="eyebrow">Island feed</span><h1>动态</h1></div>
         <div class="page-head__side"><button class="icon-btn" type="button" data-moments-refresh aria-label="刷新动态">${icon('refresh')}</button></div>
       </div>

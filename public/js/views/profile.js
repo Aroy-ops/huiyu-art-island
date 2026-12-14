@@ -41,6 +41,11 @@ export async function renderProfile(root, id) {
 
   root.innerHTML = `
     <div class="page container">
+      <header class="mobile-appbar">
+        <a href="#/" aria-label="回到首页">${icon('arrow-left')}</a>
+        <h1>${own ? '我的' : escapeHtml(user.nickname)}</h1>
+        ${own ? `<a href="#/settings" aria-label="设置">${icon('settings')}</a>` : '<span></span>'}
+      </header>
       <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
       <div class="profile-hero">
         ${avatarHtml(user, 'avatar--lg')}

@@ -546,6 +546,20 @@ function renderError(root, error) {
 async function routeView() {
   const { pathname, query } = parseLocation();
   const root = document.getElementById('app');
+  const mobile = window.matchMedia('(max-width: 900px)').matches;
+  const immersive =
+    mobile &&
+    (pathname === '/moments' ||
+      pathname === '/messages' ||
+      pathname.startsWith('/messages/') ||
+      pathname === '/lobby' ||
+      pathname.startsWith('/u/'));
+  const fullscreen =
+    mobile &&
+    (pathname.startsWith('/messages/') ||
+      pathname === '/lobby');
+  document.body.classList.toggle('mobile-immersive', immersive);
+  document.body.classList.toggle('mobile-fullscreen', fullscreen);
   closeAllPanels();
   renderHeader();
   root.innerHTML = '';
