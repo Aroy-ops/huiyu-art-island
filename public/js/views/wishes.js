@@ -247,22 +247,6 @@ export async function renderWishes(root) {
           }
         </section>
         <aside class="wish-aside">
-          <div class="rules-mini">
-            <h4>${icon('eye')}关于匿名</h4>
-            <ul>
-              <li>许愿时可以匿名，其他人看不到你的账号。</li>
-              <li>送出恩赐时也可以匿名；匿名的恩赐连许愿者也不会看到你的账号。</li>
-              <li>私下恩赐只有许愿者和屿主可见。</li>
-            </ul>
-          </div>
-          <div class="rules-mini">
-            <h4>${icon('heart')}关于恩赐</h4>
-            <ul>
-              <li>可以写一句话，也可以只投入一张图片。</li>
-              <li>选择「公开展示」会出现在愿望下方。</li>
-              <li>选择「只给许愿的人看」只有许愿者能收到。</li>
-            </ul>
-          </div>
           <figure class="wish-priest-outside" data-character="priest">
             <img src="/priest.png?v=4" alt="神父">
           </figure>

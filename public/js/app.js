@@ -212,10 +212,7 @@ function headerTemplate() {
       ${me && me.isNpc ? `<div class="npc-mode-banner">正在以 NPC「${escapeHtml(me.nickname)}」身份操作 <button type="button" data-stop-npc>退出 NPC 模式</button></div>` : ''}
     </header>
     <nav class="mobile-section-nav" aria-label="手机板块">
-      <a class="${pathname === '/' && !mobileCategory ? 'is-active' : ''}" href="#/">画作</a>
-      <a class="${pathname === '/' && mobileCategory === 'fanart' ? 'is-active' : ''}" href="#/?category=fanart">同人</a>
-      <a class="${pathname === '/' && mobileCategory === 'oc' ? 'is-active' : ''}" href="#/?category=oc">OC</a>
-      <a class="${pathname === '/' && mobileCategory === 'art' ? 'is-active' : ''}" href="#/?category=art">艺术</a>
+      <a class="${pathname === '/' ? 'is-active' : ''}" href="#/">画作</a>
       <a class="${pathname === '/ocs' ? 'is-active' : ''}" href="#/ocs">人物</a>
       <a class="${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿</a>
       <a class="${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学</a>
@@ -553,11 +550,13 @@ async function routeView() {
       pathname === '/messages' ||
       pathname.startsWith('/messages/') ||
       pathname === '/lobby' ||
+      pathname.startsWith('/work/') ||
       pathname.startsWith('/u/'));
   const fullscreen =
     mobile &&
     (pathname.startsWith('/messages/') ||
-      pathname === '/lobby');
+      pathname === '/lobby' ||
+      pathname.startsWith('/work/'));
   document.body.classList.toggle('mobile-immersive', immersive);
   document.body.classList.toggle('mobile-fullscreen', fullscreen);
   closeAllPanels();

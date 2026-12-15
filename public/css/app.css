@@ -13357,3 +13357,158 @@ button:focus:not(:focus-visible),
 .dropzone.has-image .dropzone__icon {
   display: none;
 }
+
+/* ---------------- v43 · 手机作品页 / 评论区 / 回复修复 ---------------- */
+
+.work-mobile-bar {
+  display: none;
+}
+
+/* 手机首页作品卡片更干净 */
+@media (max-width: 900px) {
+  .gallery-card__cat,
+  .gallery-card__meta {
+    display: none !important;
+  }
+
+  .gallery-card__body {
+    padding: 8px 2px 12px;
+  }
+
+  .gallery-card__title {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+.gallery-shell {
+  grid-template-columns: minmax(0, 1fr) 288px;
+  gap: 34px;
+}
+
+body.mobile-fullscreen .work-page {
+  padding-bottom: 76px;
+}
+
+@media (max-width: 900px) {
+  .gallery-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .work-under .work-social {
+    display: none;
+  }
+
+  .work-mobile-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 310;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 58px;
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+    background: rgba(5, 5, 6, 0.98);
+    border-top: 1px solid rgba(238, 229, 211, 0.2);
+    backdrop-filter: blur(16px);
+  }
+
+  .work-mobile-comment {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #0c0c0f;
+    color: var(--ink-faint);
+    font-size: 11px;
+    text-align: left;
+  }
+
+  .work-mobile-comment .icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .work-mobile-comment span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .work-mobile-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 35px;
+    height: 38px;
+    padding: 0 5px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-latin);
+    font-size: 11px;
+  }
+
+  .work-mobile-action .icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .work-mobile-action.is-active {
+    color: var(--ochre);
+  }
+
+  .work-page .comments-section {
+    background: #111114;
+    border-top: 2px solid rgba(231, 199, 106, 0.55);
+    border-bottom: 1px solid rgba(238, 229, 211, 0.16);
+  }
+}
+
+/* 回复输入区和被回复内容分层 */
+.reply-form {
+  margin: 12px 0 4px;
+  padding: 11px;
+  border: 1px solid rgba(238, 229, 211, 0.2);
+  border-left: 3px solid var(--ochre);
+  background: #08080a;
+}
+
+.reply-form__to {
+  margin-bottom: 7px;
+  color: var(--ochre);
+  font-size: 10px;
+}
+
+.reply-form textarea {
+  min-height: 68px;
+  font-size: 12.5px;
+  background: transparent;
+}
+
+.comment-item--reply {
+  margin-left: 38px;
+  padding: 12px 12px 12px 10px !important;
+  border-left: 2px solid rgba(231, 199, 106, 0.45) !important;
+  border-bottom: 1px solid rgba(238, 229, 211, 0.08) !important;
+  background: rgba(238, 229, 211, 0.025);
+}
+
+.comment-item--reply .comment-item {
+  margin-left: 0;
+}
+
+.comment-item--reply .comment-name {
+  color: var(--ink-2);
+}
+
+.comment-item--reply .comment-actions {
+  margin-top: 5px;
+}

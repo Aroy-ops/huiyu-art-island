@@ -272,6 +272,18 @@ export async function renderWork(root, id) {
           </div>
         </div>
       </article>
+      <div class="work-mobile-bar">
+        <button class="work-mobile-comment" type="button" data-scroll-comments>${icon('send')}<span>说点什么…</span></button>
+        <button class="work-mobile-action ${post.liked ? 'is-active' : ''}" type="button" data-like-post ${likeAllowed ? '' : 'disabled'}>
+          ${icon('heart')}<b data-like-count>${post.likeCount || 0}</b>
+        </button>
+        <button class="work-mobile-action ${post.favorited ? 'is-active' : ''}" type="button" data-favorite ${fullAllowed ? '' : 'disabled'}>
+          ${icon('book')}<b data-favorite-count>${post.favoriteCount || 0}</b>
+        </button>
+        <button class="work-mobile-action" type="button" data-scroll-comments>
+          ${icon('send')}<b data-comment-total>${post.commentCount || 0}</b>
+        </button>
+      </div>
 
       ${post.status === 'approved' ? commentsHtml(commentData.comments, commentData.total, commentData.sort, post) : ''}
 
@@ -358,8 +370,7 @@ export async function renderWork(root, id) {
     });
   }
 
-  const likeButton = root.querySelector('[data-like-post]');
-  if (likeButton) {
+  root.querySelectorAll('[data-like-post]').forEach((likeButton) => {
     likeButton.addEventListener('click', async () => {
       if (!me) {
         navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
@@ -375,18 +386,22 @@ export async function renderWork(root, id) {
         post.liked = result.liked;
         post.likeCount = result.count;
         likeButton.classList.toggle('is-active', result.liked);
-        likeButton.querySelector('span').textContent = result.liked ? '已点赞' : '点赞';
-        likeButton.querySelector('[data-like-count]').textContent = result.count;
+        root.querySelectorAll('[data-like-post]').forEach((button) => {
+          button.classList.toggle('is-active', result.liked);
+          const label = button.querySelector('span');
+          if (label) label.textContent = result.liked ? '已点赞' : '点赞';
+          const count = button.querySelector('[data-like-count]');
+          if (count) count.textContent = result.count;
+        });
       } catch (error) {
         toast(error.message, 'error');
       } finally {
         likeButton.disabled = false;
       }
     });
-  }
+  });
 
-  const favoriteButton = root.querySelector('[data-favorite]');
-  if (favoriteButton) {
+  root.querySelectorAll('[data-favorite]').forEach((favoriteButton) => {
     favoriteButton.addEventListener('click', async () => {
       if (!me) {
         navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
@@ -402,15 +417,26 @@ export async function renderWork(root, id) {
         post.favorited = result.favorited;
         post.favoriteCount = result.count;
         favoriteButton.classList.toggle('is-active', result.favorited);
-        favoriteButton.querySelector('span').textContent = result.favorited ? '已收藏' : '收藏';
-        favoriteButton.querySelector('[data-favorite-count]').textContent = result.count;
+        root.querySelectorAll('[data-favorite]').forEach((button) => {
+          button.classList.toggle('is-active', result.favorited);
+          const label = button.querySelector('span');
+          if (label) label.textContent = result.favorited ? '已收藏' : '收藏';
+          const count = button.querySelector('[data-favorite-count]');
+          if (count) count.textContent = result.count;
+        });
       } catch (error) {
         toast(error.message, 'error');
       } finally {
         favoriteButton.disabled = false;
       }
     });
-  }
+  });
+
+  root.querySelectorAll('[data-scroll-comments]').forEach((button) => {
+    button.addEventListener('click', () => {
+      root.querySelector('#comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
 
   if (post.status === 'approved') {
     initComments(root, post, commentData);
@@ -481,10 +507,12 @@ function initComments(root, post, initial) {
         const form = document.createElement('form');
         form.className = 'reply-form';
         form.innerHTML = `
-          <textarea class="textarea" name="content" maxlength="500" placeholder="回复 ${escapeHtml(button.dataset.replyName)}…" required></textarea>
+          <div class="reply-form__to">回复 @${escapeHtml(button.dataset.replyName)}</div>
+          <textarea class="textarea" name="content" maxlength="500" placeholder="写下回复…" required></textarea>
           <div class="form-actions"><button class="btn btn--cinnabar btn--small" type="submit">回复</button><button class="link-btn" type="button" data-cancel-reply>取消</button></div>
           <div class="form-error" hidden></div>`;
-        item.appendChild(form);
+        const main = item.querySelector('.comment-main');
+        (main || item).appendChild(form);
         const textarea = form.querySelector('textarea');
         textarea.focus();
         form.querySelector('[data-cancel-reply]').addEventListener('click', () => form.remove());

@@ -124,7 +124,8 @@ export async function renderHome(root, query) {
   const tag = (query.get('tag') || '').trim();
   const page = Math.max(1, Number.parseInt(query.get('page') || '1', 10) || 1);
   const isMobile = window.matchMedia('(max-width: 900px)').matches;
-  const showHero = !isMobile && !q && !category && !tag && page === 1;
+  const showHero = false;
+  const showBack = !isMobile && Boolean(q || category || tag);
 
   if (!canView()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
@@ -191,34 +192,14 @@ export async function renderHome(root, query) {
         : '';
 
   root.innerHTML = `
-    ${showHero ? heroHtml(stats) : ''}
     <section class="gallery-section" id="gallery">
       <div class="container">
         ${
-          showHero
-            ? ''
-            : `<div class="back-home-wrap" style="padding:22px 0 0"><a class="back-link" href="#/">${icon('arrow-left')}回到首页</a></div>`
+          showBack
+            ? `<div class="back-home-wrap" style="padding:22px 0 0"><a class="back-link" href="#/">${icon('arrow-left')}回到首页</a></div>`
+            : ''
         }
         <div class="gallery-shell">
-          <aside class="category-rail" aria-label="画廊分类">
-            <span class="rail-eyebrow">Browse</span>
-            <h3>分类</h3>
-            <div class="rail-links">${categoryRail}</div>
-            <div class="rail-rule"></div>
-            <span class="rail-eyebrow">Discover</span>
-            <a class="rail-link ${tag ? 'is-active' : ''}" href="#/tags"><span>标签</span>${icon('arrow-right')}</a>
-            <a class="rail-link" href="#/events"><span>活动</span>${icon('arrow-right')}</a>
-            <a class="rail-link" href="#/wishes"><span>许愿</span>${icon('arrow-right')}</a>
-            <a class="rail-link" href="#/teaching"><span>教学</span>${icon('arrow-right')}</a>
-            <a class="rail-link" href="#/bestowals"><span>馈赠</span>${icon('arrow-right')}</a>
-            <a class="rail-link" href="#/executions"><span>处刑</span>${icon('arrow-right')}</a>
-            <a class="rail-link" href="#/jobs"><span>岗位</span>${icon('arrow-right')}</a>
-            <div class="rail-note">
-              <span>${icon('spark')}</span>
-              <p>所有作品先审后发。<br>禁止 AI、搬运与截图外传。</p>
-              <a href="#/announcements">社区公告 →</a>
-            </div>
-          </aside>
           <div class="gallery-main">
             <div class="section-head" style="${showHero ? '' : 'margin-top:6px'}">
               <div>
