@@ -184,6 +184,7 @@ export function confirmDialog({
         });
       },
     });
+    modal.element.classList.add('modal--confirm');
     modal.element.addEventListener('click', (event) => {
       if (event.target === modal.element) resolve(false);
     });

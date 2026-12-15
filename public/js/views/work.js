@@ -434,7 +434,14 @@ export async function renderWork(root, id) {
 
   root.querySelectorAll('[data-scroll-comments]').forEach((button) => {
     button.addEventListener('click', () => {
-      root.querySelector('#comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const section = document.getElementById('comments');
+      if (!section) {
+        toast('这幅作品还没有评论区。', 'info');
+        return;
+      }
+      const input = section.querySelector('[data-comment-form] textarea');
+      if (input) input.focus({ preventScroll: true });
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
 

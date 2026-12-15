@@ -543,6 +543,8 @@ function renderError(root, error) {
 async function routeView() {
   const { pathname, query } = parseLocation();
   const root = document.getElementById('app');
+  const routeKey = pathname.split('/')[1] || 'home';
+  document.body.dataset.route = routeKey === 'u' ? 'profile' : routeKey;
   const mobile = window.matchMedia('(max-width: 900px)').matches;
   const immersive =
     mobile &&
