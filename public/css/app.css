@@ -13699,3 +13699,382 @@ body[data-route="studio"] { --route-accent: #e7c76a; }
     border-left: 2px solid var(--route-accent);
   }
 }
+
+/* ---------------- v45 · 当前板块按钮放大高亮 ---------------- */
+
+.mobile-douyin-nav a.is-active {
+  color: var(--ochre);
+  transform: scale(1.16) translateY(-1px);
+}
+
+.mobile-douyin-nav a.is-active .icon {
+  transform: scale(1.08);
+}
+
+.mobile-douyin-nav a.is-active span {
+  color: var(--ochre);
+}
+
+.mobile-section-nav a.is-active {
+  color: var(--ochre);
+  transform: scale(1.08);
+  font-size: 10.5px;
+}
+
+.mobile-section-nav a.is-active::after {
+  background: var(--ochre);
+  height: 3px;
+  bottom: 3px;
+}
+
+@media (max-width: 900px) {
+  .mobile-douyin-nav a.is-active,
+  .mobile-section-nav a.is-active {
+    transition: transform 0.18s ease, color 0.18s ease;
+  }
+}
+
+/* ---------------- v46 · 人物档案：欣赏 / 我的人物 / 详情页 ---------------- */
+
+.eyebrow {
+  display: none !important;
+}
+
+.oc-new-plus {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.oc-new-plus:hover {
+  border-color: var(--ochre);
+  color: var(--ochre);
+}
+
+.oc-new-plus .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.oc-tabs {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 8px 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.oc-tabs a {
+  position: relative;
+  padding: 10px 0;
+  color: var(--ink-faint);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+}
+
+.oc-tabs a.is-active {
+  color: var(--ink);
+}
+
+.oc-tabs a.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ochre);
+}
+
+.oc-tab-note {
+  margin: 8px 0 16px;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.oc-card-wrap {
+  position: relative;
+}
+
+.oc-card {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.oc-card__image {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  background: #0a0a0c;
+  overflow: hidden;
+}
+
+.oc-card__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.oc-card__image > span {
+  color: var(--ink-faint);
+}
+
+.oc-card__body {
+  padding: 10px 11px 12px;
+}
+
+.oc-card__body strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oc-card__body > span {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: var(--ink-faint);
+}
+
+.oc-card__stats {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  color: var(--ink-faint);
+  font-size: 9px;
+}
+
+.oc-card__stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.oc-card__stats .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.oc-card__manage {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  display: flex;
+  gap: 4px;
+}
+
+.oc-card__manage .icon-btn {
+  width: 30px;
+  height: 30px;
+  background: rgba(5, 5, 6, 0.85);
+  border: 1px solid var(--line);
+}
+
+.oc-card__manage .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.oc-detail-page,
+.oc-editor {
+  max-width: 760px;
+}
+
+.oc-detail-page .back-link,
+.ocs-page .back-link {
+  margin-bottom: 8px;
+}
+
+.oc-detail-main {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 28px;
+  align-items: start;
+  margin: 14px 0 30px;
+}
+
+.oc-detail-art {
+  display: grid;
+  place-items: center;
+  min-height: 280px;
+  background: #08080a;
+  overflow: hidden;
+}
+
+.oc-detail-art img {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+}
+
+.oc-detail-info h1 {
+  font-family: var(--font-pixel);
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.oc-detail-owner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.oc-detail-owner a {
+  color: var(--ink-2);
+}
+
+.oc-detail-owner time {
+  margin-left: auto;
+}
+
+.oc-detail-setting {
+  margin-top: 18px;
+  font-size: 13px;
+  line-height: 1.95;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+
+.oc-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.oc-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.oc-action.is-active {
+  color: var(--ochre);
+}
+
+.oc-action .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.oc-delete {
+  margin-left: auto;
+  color: var(--cinnabar);
+}
+
+.oc-comments {
+  margin-top: 26px;
+  padding: 20px 16px;
+  background: #111114;
+  border: 1px solid rgba(238, 229, 211, 0.14);
+}
+
+.oc-comment-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.oc-comment-form .textarea {
+  min-height: 58px;
+  font-size: 12px;
+}
+
+.oc-editor {
+  margin: 16px auto 30px;
+}
+
+.oc-editor form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.oc-editor .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oc-editor__current {
+  display: block;
+  max-width: 110px;
+  max-height: 150px;
+  object-fit: contain;
+  margin-top: 4px;
+}
+
+@media (max-width: 900px) {
+  .page-head > div:first-child {
+    display: none !important;
+  }
+
+  .page-head {
+    justify-content: flex-end;
+    min-height: 44px;
+    margin: 0 0 6px;
+    padding: 2px 0;
+  }
+
+  .ocs-page .page-head {
+    display: none;
+  }
+
+  .gallery-main > .section-head > div:first-child {
+    display: none;
+  }
+
+  .gallery-main > .section-head {
+    justify-content: flex-end;
+    min-height: 34px;
+  }
+
+  .oc-tabs {
+    margin-top: 4px;
+  }
+
+  .oc-detail-main {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .oc-detail-art {
+    min-height: 220px;
+  }
+
+  .oc-detail-info h1 {
+    font-size: 22px;
+  }
+
+  .oc-comments {
+    margin-left: -8px;
+    margin-right: -8px;
+    padding: 16px 12px;
+  }
+}

@@ -29,35 +29,17 @@ import { renderJobs } from './views/jobs.js';
 import { renderBestowals } from './views/bestowals.js';
 import { renderExecutions } from './views/executions.js';
 import { renderWorship } from './views/worship.js';
-import { renderOcs } from './views/ocs.js';
+import { renderOcs, renderOcDetail, renderOcEditor } from './views/ocs.js';
 import { renderMoments } from './views/moments.js';
 import { renderLobby } from './views/lobby.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
 
-const CATEGORY_NAV = [
-  { key: '', label: '探索' },
-  { key: 'fanart', label: '同人' },
-  { key: 'oc', label: 'OC' },
-  { key: 'art', label: '艺术' },
-];
-
-function activeCategory() {
-  const { pathname, query } = parseLocation();
-  if (pathname !== '/') return null;
-  return query.get('category') || '';
-}
-
 function navHtml() {
-  const active = activeCategory();
   const { pathname } = parseLocation();
-  const categoryLinks = CATEGORY_NAV.map((item) => {
-    const href = item.key ? `#/?category=${item.key}` : '#/';
-    const isActive = item.key === active && (active !== null || item.key === '');
-    return `<a class="nav-link ${isActive ? 'is-active' : ''}" href="${href}">${item.label}</a>`;
-  }).join('');
-  return `${categoryLinks}
+  return `
+    <a class="nav-link ${pathname === '/' ? 'is-active' : ''}" href="#/">探索</a>
     <a class="nav-link ${pathname === '/events' || pathname.startsWith('/events/') ? 'is-active' : ''}" href="#/events">活动</a>
     <a class="nav-link ${pathname === '/tags' || pathname.startsWith('/tag/') ? 'is-active' : ''}" href="#/tags">标签</a>
     <details class="nav-more">
@@ -508,6 +490,12 @@ export function renderHeader() {
   if (!header) return;
   header.innerHTML = headerTemplate();
   bindHeader();
+  const mobileTabs = header.querySelector('.mobile-section-nav');
+  const activeTab = mobileTabs && mobileTabs.querySelector('.is-active');
+  if (mobileTabs && activeTab) {
+    mobileTabs.scrollLeft =
+      activeTab.offsetLeft - mobileTabs.clientWidth / 2 + activeTab.offsetWidth / 2;
+  }
 }
 
 function renderFooter() {
@@ -553,12 +541,14 @@ async function routeView() {
       pathname.startsWith('/messages/') ||
       pathname === '/lobby' ||
       pathname.startsWith('/work/') ||
+      pathname.startsWith('/ocs') ||
       pathname.startsWith('/u/'));
   const fullscreen =
     mobile &&
     (pathname.startsWith('/messages/') ||
       pathname === '/lobby' ||
-      pathname.startsWith('/work/'));
+      pathname.startsWith('/work/') ||
+      (pathname.startsWith('/ocs/') && pathname !== '/ocs/new'));
   document.body.classList.toggle('mobile-immersive', immersive);
   document.body.classList.toggle('mobile-fullscreen', fullscreen);
   closeAllPanels();
@@ -694,7 +684,25 @@ async function routeView() {
   if (pathname === '/ocs') {
     if (!requireLogin('/ocs')) return;
     setTitle('人物');
-    await renderOcs(root);
+    await renderOcs(root, query);
+    return;
+  }
+  if (pathname === '/ocs/new') {
+    if (!requireLogin('/ocs/new')) return;
+    setTitle('新建人物');
+    await renderOcEditor(root, null);
+    return;
+  }
+  if (/^\/ocs\/[^/]+\/edit$/.test(pathname)) {
+    if (!requireLogin(pathname)) return;
+    setTitle('修改人物');
+    await renderOcEditor(root, decodeURIComponent(pathname.split('/')[2]));
+    return;
+  }
+  if (/^\/ocs\/[^/]+$/.test(pathname)) {
+    if (!requireLogin(pathname)) return;
+    setTitle('人物');
+    await renderOcDetail(root, decodeURIComponent(pathname.split('/')[2]));
     return;
   }
   if (pathname === '/moments') {
