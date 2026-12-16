@@ -403,6 +403,19 @@ function postFormHtml(me) {
             <label><input type="radio" name="mediaType" value="video"><span>视频</span></label>
           </div>
         </div>
+        <div class="field post-visibility-field">
+          <label for="post-visibility">可见范围</label>
+          <select class="select" id="post-visibility" name="visibility">
+            <option value="public">公开 · 所有人可见</option>
+            <option value="private">私密 · 仅自己可见</option>
+            <option value="whitelist">部分人可见</option>
+            <option value="blacklist">部分人不可见</option>
+          </select>
+          <div class="visibility-users" data-visibility-users hidden>
+            <input class="input" type="search" placeholder="搜索要选择的人…" data-visibility-search>
+            <div class="visibility-users__list" data-visibility-list></div>
+          </div>
+        </div>
         <div class="checkin-form">
           <div>
             <div data-post-image-zone>
@@ -712,10 +725,48 @@ export async function renderStudio(root) {
     };
     mediaRadios.forEach((radio) => radio.addEventListener('change', syncMedia));
     syncMedia();
+
+    const visibilitySelect = postForm.querySelector('[name="visibility"]');
+    const visibilityBox = postForm.querySelector('[data-visibility-users]');
+    const visibilityList = postForm.querySelector('[data-visibility-list]');
+    const visibilitySearch = postForm.querySelector('[data-visibility-search]');
+    let visibilityUsers = [];
+    const renderVisibilityUsers = (filter = '') => {
+      if (!visibilityList) return;
+      const needle = filter.trim().toLowerCase();
+      visibilityList.innerHTML = visibilityUsers
+        .filter((user) => !needle || `${user.nickname} ${user.username || ''}`.toLowerCase().includes(needle))
+        .map(
+          (user) => `<label class="visibility-user"><input type="checkbox" value="${escapeHtml(user.id)}"><span>${escapeHtml(user.nickname)}</span><small>@${escapeHtml(user.username || '')}</small></label>`,
+        )
+        .join('') || '<p class="faint" style="font-size:10px">没有可选的人。</p>';
+    };
+    api('/api/users/options')
+      .then((result) => {
+        visibilityUsers = result.users || [];
+        renderVisibilityUsers();
+      })
+      .catch(() => {
+        visibilityUsers = [];
+        renderVisibilityUsers();
+      });
+    const syncVisibility = () => {
+      const value = visibilitySelect ? visibilitySelect.value : 'public';
+      if (visibilityBox) visibilityBox.hidden = !['whitelist', 'blacklist'].includes(value);
+    };
+    visibilitySelect?.addEventListener('change', syncVisibility);
+    visibilitySearch?.addEventListener('input', () => renderVisibilityUsers(visibilitySearch.value));
+    syncVisibility();
+
     postForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       showFormError(postForm, '');
       const mediaType = postForm.querySelector('input[name="mediaType"]:checked').value;
+      const visibility = visibilitySelect ? visibilitySelect.value : 'public';
+      const selectedUserIds = [...(visibilityList ? visibilityList.querySelectorAll('input[type="checkbox"]:checked') : [])].map((input) => input.value);
+      if (['whitelist', 'blacklist'].includes(visibility) && !selectedUserIds.length) {
+        return showFormError(postForm, visibility === 'whitelist' ? '请选择至少一个可见的人。' : '请选择至少一个不可见的人。');
+      }
       const image = getDropzoneValue(postForm.querySelector('[data-dropzone]'));
       const title = postForm.title.value.trim();
       if (!title || title.length < 2) return showFormError(postForm, '作品名至少需要 2 个字符。');
@@ -743,6 +794,9 @@ export async function renderStudio(root) {
             mediaType,
             image,
             video,
+            visibility,
+            allowedUserIds: visibility === 'whitelist' ? selectedUserIds : [],
+            hiddenUserIds: visibility === 'blacklist' ? selectedUserIds : [],
             title,
             category: postForm.category.value,
             description: postForm.description.value.trim(),

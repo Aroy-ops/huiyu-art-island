@@ -14720,3 +14720,66 @@ body.shorts-mode .site-footer {
   object-fit: contain;
   object-position: center;
 }
+
+/* 作品可见范围 */
+.visibility-users {
+  margin-top: 8px;
+}
+
+.visibility-users[hidden],
+[data-work-visibility-users][hidden] {
+  display: none !important;
+}
+
+.visibility-users__list {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  background: #08080a;
+}
+
+.visibility-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(238, 229, 211, 0.1);
+  cursor: pointer;
+}
+
+.visibility-user:last-child {
+  border-bottom: 0;
+}
+
+.visibility-user[hidden] {
+  display: none;
+}
+
+.visibility-user input {
+  accent-color: var(--ochre);
+}
+
+.visibility-user span {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.visibility-user small {
+  margin-left: auto;
+  color: var(--ink-faint);
+  font-size: 9px;
+}
+
+.post-visibility-field {
+  margin-bottom: 14px;
+}
+
+.work-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
