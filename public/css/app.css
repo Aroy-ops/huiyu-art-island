@@ -14253,3 +14253,34 @@ body[data-route="studio"] { --route-accent: #e7c76a; }
   left: 42px !important;
   right: auto !important;
 }
+
+/* 守卫气泡作为卡片内一行显示，点击后一定可见 */
+.guard-character-card {
+  flex-wrap: wrap !important;
+}
+
+.guard-character-card .character-bubble.character-bubble--inline {
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  flex: 0 0 100%;
+  order: -1;
+  width: 100%;
+  max-width: none !important;
+  margin: 0 0 8px;
+  transform: none !important;
+}
+
+.guard-character-card .character-bubble.character-bubble--inline.is-visible {
+  opacity: 1;
+  transform: none !important;
+}
+
+.guard-character-card .character-bubble.character-bubble--inline::after {
+  display: block !important;
+  left: 42px !important;
+  right: auto !important;
+  bottom: -6px !important;
+}

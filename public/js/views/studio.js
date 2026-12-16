@@ -591,6 +591,11 @@ export async function renderStudio(root) {
   if (guardNode) {
     mountCharacter(guardNode, 'guard', characters, { total: ritualSummary ? ritualSummary.total : 0 });
     const guardCard = guardNode.closest('.guard-character-card');
+    const guardBubble = guardNode.querySelector(':scope > .character-bubble');
+    if (guardCard && guardBubble) {
+      guardCard.prepend(guardBubble);
+      guardBubble.classList.add('character-bubble--inline');
+    }
     guardCard?.addEventListener('click', () => {
       guardNode.click();
     });
