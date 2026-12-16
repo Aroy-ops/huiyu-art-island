@@ -14143,3 +14143,25 @@ body[data-route="studio"] { --route-accent: #e7c76a; }
   color: var(--ink-2);
   border-radius: 0;
 }
+
+/* 守卫对话气泡不再被上一张卡片挡住 */
+.guard-character-card {
+  position: relative;
+  z-index: 40;
+  overflow: visible !important;
+}
+
+.guard-character-card .character-bubble {
+  z-index: 200;
+  bottom: calc(100% - 22px);
+}
+
+.painter-scene,
+.wish-empty-priest {
+  overflow: visible;
+}
+
+.painter-scene .character-bubble,
+.wish-empty-priest .character-bubble {
+  z-index: 200;
+}
