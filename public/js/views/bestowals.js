@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, canFull } from '../store.js';
+import { state, navigate, canFull } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -34,52 +34,41 @@ function statusText(status) {
 
 function bestowalCard(item) {
   return `
-    <article class="bestowal-card">
-      ${
-        item.cover
-          ? `<div class="bestowal-cover"><img src="${escapeHtml(item.cover)}" alt="${escapeHtml(item.title)}" loading="lazy"></div>`
-          : `<div class="bestowal-cover bestowal-cover--text">${icon(item.type === 'article' ? 'book' : item.type === 'video' ? 'spark' : item.type === 'app' ? 'phone' : 'palette')}</div>`
-      }
-      <div class="bestowal-body">
-        <div class="bestowal-meta">
-          <span class="bestowal-type">${typeLabel(item.type)}</span>
-          ${item.status !== 'approved' ? `<span class="bestowal-status is-${item.status}">${statusText(item.status)}</span>` : ''}
-          <span>${relativeTime(item.createdAt)}</span>
-        </div>
-        <h3>${escapeHtml(item.title)}</h3>
-        <p>${escapeHtml(item.description || '没有附加介绍。')}</p>
-        <div class="bestowal-foot">
-          <span>${item.author ? escapeHtml(item.author.nickname) : '岛民'}</span>
-          ${
-            item.type === 'article'
-              ? `<button class="btn btn--ghost btn--small" type="button" data-read-bestowal="${item.id}">阅读</button>`
-              : `<a class="btn btn--ghost btn--small" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${item.type === 'video' ? '观看视频' : item.type === 'app' ? '下载安装包' : '下载笔刷'}</a>`
-          }
-        </div>
+    <div class="bestowal-row">
+      <a class="bestowal-row__main" href="#/bestowals/${escapeHtml(item.id)}">
+        <strong>${escapeHtml(item.title)}</strong>
+        <span>${typeLabel(item.type)} · ${item.author ? escapeHtml(item.author.nickname) : '岛民'} · ${relativeTime(item.createdAt)}</span>
+      </a>
+      <div class="bestowal-row__actions">
+        ${item.status !== 'approved' ? `<span class="bestowal-status is-${item.status}">${statusText(item.status)}</span>` : ''}
+        ${item.canEdit ? `<button class="icon-btn" type="button" data-edit-bestowal="${item.id}" aria-label="修改馈赠" title="修改">${icon('edit')}</button>` : ''}
+        ${item.canDelete ? `<button class="icon-btn" type="button" data-delete-bestowal="${item.id}" aria-label="删除馈赠" title="删除">${icon('trash')}</button>` : ''}
+        <a class="icon-btn" href="#/bestowals/${escapeHtml(item.id)}" aria-label="查看详情" title="查看详情">${icon('arrow-right')}</a>
       </div>
-    </article>`;
+    </div>`;
 }
 
-function openUpload(onDone) {
+function openUpload(onDone, existing = null) {
+  const editing = Boolean(existing);
   openModal({
-    title: '上传馈赠',
-    subtitle: '文章、视频、绘画笔刷或安装包。完成十日淬炼后上传，所有馈赠都要审核后才会公开。',
+    title: editing ? '修改馈赠' : '上传馈赠',
+    subtitle: editing ? '修改后需要重新审核。' : '文章、视频、绘画笔刷或安装包。完成十日淬炼后上传，所有馈赠都要审核后才会公开。',
     wide: true,
     body: `
       <form class="wish-form bestowal-form" data-bestowal-form>
         <div class="field">
           <label>类型</label>
           <div class="bestowal-type-choice">
-            ${TYPES.map((item) => `<label><input type="radio" name="type" value="${item.key}" ${item.key === 'article' ? 'checked' : ''}>${item.label}</label>`).join('')}
+            ${TYPES.map((item) => `<label><input type="radio" name="type" value="${item.key}" ${item.key === (editing ? existing.type : 'article') ? 'checked' : ''}>${item.label}</label>`).join('')}
           </div>
         </div>
-        <div class="field"><label for="bestowal-title">标题 <span class="req">*</span></label><input class="input" id="bestowal-title" name="title" maxlength="100" required></div>
-        <div class="field"><label for="bestowal-desc">介绍 <span class="faint">（选填）</span></label><textarea class="textarea" id="bestowal-desc" name="description" maxlength="2000"></textarea></div>
-        <div class="field" data-field="body"><label for="bestowal-body">文章正文 <span class="req">*</span></label><textarea class="textarea" id="bestowal-body" name="body" maxlength="30000" rows="10"></textarea></div>
-        <div class="field" data-field="url" hidden><label for="bestowal-url">公开链接 <span class="req">*</span></label><input class="input" id="bestowal-url" name="url" placeholder="https://…" type="url"><span class="field-hint">视频、笔刷或安装包需要可公开访问的链接。</span></div>
+        <div class="field"><label for="bestowal-title">标题 <span class="req">*</span></label><input class="input" id="bestowal-title" name="title" maxlength="100" value="${editing ? escapeHtml(existing.title) : ''}" required></div>
+        <div class="field"><label for="bestowal-desc">介绍 <span class="faint">（选填）</span></label><textarea class="textarea" id="bestowal-desc" name="description" maxlength="2000">${editing ? escapeHtml(existing.description || '') : ''}</textarea></div>
+        <div class="field" data-field="body"><label for="bestowal-body">文章正文 <span class="req">*</span></label><textarea class="textarea" id="bestowal-body" name="body" maxlength="30000" rows="10">${editing ? escapeHtml(existing.body || '') : ''}</textarea></div>
+        <div class="field" data-field="url" hidden><label for="bestowal-url">公开链接 <span class="req">*</span></label><input class="input" id="bestowal-url" name="url" placeholder="https://…" type="url" value="${editing ? escapeHtml(existing.url || '') : ''}"><span class="field-hint">视频、笔刷或安装包需要可公开访问的链接。</span></div>
         <div class="field"><label>封面 / 预览图 <span class="faint">（选填）</span></label><label class="upload-plus" title="上传封面"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="cover" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label></div>
         <div class="form-error" hidden></div>
-        <div class="form-actions"><button class="btn btn--cinnabar" type="submit">提交审核</button></div>
+        <div class="form-actions"><button class="btn btn--cinnabar" type="submit">${editing ? '保存并重新审核' : '提交审核'}</button></div>
       </form>`,
     onMount(modal, close) {
       const form = modal.querySelector('[data-bestowal-form]');
@@ -100,17 +89,22 @@ function openUpload(onDone) {
           const type = form.querySelector('input[name="type"]:checked').value;
           const coverFile = form.cover.files[0];
           const cover = coverFile ? await fileToDataUrl(coverFile) : '';
-          await api('/api/bestowals', {
-            method: 'POST',
-            body: {
-              type,
-              title: form.title.value.trim(),
-              description: form.description.value.trim(),
-              body: type === 'article' ? form.body.value.trim() : '',
-              url: type === 'article' ? '' : form.url.value.trim(),
-              cover,
-            },
-          });
+          const payload = {
+            type,
+            title: form.title.value.trim(),
+            description: form.description.value.trim(),
+            body: type === 'article' ? form.body.value.trim() : '',
+            url: type === 'article' ? '' : form.url.value.trim(),
+            cover,
+          };
+          if (editing) {
+            await api(`/api/bestowals/${encodeURIComponent(existing.id)}`, {
+              method: 'PATCH',
+              body: payload,
+            });
+          } else {
+            await api('/api/bestowals', { method: 'POST', body: payload });
+          }
           close();
           toast('已提交审核，通过后会公开。', 'success');
           await onDone();
@@ -125,12 +119,61 @@ function openUpload(onDone) {
   });
 }
 
-function openArticle(item) {
-  openModal({
-    title: item.title,
-    subtitle: `${item.author ? item.author.nickname : '岛民'} · ${formatDate(item.createdAt)}`,
-    wide: true,
-    body: `<article class="bestowal-article">${escapeHtml(item.body).replace(/\n/g, '<br>')}</article>`,
+export async function renderBestowalDetail(root, id) {
+  if (!canFull()) {
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+    return;
+  }
+  root.innerHTML = `<div class="page container">${loadingBlock('正在打开馈赠…')}</div>`;
+  let data;
+  try {
+    data = await api(`/api/bestowals/${encodeURIComponent(id)}`);
+  } catch (error) {
+    root.innerHTML = `<div class="page container">${emptyBlock('这份馈赠打不开', error.message, '<a class="btn btn--ghost btn--small" href="#/bestowals">回到馈赠</a>')}</div>`;
+    return;
+  }
+  if (!root.isConnected) return;
+  const item = data.bestowal;
+  const action =
+    item.type === 'article'
+      ? ''
+      : `<a class="btn btn--cinnabar btn--small" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${item.type === 'video' ? '观看视频' : item.type === 'app' ? '下载安装包' : '下载笔刷'}</a>`;
+  root.innerHTML = `
+    <div class="page container bestowal-detail-page">
+      <a class="back-link" href="#/bestowals">${icon('arrow-left')}回到馈赠</a>
+      <div class="bestowal-detail-head">
+        <span class="bestowal-type">${typeLabel(item.type)}</span>
+        ${item.status !== 'approved' ? `<span class="bestowal-status is-${item.status}">${statusText(item.status)}</span>` : ''}
+        <h1>${escapeHtml(item.title)}</h1>
+        <p>${item.author ? escapeHtml(item.author.nickname) : '岛民'} · ${formatDate(item.createdAt)}</p>
+      </div>
+      ${item.cover ? `<div class="bestowal-detail-cover"><img src="${escapeHtml(item.cover)}" alt="${escapeHtml(item.title)}"></div>` : ''}
+      ${item.description ? `<p class="bestowal-detail-desc">${escapeHtml(item.description)}</p>` : ''}
+      ${item.body ? `<article class="bestowal-article">${escapeHtml(item.body).replace(/\n/g, '<br>')}</article>` : ''}
+      <div class="bestowal-detail-actions">
+        ${action}
+        ${item.canEdit ? `<button class="btn btn--ghost btn--small" type="button" data-edit-bestowal="${escapeHtml(item.id)}">${icon('edit')}修改</button>` : ''}
+        ${item.canDelete ? `<button class="btn btn--danger btn--small" type="button" data-delete-bestowal="${escapeHtml(item.id)}">${icon('trash')}删除</button>` : ''}
+      </div>
+    </div>`;
+  root.querySelector('[data-edit-bestowal]')?.addEventListener('click', () => {
+    openUpload(() => renderBestowalDetail(root, id), item);
+  });
+  root.querySelector('[data-delete-bestowal]')?.addEventListener('click', async () => {
+    const ok = await confirmDialog({
+      title: `删除《${item.title}》？`,
+      message: '删除后无法恢复。',
+      confirmText: '删除',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api(`/api/bestowals/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+      toast('馈赠已删除。', 'success');
+      navigate('/bestowals');
+    } catch (error) {
+      toast(error.message, 'error');
+    }
   });
 }
 
@@ -149,6 +192,7 @@ export async function renderBestowals(root) {
   }
   if (!root.isConnected) return;
   const pending = data.bestowals.filter((item) => item.status === 'pending' && data.canReview);
+  const mine = data.bestowals.filter((item) => item.mine && item.status !== 'approved');
   root.innerHTML = `
     <div class="page container">
       <div class="page-head">
@@ -160,16 +204,41 @@ export async function renderBestowals(root) {
         <div class="page-head__side"><button class="btn btn--cinnabar" type="button" data-new-bestowal>上传馈赠</button></div>
       </div>
       ${data.canReview ? `<div class="section-head" style="margin:8px 0 12px"><div><h2>待审核 · ${pending.length}</h2><p>通过后会出现在馈赠列表；驳回会通知上传者。</p></div></div><div class="bestowal-pending">${pending.length ? pending.map((item) => `<div class="bestowal-pending-row">${bestowalCard(item)}<div class="bestowal-pending-actions"><button class="btn btn--cinnabar btn--small" type="button" data-bestowal-review="${item.id}" data-decision="approve">通过</button><button class="btn btn--danger btn--small" type="button" data-bestowal-review="${item.id}" data-decision="reject">驳回</button></div></div>`).join('') : '<p class="faint" style="font-size:11px">没有待审核的馈赠。</p>'}</div>` : ''}
-      <div class="section-head" style="margin-top:28px"><div><h2>已公开</h2><p>来自岛民的文章、视频和笔刷。</p></div></div>
-      <div class="bestowal-grid">
+      ${mine.length ? `<div class="section-head" style="margin:8px 0 12px"><div><h2>我的馈赠</h2><p>待审核或被驳回的内容，可以点开修改。</p></div></div><div class="bestowal-list">${mine.map(bestowalCard).join('')}</div>` : ''}
+      <div class="section-head" style="margin-top:28px"><div><h2>已公开</h2><p>从标题点开查看详情。</p></div></div>
+      <div class="bestowal-list">
         ${data.bestowals.filter((item) => item.status === 'approved').length ? data.bestowals.filter((item) => item.status === 'approved').map(bestowalCard).join('') : emptyBlock('还没有公开的馈赠', '上传第一份，等审核通过后会出现在这里。')}
       </div>
     </div>`;
   root.querySelector('[data-new-bestowal]')?.addEventListener('click', () => openUpload(() => renderBestowals(root)));
-  root.querySelectorAll('[data-read-bestowal]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const item = data.bestowals.find((bestowal) => bestowal.id === button.dataset.readBestowal);
-      if (item) openArticle(item);
+  root.querySelectorAll('[data-edit-bestowal]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const item = data.bestowals.find((bestowal) => bestowal.id === button.dataset.editBestowal);
+      if (item) openUpload(() => renderBestowals(root), item);
+    });
+  });
+  root.querySelectorAll('[data-delete-bestowal]').forEach((button) => {
+    button.addEventListener('click', async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const item = data.bestowals.find((bestowal) => bestowal.id === button.dataset.deleteBestowal);
+      if (!item) return;
+      const ok = await confirmDialog({
+        title: `删除《${item.title}》？`,
+        message: '删除后无法恢复。',
+        confirmText: '删除',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await api(`/api/bestowals/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+        toast('馈赠已删除。', 'success');
+        await renderBestowals(root);
+      } catch (error) {
+        toast(error.message, 'error');
+      }
     });
   });
   root.querySelectorAll('[data-bestowal-review]').forEach((button) => {

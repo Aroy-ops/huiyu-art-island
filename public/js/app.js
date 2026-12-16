@@ -26,7 +26,7 @@ import { renderTags, renderTag } from './views/tags.js';
 import { renderWishes } from './views/wishes.js';
 import { renderTeaching } from './views/teaching.js';
 import { renderJobs } from './views/jobs.js';
-import { renderBestowals } from './views/bestowals.js';
+import { renderBestowals, renderBestowalDetail } from './views/bestowals.js';
 import { renderExecutions } from './views/executions.js';
 import { renderWorship } from './views/worship.js';
 import { renderOcs, renderOcDetail, renderOcEditor } from './views/ocs.js';
@@ -674,6 +674,12 @@ async function routeView() {
     if (!requireLogin('/bestowals')) return;
     setTitle('馈赠');
     await renderBestowals(root);
+    return;
+  }
+  if (/^\/bestowals\/[^/]+$/.test(pathname)) {
+    if (!requireLogin(pathname)) return;
+    setTitle('馈赠');
+    await renderBestowalDetail(root, decodeURIComponent(pathname.split('/')[2]));
     return;
   }
   if (pathname === '/executions') {

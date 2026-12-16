@@ -14285,3 +14285,137 @@ body[data-route="studio"] { --route-accent: #e7c76a; }
   bottom: -6px !important;
 }
 
+
+/* 馈赠：列表只显示标题，点开详情才显示图片和内容 */
+.bestowal-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.bestowal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 10px 2px;
+  border-bottom: 1px solid rgba(238, 229, 211, 0.16);
+}
+
+.bestowal-row__main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink);
+}
+
+.bestowal-row__main strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bestowal-row__main span {
+  color: var(--ink-faint);
+  font-size: 9.5px;
+}
+
+.bestowal-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.bestowal-row__actions .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.bestowal-row__actions .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.bestowal-detail-page {
+  max-width: 760px;
+}
+
+.bestowal-detail-head {
+  padding: 12px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bestowal-detail-head h1 {
+  margin-top: 8px;
+  font-family: var(--font-pixel);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.bestowal-detail-head p {
+  margin-top: 7px;
+  color: var(--ink-faint);
+  font-size: 10.5px;
+}
+
+.bestowal-detail-cover {
+  margin: 18px 0;
+  background: #08080a;
+}
+
+.bestowal-detail-cover img {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+}
+
+.bestowal-detail-desc {
+  margin: 18px 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+.bestowal-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.bestowal-article {
+  margin-top: 18px;
+  font-size: 13px;
+  line-height: 2;
+  color: var(--ink-2);
+}
+
+@media (max-width: 900px) {
+  .bestowal-row {
+    padding: 11px 0;
+  }
+
+  .bestowal-row__main strong {
+    font-size: 14px;
+  }
+
+  .bestowal-detail-head h1 {
+    font-size: 22px;
+  }
+
+  .bestowal-row__actions .link-btn {
+    display: none;
+  }
+}
