@@ -173,10 +173,9 @@ function rulesMini() {
 function unlockRoadmap(info) {
   if (!info) return '';
   const steps = [
-    { days: 2, label: '看作品', done: info.canView },
-    { days: 4, label: '点赞', done: info.canLike },
-    { days: 4, label: '发布作品', done: info.canPublish },
-    { days: 10, label: '评论 / 收藏 / 私信', done: info.canFull },
+    { days: 2, label: '看作品 / 聊天大厅 / 馈赠', done: info.canView },
+    { days: 4, label: '点赞 / 发布作品', done: info.canLike && info.canPublish },
+    { days: 10, label: '全部板块', done: info.canFull },
   ];
   return `
     <div class="unlock-roadmap">
@@ -193,7 +192,7 @@ function unlockRoadmap(info) {
           )
           .join('')}
       </div>
-      ${!info.canView ? '<p>先完成 2 天审核通过的打卡，才能看到画廊里的作品。</p>' : !info.canLike ? '<p>再完成 2 天，解锁点赞。</p>' : !info.canPublish ? '<p>再坚持几天，解锁发布作品。</p>' : !info.canFull ? '<p>已可发布作品；再坚持几天，解锁评论、收藏与私信。</p>' : '<p>所有功能已解锁。</p>'}
+      ${!info.canView ? '<p>再完成 2 天审核通过的打卡，解锁看作品、聊天大厅和馈赠。</p>' : !info.canPublish || !info.canLike ? '<p>已解锁看作品、聊天大厅和馈赠；再完成 2 天，解锁点赞和发布作品。</p>' : !info.canFull ? '<p>已可点赞和发布作品；再坚持几天，解锁全部板块。</p>' : '<p>所有功能已解锁。</p>'}
     </div>`;
 }
 
@@ -326,7 +325,7 @@ function memberWorks(posts, { manage = true } = {}) {
               <div class="work-tile__body">
                 <a class="work-tile__title" href="${post.mediaType === 'video' ? '#/shorts/' : '#/work/'}${escapeHtml(post.id)}">${escapeHtml(post.title)}</a>
                 <div class="work-tile__meta">
-                  <span>${escapeHtml(post.category === 'fanart' ? '同人' : post.category === 'oc' ? 'OC' : '艺术')} · ${formatDate(post.createdAt)}</span>
+                  <span>${formatDate(post.createdAt)}</span>
                   ${manage ? `<button type="button" data-delete-post="${escapeHtml(post.id)}">删除</button>` : ''}
                 </div>
                 ${manage && post.status === 'rejected' && post.reviewNote ? `<p class="history-review" style="margin-top:4px">${escapeHtml(post.reviewNote)}</p>` : ''}
@@ -435,14 +434,6 @@ function postFormHtml(me) {
             <div class="field">
               <label for="post-title">作品名 <span class="req">*</span></label>
               <input class="input" id="post-title" name="title" maxlength="60" placeholder="给这幅画起个名字" required>
-            </div>
-            <div class="field">
-              <label for="post-category">分类 <span class="req">*</span></label>
-              <select class="select" id="post-category" name="category">
-                <option value="fanart">同人</option>
-                <option value="oc">OC</option>
-                <option value="art">艺术</option>
-              </select>
             </div>
             <div class="field">
               <label for="post-description">作品说明 <span class="faint">（选填）</span></label>
@@ -800,7 +791,6 @@ export async function renderStudio(root) {
             allowedUserIds: visibility === 'whitelist' ? selectedUserIds : [],
             hiddenUserIds: visibility === 'blacklist' ? selectedUserIds : [],
             title,
-            category: postForm.category.value,
             description: postForm.description.value.trim(),
             tags,
             policyAgreed: true,

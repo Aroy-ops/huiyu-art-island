@@ -463,10 +463,11 @@ export function loadingBlock(text = '正在取画…') {
   return `<div class="loading-block"><span class="spinner"></span><span>${escapeHtml(text)}</span></div>`;
 }
 
-export function onboardingLockHtml(info, { title = '完成十日淬炼后解锁', message = '', guest = false } = {}) {
+export function onboardingLockHtml(info, { title = '继续完成打卡后解锁', message = '', guest = false } = {}) {
   const approved = info ? info.approved || 0 : 0;
   const steps = [
-    { days: 4, label: '发布作品', done: info && info.canPublish, remain: info ? info.publishRemaining : 4 },
+    { days: 2, label: '看作品 / 聊天大厅 / 馈赠', done: approved >= 2, remain: Math.max(0, 2 - approved) },
+    { days: 4, label: '点赞 / 发布作品', done: info && info.canLike && info.canPublish, remain: info ? Math.max(0, 4 - approved) : 4 },
     { days: 10, label: '全部板块', done: info && info.canFull, remain: info ? info.fullRemaining : 10 },
   ];
   return `
@@ -476,8 +477,8 @@ export function onboardingLockHtml(info, { title = '完成十日淬炼后解锁'
       <p>${escapeHtml(
         message ||
           (guest
-            ? '登录后完成 10 天审核通过的打卡，才能解锁人物、动态、大厅、许愿、教学、馈赠、处刑、朝拜和岗位。'
-            : `你已通过 ${approved} 天打卡。满 4 天可以发布作品，满 10 天解锁全部板块。`),
+            ? '登录后满 2 天可以看作品、进入聊天大厅和馈赠；满 4 天可以点赞、发布作品；满 10 天解锁全部板块。'
+            : `你已通过 ${approved} 天打卡。满 2 天可以看作品、进入聊天大厅和馈赠；满 4 天可以点赞、发布作品；满 10 天解锁全部板块。`),
       )}</p>
       <div class="unlock-steps">
         ${steps

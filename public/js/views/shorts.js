@@ -45,7 +45,7 @@ export async function renderShorts(root, id) {
                 <div class="short-media">
                   ${
                     post.mediaType === 'video' && post.video
-                      ? `<video class="short-video" src="${escapeHtml(post.video)}" muted loop playsinline preload="metadata"></video>`
+                      ? `<video class="short-video" src="${escapeHtml(post.video)}" loop playsinline preload="metadata"></video><button class="short-play" type="button" data-short-play aria-label="播放视频">▶</button>`
                       : `<img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}">`
                   }
                 </div>
@@ -68,7 +68,7 @@ export async function renderShorts(root, id) {
                   <h2>${escapeHtml(post.title)}</h2>
                   ${post.description ? `<p>${escapeHtml(post.description.slice(0, 120))}</p>` : ''}
                   <div class="short-actions">
-                    ${post.mediaType === 'video' ? `<button type="button" data-short-sound aria-label="切换声音">${icon('send')}声音</button>` : ''}
+                    ${post.mediaType === 'video' ? `<button type="button" data-short-sound aria-label="切换声音">${icon('send')}静音</button>` : ''}
                     <a href="#/work/${escapeHtml(post.id)}">查看详情 ${icon('arrow-right')}</a>
                   </div>
                 </div>
@@ -97,9 +97,11 @@ export async function renderShorts(root, id) {
       const video = slide.querySelector('video');
       if (!video) return;
       if (i === index) {
-        video.play().catch(() => {});
+        video.muted = false;
+        video.play().then(() => slide.classList.add('is-playing')).catch(() => slide.classList.remove('is-playing'));
       } else {
         video.pause();
+        slide.classList.remove('is-playing');
       }
     });
   };
@@ -170,6 +172,19 @@ export async function renderShorts(root, id) {
     button.addEventListener('click', () => {
       navigate(`/work/${button.dataset.shortComment}`);
     });
+  });
+  root.querySelectorAll('[data-short-play]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const slide = button.closest('.short-slide');
+      const video = slide && slide.querySelector('video');
+      if (!video) return;
+      video.muted = false;
+      video.play().then(() => slide.classList.add('is-playing')).catch(() => {});
+    });
+  });
+  root.querySelectorAll('video').forEach((video) => {
+    video.addEventListener('play', () => video.closest('.short-slide')?.classList.add('is-playing'));
+    video.addEventListener('pause', () => video.closest('.short-slide')?.classList.remove('is-playing'));
   });
   root.querySelectorAll('[data-short-sound]').forEach((button) => {
     button.addEventListener('click', () => {

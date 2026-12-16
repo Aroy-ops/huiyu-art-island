@@ -26,6 +26,7 @@ const TABS = [
   { key: 'characters', label: '角色台词' },
   { key: 'npcs', label: 'NPC管理' },
   { key: 'appearance', label: '外观设置' },
+  { key: 'announcement', label: '公告' },
   { key: 'audit', label: '操作日志' },
 ];
 
@@ -168,7 +169,7 @@ function postsPage(data, query) {
     </form>
     <div class="table-wrap">
       <table class="data admin-post-table">
-        <thead><tr><th>作品</th><th>作者</th><th>分类</th><th>状态</th><th>提交时间</th><th>操作</th></tr></thead>
+        <thead><tr><th>作品</th><th>作者</th><th>状态</th><th>提交时间</th><th>操作</th></tr></thead>
         <tbody>
           ${
             data.posts.length
@@ -183,7 +184,6 @@ function postsPage(data, query) {
                           </a>
                         </td>
                         <td><span>${escapeHtml(post.author.nickname)}</span><br><small class="faint">@${escapeHtml(post.author.username || '')}</small></td>
-                        <td>${escapeHtml(post.category === 'fanart' ? '同人' : post.category === 'oc' ? 'OC' : '艺术')}</td>
                         <td>${statusChip(post.status)}</td>
                         <td><span class="faint" style="font-size:10.5px">${formatDate(post.createdAt, true)}</span></td>
                         <td>
@@ -539,10 +539,96 @@ function bindAppearance(root) {
   });
 }
 
+function announcementPage(data) {
+  const active = data && data.active;
+  const list = (data && data.list) || [];
+  return `
+    <section class="card card-pad">
+      <div class="card-head" style="padding:0 0 14px;border-bottom:1px solid var(--line)">
+        <div><h3>发布公告</h3><p>用户打开网站时会看到弹窗；确认后不再弹出。</p></div>
+      </div>
+      <form class="settings-form" data-announcement-form style="margin-top:16px">
+        <div class="field"><label for="announcement-title">标题 <span class="req">*</span></label><input class="input" id="announcement-title" name="title" maxlength="80" required></div>
+        <div class="field"><label for="announcement-content">内容 <span class="req">*</span></label><textarea class="textarea" id="announcement-content" name="content" maxlength="5000" rows="8" required></textarea></div>
+        <div class="form-actions"><button class="btn btn--cinnabar" type="submit">发布公告</button></div>
+        <div class="form-error" hidden></div>
+      </form>
+      ${
+        active
+          ? `<div class="status-banner" style="margin-top:20px"><div>${icon('bell')}</div><div><strong>当前公告：${escapeHtml(active.title)}</strong><span class="muted">${escapeHtml(active.content.slice(0, 120))}</span></div></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn--ghost btn--small" type="button" data-preview-announcement>预览弹窗</button><button class="btn btn--danger btn--small" type="button" data-cancel-announcement="${escapeHtml(active.id)}">取消公告</button></div>`
+          : '<p class="faint" style="margin-top:18px">当前没有生效中的公告。</p>'
+      }
+    </section>
+    <section class="card card-pad" style="margin-top:18px">
+      <div class="card-head" style="padding:0 0 14px;border-bottom:1px solid var(--line)"><div><h3>公告记录</h3><p>已取消的公告也会保留记录。</p></div></div>
+      <div class="stack" style="margin-top:14px">
+        ${
+          list.length
+            ? list.map((item) => `<div class="announcement-row"><div><strong>${escapeHtml(item.title)}</strong><span>${item.active ? '生效中' : `已取消 · ${formatDate(item.cancelledAt || item.createdAt)}`}</span></div><p>${escapeHtml(item.content)}</p></div>`).join('')
+            : '<p class="faint">还没有发布过公告。</p>'
+        }
+      </div>
+    </section>`;
+}
+
+function bindAnnouncement(root, data) {
+  const form = root.querySelector('[data-announcement-form]');
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    setBusy(button, true);
+    try {
+      await api('/api/announcements', {
+        method: 'POST',
+        body: { title: form.title.value.trim(), content: form.content.value.trim() },
+      });
+      toast('公告已发布。', 'success');
+      await renderAdmin(root, new URLSearchParams({ tab: 'announcement' }));
+    } catch (error) {
+      const box = form.querySelector('.form-error');
+      box.textContent = error.message;
+      box.hidden = false;
+      setBusy(button, false);
+    }
+  });
+  root.querySelector('[data-preview-announcement]')?.addEventListener('click', () => {
+    const active = data && data.active;
+    if (!active) return;
+    openModal({
+      title: active.title,
+      subtitle: '公告预览',
+      wide: true,
+      body: `<div class="announcement-content">${escapeHtml(active.content).replace(/\n/g, '<br>')}</div>`,
+    });
+  });
+  root.querySelector('[data-cancel-announcement]')?.addEventListener('click', async (event) => {
+    const id = event.currentTarget.dataset.cancelAnnouncement;
+    const ok = await confirmDialog({
+      title: '取消这条公告？',
+      message: '用户将不再看到这条公告，记录会保留。',
+      confirmText: '取消公告',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api(`/api/announcements/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      toast('公告已取消。', 'success');
+      await renderAdmin(root, new URLSearchParams({ tab: 'announcement' }));
+    } catch (error) {
+      toast(error.message, 'error');
+    }
+  });
+}
+
 export async function renderAdmin(root, query) {
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开管理档案…')}</div>`;
   const isOwner = Boolean(state.me && state.me.role === 'admin');
-  const visibleTabs = isOwner ? TABS : TABS.filter((item) => !['settings', 'characters', 'npcs', 'appearance'].includes(item.key));
+  const isChancellor = state.me && state.me.role === 'chancellor';
+  const visibleTabs = TABS.filter((item) => {
+    if (['settings', 'characters', 'npcs', 'appearance'].includes(item.key)) return isOwner;
+    if (item.key === 'announcement') return isOwner || isChancellor;
+    return true;
+  });
   let tab = query.get('tab') || 'users';
   if (!visibleTabs.some((item) => item.key === tab)) tab = 'users';
   const page = query.get('page') || '1';
@@ -566,6 +652,7 @@ export async function renderAdmin(root, query) {
     if (tab === 'characters' && isOwner) requests.push(api('/api/characters'));
     if (tab === 'npcs' && isOwner) requests.push(api('/api/admin/npcs'));
     if (tab === 'appearance' && isOwner) requests.push(api('/api/appearance'));
+    if (tab === 'announcement') requests.push(api('/api/announcements'));
     if (tab === 'audit') requests.push(api('/api/admin/audit?pageSize=60'));
     const [users, extra] = await Promise.all(requests);
     if (!root.isConnected) return;
@@ -573,6 +660,7 @@ export async function renderAdmin(root, query) {
     const characters = tab === 'characters' ? extra.characters : null;
     const npcs = tab === 'npcs' ? extra : null;
     const appearance = tab === 'appearance' ? extra.appearance : null;
+    const announcement = tab === 'announcement' ? extra : null;
     const audit = tab === 'audit' ? extra : null;
     const posts = tab === 'posts' ? extra : null;
 
@@ -600,7 +688,7 @@ export async function renderAdmin(root, query) {
         <div class="tabs">
           ${visibleTabs.map((item) => `<a class="tab ${tab === item.key ? 'is-active' : ''}" href="#/admin?tab=${item.key}">${item.label}</a>`).join('')}
         </div>
-        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : tab === 'npcs' ? npcsPage(npcs) : tab === 'appearance' ? appearancePage(appearance) : auditPage(audit)}
+        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : tab === 'npcs' ? npcsPage(npcs) : tab === 'appearance' ? appearancePage(appearance) : tab === 'announcement' ? announcementPage(announcement) : auditPage(audit)}
       </div>`;
 
     if (tab === 'users') bindUsers(root, query);
@@ -609,6 +697,7 @@ export async function renderAdmin(root, query) {
     if (tab === 'characters') bindCharacters(root);
     if (tab === 'npcs') bindNpcs(root);
     if (tab === 'appearance') bindAppearance(root);
+    if (tab === 'announcement') bindAnnouncement(root, announcement);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('管理档案打不开', error.message)}</div>`;
   }

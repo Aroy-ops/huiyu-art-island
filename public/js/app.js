@@ -51,6 +51,10 @@ if ('serviceWorker' in navigator) {
 function sectionLocked(path) {
   if (!state.me) return true;
   if (state.me.role === 'admin' || state.me.isNpc) return false;
+  if (path === '/lobby' || path === '/bestowals') {
+    if (state.onboarding && state.onboarding.pardoned) return false;
+    return !state.onboarding || (state.onboarding.approved || 0) < 2;
+  }
   return Boolean(state.onboarding && !state.onboarding.canFull);
 }
 
@@ -290,59 +294,48 @@ function footerTemplate() {
     </nav>`;
 }
 
-function maybeShowAnnouncement() {
-  const announcement = state.site && state.site.announcements;
-  if (!announcement) return;
-  const key = `huiyu_announcement_v${announcement.version || 1}`;
+async function maybeShowAnnouncement() {
+  let data;
   try {
-    const acceptedAt = localStorage.getItem(key);
-    if (acceptedAt && Date.now() - new Date(acceptedAt).getTime() < 7 * 86400000) return;
+    data = await api('/api/announcements/active');
   } catch {
-    /* 无痕模式无法写入，本次仍然展示 */
+    return null;
   }
-  const body = `
-    <div class="announcement-list">
-      ${announcement.items
-        .map(
-          (item, index) => `
-            <div class="announcement-item">
-              <span class="announcement-num">${index + 1}</span>
-              <div>
-                <strong>${escapeHtml(item.title)}</strong>
-                <p>${escapeHtml(item.body)}</p>
-              </div>
-            </div>`,
-        )
-        .join('')}
-    </div>
-    <p class="announcement-footer">${escapeHtml(announcement.footer || '')}</p>
-    <p class="announcement-more"><a href="#/announcements" data-open-rules>查看完整社区规则 →</a></p>`;
-  const modal = openModal({
+  const announcement = data && data.announcement;
+  if (!announcement) return null;
+  const localKey = `chuyu_announcement_${announcement.id}`;
+  if (!state.me) {
+    try {
+      if (localStorage.getItem(localKey)) return null;
+    } catch {
+      /* 无痕模式无法写入，本次仍然展示 */
+    }
+  }
+  return openModal({
     title: announcement.title,
-    subtitle: announcement.subtitle,
-    body,
+    subtitle: `${announcement.author ? announcement.author.nickname : '初屿'} · ${formatDate(announcement.createdAt)}`,
+    body: `<div class="announcement-content">${escapeHtml(announcement.content).replace(/\n/g, '<br>')}</div>`,
     wide: true,
-    footer: `<button class="btn btn--cinnabar" type="button" data-accept>我已知晓，进入初屿</button>`,
+    footer: `<button class="btn btn--cinnabar" type="button" data-accept>我已知晓，关闭公告</button>`,
     onMount(element, close) {
-      element.querySelector('[data-accept]').addEventListener('click', () => {
-        try {
-          localStorage.setItem(key, new Date().toISOString());
-        } catch {
-          /* ignore */
-        }
-        close();
-      });
-      element.querySelector('[data-open-rules]').addEventListener('click', () => {
-        try {
-          localStorage.setItem(key, new Date().toISOString());
-        } catch {
-          /* ignore */
+      element.querySelector('[data-accept]').addEventListener('click', async () => {
+        if (!state.me) {
+          try {
+            localStorage.setItem(localKey, new Date().toISOString());
+          } catch {
+            /* ignore */
+          }
+        } else {
+          try {
+            await api(`/api/announcements/${encodeURIComponent(announcement.id)}/dismiss`, { method: 'POST' });
+          } catch {
+            /* 公告可能已被撤回 */
+          }
         }
         close();
       });
     },
   });
-  return modal;
 }
 
 function closeAllPanels(except = null) {
@@ -621,12 +614,12 @@ async function routeView() {
   }
   if (pathname === '/admin') {
     if (!requireLogin('/admin')) return;
-    if (!state.me || !['admin', 'lord'].includes(state.me.role)) {
+    if (!state.me || !['admin', 'lord', 'chancellor'].includes(state.me.role)) {
       root.innerHTML = `
         <div class="page container container--narrow">
           <div class="gallery-empty">
             <div class="seal">止</div>
-            <h3>这里只对屿主和封臣开放</h3>
+            <h3>这里只对屿主、宰相和封臣开放</h3>
             <p>当前账号没有管理后台权限。</p>
             <div style="margin-top:18px"><a class="btn btn--ghost btn--small" href="#/studio">回到创作中心</a></div>
           </div>

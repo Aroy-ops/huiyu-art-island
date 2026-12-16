@@ -142,7 +142,7 @@ export async function renderTag(root, name) {
               .map(
                 (post) => `
                   <a class="gallery-card" href="#/work/${escapeHtml(post.id)}">
-                    <div class="gallery-card__media"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy"><span class="gallery-card__cat">${escapeHtml(post.category === 'fanart' ? '同人' : post.category === 'oc' ? 'OC' : '艺术')}</span></div>
+                    <div class="gallery-card__media"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy"></div>
                     <div class="gallery-card__body"><h3 class="gallery-card__title">${escapeHtml(post.title)}</h3><div class="gallery-card__meta"><span>${escapeHtml(post.author.nickname)}</span></div></div>
                   </a>`,
               )

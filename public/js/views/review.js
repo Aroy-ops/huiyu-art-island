@@ -85,7 +85,7 @@ function postItem(item) {
         <div class="review-item__top">
           <div>
             <div class="review-item__title">${escapeHtml(item.title)}</div>
-            <div class="review-item__sub"><span>${categoryName(item.category)}</span><span>·</span><span>${escapeHtml(item.author.nickname)}</span><span>·</span><span>${relativeTime(item.createdAt)}提交</span></div>
+            <div class="review-item__sub"><span>${escapeHtml(item.author.nickname)}</span><span>·</span><span>${relativeTime(item.createdAt)}提交</span></div>
           </div>
           <span class="role-badge role-badge--pending">待审核</span>
         </div>

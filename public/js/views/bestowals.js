@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, navigate, canFull } from '../store.js';
+import { state, navigate } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -23,6 +23,24 @@ const TYPES = [
   { key: 'brush', label: '笔刷', hint: '贴一个笔刷下载链接，可附预览图。' },
   { key: 'app', label: '安装包', hint: '贴一个安装包下载链接（APK、压缩包或 App 安装地址）。' },
 ];
+
+function canUseBestowals() {
+  if (!state.me) return false;
+  if (state.me.role === 'admin' || state.me.isNpc) return true;
+  if (state.onboarding && state.onboarding.pardoned) return true;
+  return Boolean(state.onboarding && (state.onboarding.approved || 0) >= 2);
+}
+
+function bestowalLockHtml() {
+  return `<div class="page container container--narrow">
+    <div class="onboarding-lock">
+      <span class="onboarding-lock__seal">${icon('lock')}</span>
+      <h2>馈赠还锁着</h2>
+      <p>完成 2 天审核通过的打卡后解锁，可以上传文章、视频、笔刷和安装包。</p>
+      <a class="btn btn--cinnabar" href="#/studio">去完成今日打卡 ${icon('arrow-right')}</a>
+    </div>
+  </div>`;
+}
 
 function typeLabel(type) {
   return TYPES.find((item) => item.key === type)?.label || type;
@@ -52,7 +70,7 @@ function openUpload(onDone, existing = null) {
   const editing = Boolean(existing);
   openModal({
     title: editing ? '修改馈赠' : '上传馈赠',
-    subtitle: editing ? '修改后需要重新审核。' : '文章、视频、绘画笔刷或安装包。完成十日淬炼后上传，所有馈赠都要审核后才会公开。',
+    subtitle: editing ? '修改后需要重新审核。' : '文章、视频、绘画笔刷或安装包。完成 2 天审核打卡后上传，所有馈赠都要审核后才会公开。',
     wide: true,
     body: `
       <form class="wish-form bestowal-form" data-bestowal-form>
@@ -120,8 +138,12 @@ function openUpload(onDone, existing = null) {
 }
 
 export async function renderBestowalDetail(root, id) {
-  if (!canFull()) {
-    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+  if (!state.me) {
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: true })}</div>`;
+    return;
+  }
+  if (!canUseBestowals()) {
+    root.innerHTML = bestowalLockHtml();
     return;
   }
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开馈赠…')}</div>`;
@@ -178,8 +200,12 @@ export async function renderBestowalDetail(root, id) {
 }
 
 export async function renderBestowals(root) {
-  if (!canFull()) {
-    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+  if (!state.me) {
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: true })}</div>`;
+    return;
+  }
+  if (!canUseBestowals()) {
+    root.innerHTML = bestowalLockHtml();
     return;
   }
   root.innerHTML = `<div class="page container">${loadingBlock('正在整理馈赠…')}</div>`;
@@ -199,7 +225,7 @@ export async function renderBestowals(root) {
         <div>
           <span class="eyebrow">Bestowals</span>
           <h1>馈赠</h1>
-          <p>文章、视频、绘画笔刷或安装包。完成十日淬炼后可以上传，每一份都要审核后才会公开。</p>
+          <p>文章、视频、绘画笔刷或安装包。完成 2 天审核打卡后可以上传，每一份都要审核后才会公开。</p>
         </div>
         <div class="page-head__side"><button class="btn btn--cinnabar" type="button" data-new-bestowal>上传馈赠</button></div>
       </div>

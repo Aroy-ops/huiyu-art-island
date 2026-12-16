@@ -111,7 +111,7 @@ export async function renderProfile(root, id) {
                       </div>
                       <div class="work-tile__body">
                         <div class="work-tile__title">${escapeHtml(post.title)}</div>
-                        <div class="work-tile__meta"><span>${formatDate(post.createdAt)}</span><span>${post.category === 'fanart' ? '同人' : post.category === 'oc' ? 'OC' : '艺术'}</span></div>
+                        <div class="work-tile__meta"><span>${formatDate(post.createdAt)}</span></div>
                       </div>
                     </a>`,
                 )

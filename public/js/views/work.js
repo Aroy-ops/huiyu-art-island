@@ -319,7 +319,7 @@ export async function renderWork(root, id) {
         </div>
         <div class="work-under">
           <div class="work-under__eyebrow">
-            <span class="work-cat">${categoryName(post.category)} · ${formatDate(post.createdAt)}</span>
+            <span class="work-cat">${formatDate(post.createdAt)}</span>
             ${post.status !== 'approved' ? statusChip(post.status) : ''}
           </div>
           <h1 class="work-title">${escapeHtml(post.title)}</h1>
@@ -381,8 +381,8 @@ export async function renderWork(root, id) {
         related.length
           ? `<section class="related">
               <div class="section-head">
-                <div><h2>同一片海域</h2><p>更多${categoryName(post.category)}作品</p></div>
-                <a class="btn btn--quiet btn--small" href="#/?category=${post.category}">查看全部 ${icon('arrow-right')}</a>
+                <div><h2>更多作品</h2><p>来自同一片海域</p></div>
+                <a class="btn btn--quiet btn--small" href="#/">查看全部 ${icon('arrow-right')}</a>
               </div>
               <div class="related-grid">
                 ${related
