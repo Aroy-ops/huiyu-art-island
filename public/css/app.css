@@ -14165,3 +14165,32 @@ body[data-route="studio"] { --route-accent: #e7c76a; }
 .wish-empty-priest .character-bubble {
   z-index: 200;
 }
+
+/* 守卫气泡完整显示在卡片上方，不再压住立绘 */
+.guard-scene {
+  position: static !important;
+  overflow: visible !important;
+}
+
+.guard-scene img {
+  height: 220px !important;
+}
+
+.guard-character-card {
+  position: relative !important;
+  z-index: 60 !important;
+  overflow: visible !important;
+}
+
+.guard-character-card .character-bubble {
+  left: 0 !important;
+  right: auto !important;
+  bottom: calc(100% + 8px) !important;
+  max-width: min(280px, calc(100vw - 48px)) !important;
+  z-index: 300 !important;
+}
+
+.guard-character-card .character-bubble::after {
+  left: 42px;
+  right: auto;
+}
