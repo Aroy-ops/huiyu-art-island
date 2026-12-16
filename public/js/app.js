@@ -36,24 +36,34 @@ import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
 
+function sectionLocked(path) {
+  if (!state.me) return true;
+  if (state.me.role === 'admin' || state.me.isNpc) return false;
+  return Boolean(state.onboarding && !state.onboarding.canFull);
+}
+
+function navLock(path) {
+  return sectionLocked(path) ? `<span class="nav-lock" title="第 10 天解锁">${icon('lock')}</span>` : '';
+}
+
 function navHtml() {
   const { pathname } = parseLocation();
   return `
     <a class="nav-link ${pathname === '/' ? 'is-active' : ''}" href="#/">探索</a>
-    <a class="nav-link ${pathname === '/events' || pathname.startsWith('/events/') ? 'is-active' : ''}" href="#/events">活动</a>
-    <a class="nav-link ${pathname === '/tags' || pathname.startsWith('/tag/') ? 'is-active' : ''}" href="#/tags">标签</a>
+    <a class="nav-link ${pathname === '/events' || pathname.startsWith('/events/') ? 'is-active' : ''}" href="#/events">活动${navLock('/events')}</a>
+    <a class="nav-link ${pathname === '/tags' || pathname.startsWith('/tag/') ? 'is-active' : ''}" href="#/tags">标签${navLock('/tags')}</a>
     <details class="nav-more">
       <summary class="nav-link">更多 ${icon('chevron-down')}</summary>
       <div class="dropdown nav-more__menu">
-        <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐</a>
-        <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
-        <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
-        <a class="dropdown-item" href="#/ocs">${icon('user')}人物</a>
-        <a class="dropdown-item" href="#/moments">${icon('spark')}动态</a>
-        <a class="dropdown-item" href="#/lobby">${icon('send')}聊天大厅</a>
-        <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台</a>
-        <a class="dropdown-item" href="#/worship">${icon('user')}朝拜</a>
-        <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
+        <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐${navLock('/wishes')}</a>
+        <a class="dropdown-item" href="#/teaching">${icon('book')}教学区${navLock('/teaching')}</a>
+        <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠${navLock('/bestowals')}</a>
+        <a class="dropdown-item" href="#/ocs">${icon('user')}人物${navLock('/ocs')}</a>
+        <a class="dropdown-item" href="#/moments">${icon('spark')}动态${navLock('/moments')}</a>
+        <a class="dropdown-item" href="#/lobby">${icon('send')}聊天大厅${navLock('/lobby')}</a>
+        <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台${navLock('/executions')}</a>
+        <a class="dropdown-item" href="#/worship">${icon('user')}朝拜${navLock('/worship')}</a>
+        <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位${navLock('/jobs')}</a>
       </div>
     </details>`;
 }
@@ -151,20 +161,17 @@ function headerTemplate() {
               <input class="input" type="search" name="q" placeholder="搜索作品、作者、标签…" value="${escapeHtml(new URLSearchParams(window.location.hash.split('?')[1] || '').get('q') || '')}">
             </form>
             <a class="dropdown-item" href="#/">${icon('home')}探索</a>
-            <a class="dropdown-item" href="#/?category=fanart">${icon('palette')}同人</a>
-            <a class="dropdown-item" href="#/?category=oc">${icon('palette')}OC</a>
-            <a class="dropdown-item" href="#/?category=art">${icon('palette')}艺术</a>
-            <a class="dropdown-item" href="#/events">${icon('spark')}活动</a>
-            <a class="dropdown-item" href="#/tags">${icon('book')}标签</a>
-            <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐</a>
-            <a class="dropdown-item" href="#/teaching">${icon('book')}教学区</a>
-            <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠</a>
-            <a class="dropdown-item" href="#/ocs">${icon('user')}人物</a>
-            <a class="dropdown-item" href="#/moments">${icon('spark')}动态</a>
-            <a class="dropdown-item" href="#/lobby">${icon('send')}聊天大厅</a>
-            <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台</a>
-            <a class="dropdown-item" href="#/worship">${icon('user')}朝拜</a>
-            <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位</a>
+            <a class="dropdown-item" href="#/events">${icon('spark')}活动${navLock('/events')}</a>
+            <a class="dropdown-item" href="#/tags">${icon('book')}标签${navLock('/tags')}</a>
+            <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐${navLock('/wishes')}</a>
+            <a class="dropdown-item" href="#/teaching">${icon('book')}教学区${navLock('/teaching')}</a>
+            <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠${navLock('/bestowals')}</a>
+            <a class="dropdown-item" href="#/ocs">${icon('user')}人物${navLock('/ocs')}</a>
+            <a class="dropdown-item" href="#/moments">${icon('spark')}动态${navLock('/moments')}</a>
+            <a class="dropdown-item" href="#/lobby">${icon('send')}聊天大厅${navLock('/lobby')}</a>
+            <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台${navLock('/executions')}</a>
+            <a class="dropdown-item" href="#/worship">${icon('user')}朝拜${navLock('/worship')}</a>
+            <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位${navLock('/jobs')}</a>
             <div class="dropdown-sep"></div>
             ${
               me
@@ -195,17 +202,17 @@ function headerTemplate() {
     </header>
     <nav class="mobile-section-nav" aria-label="手机板块">
       <a class="${pathname === '/' ? 'is-active' : ''}" href="#/">画作</a>
-      <a class="${pathname === '/ocs' ? 'is-active' : ''}" href="#/ocs">人物</a>
-      <a class="${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿</a>
-      <a class="${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学</a>
-      <a class="${pathname === '/bestowals' ? 'is-active' : ''}" href="#/bestowals">馈赠</a>
-      <a class="${pathname === '/moments' ? 'is-active' : ''}" href="#/moments">动态</a>
-      <a class="${pathname === '/lobby' ? 'is-active' : ''}" href="#/lobby">大厅</a>
-      <a class="${pathname === '/events' ? 'is-active' : ''}" href="#/events">活动</a>
-      <a class="${pathname === '/tags' ? 'is-active' : ''}" href="#/tags">标签</a>
-      <a class="${pathname === '/executions' ? 'is-active' : ''}" href="#/executions">处刑</a>
-      <a class="${pathname === '/worship' ? 'is-active' : ''}" href="#/worship">朝拜</a>
-      <a class="${pathname === '/jobs' ? 'is-active' : ''}" href="#/jobs">岗位</a>
+      <a class="${pathname === '/ocs' ? 'is-active' : ''}" href="#/ocs">人物${navLock('/ocs')}</a>
+      <a class="${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿${navLock('/wishes')}</a>
+      <a class="${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学${navLock('/teaching')}</a>
+      <a class="${pathname === '/bestowals' ? 'is-active' : ''}" href="#/bestowals">馈赠${navLock('/bestowals')}</a>
+      <a class="${pathname === '/moments' ? 'is-active' : ''}" href="#/moments">动态${navLock('/moments')}</a>
+      <a class="${pathname === '/lobby' ? 'is-active' : ''}" href="#/lobby">大厅${navLock('/lobby')}</a>
+      <a class="${pathname === '/events' ? 'is-active' : ''}" href="#/events">活动${navLock('/events')}</a>
+      <a class="${pathname === '/tags' ? 'is-active' : ''}" href="#/tags">标签${navLock('/tags')}</a>
+      <a class="${pathname === '/executions' ? 'is-active' : ''}" href="#/executions">处刑${navLock('/executions')}</a>
+      <a class="${pathname === '/worship' ? 'is-active' : ''}" href="#/worship">朝拜${navLock('/worship')}</a>
+      <a class="${pathname === '/jobs' ? 'is-active' : ''}" href="#/jobs">岗位${navLock('/jobs')}</a>
     </nav>`;
 }
 
@@ -264,9 +271,9 @@ function footerTemplate() {
     </footer>
     <nav class="mobile-douyin-nav" aria-label="手机主导航">
       <a class="${pathname === '/' ? 'is-active' : ''}" href="#/">${icon('home')}<span>首页</span></a>
-      <a class="${pathname === '/moments' ? 'is-active' : ''}" href="#/moments">${icon('spark')}<span>动态</span></a>
+      <a class="${pathname === '/moments' ? 'is-active' : ''}" href="#/moments">${icon('spark')}<span>动态</span>${navLock('/moments')}</a>
       <a class="mobile-douyin-add" href="${me ? '#/studio' : '#/login'}" aria-label="发布作品">${icon('plus')}</a>
-      <a class="${pathname === '/messages' || pathname.startsWith('/messages/') ? 'is-active' : ''}" href="${me ? '#/messages' : '#/login'}">${icon('send')}<span>消息</span></a>
+      <a class="${pathname === '/messages' || pathname.startsWith('/messages/') ? 'is-active' : ''}" href="${me ? '#/messages' : '#/login'}">${icon('send')}<span>消息</span>${navLock('/messages')}</a>
       <a class="${pathname === '/settings' || pathname.startsWith('/u/') ? 'is-active' : ''}" href="${me ? `#/u/${me.id}` : '#/login'}">${icon('user')}<span>我的</span></a>
     </nav>`;
 }

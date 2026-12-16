@@ -14078,3 +14078,68 @@ body[data-route="studio"] { --route-accent: #e7c76a; }
     padding: 16px 12px;
   }
 }
+
+/* ---------------- v47 · 十日解锁锁图标 ---------------- */
+
+.nav-lock {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 4px;
+  color: var(--ink-faint);
+  font-size: 0;
+}
+
+.nav-lock .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.mobile-douyin-nav a {
+  position: relative;
+}
+
+.mobile-douyin-nav .nav-lock {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  margin: 0;
+}
+
+.mobile-douyin-nav .nav-lock .icon {
+  width: 10px;
+  height: 10px;
+}
+
+.mobile-section-nav .nav-lock {
+  margin-left: 3px;
+}
+
+.mobile-section-nav .nav-lock .icon {
+  width: 10px;
+  height: 10px;
+}
+
+.dropdown-item .nav-lock {
+  margin-left: auto;
+}
+
+.dropdown-item:has(.nav-lock) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dropdown-item .nav-lock {
+  margin-left: auto;
+}
+
+.onboarding-lock__seal .icon {
+  width: 30px;
+  height: 30px;
+}
+
+.onboarding-lock__seal {
+  color: var(--ink-2);
+  border-radius: 0;
+}

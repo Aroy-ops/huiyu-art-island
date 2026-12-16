@@ -174,6 +174,7 @@ function unlockRoadmap(info) {
   const steps = [
     { days: 2, label: '看作品', done: info.canView },
     { days: 4, label: '点赞', done: info.canLike },
+    { days: 4, label: '发布作品', done: info.canPublish },
     { days: 10, label: '评论 / 收藏 / 私信', done: info.canFull },
   ];
   return `
@@ -191,7 +192,7 @@ function unlockRoadmap(info) {
           )
           .join('')}
       </div>
-      ${!info.canView ? '<p>先完成 2 天审核通过的打卡，才能看到画廊里的作品。</p>' : !info.canLike ? '<p>再完成 2 天，解锁点赞。</p>' : !info.canFull ? '<p>再坚持几天，解锁评论、收藏与私信。</p>' : '<p>所有社交功能已解锁；发布作品仍需等转正审核通过。</p>'}
+      ${!info.canView ? '<p>先完成 2 天审核通过的打卡，才能看到画廊里的作品。</p>' : !info.canLike ? '<p>再完成 2 天，解锁点赞。</p>' : !info.canPublish ? '<p>再坚持几天，解锁发布作品。</p>' : !info.canFull ? '<p>已可发布作品；再坚持几天，解锁评论、收藏与私信。</p>' : '<p>所有功能已解锁。</p>'}
     </div>`;
 }
 
@@ -228,6 +229,8 @@ function pendingView(me, summary, checkins) {
         </section>
 
         ${unlockRoadmap(state.onboarding)}
+
+        ${state.onboarding && state.onboarding.canPublish ? postFormHtml(me) : ''}
 
         ${applicationCard(summary.formalApplication)}
 
@@ -388,6 +391,57 @@ function moderatorCard(me, eligibility) {
     </div>`;
 }
 
+function postFormHtml(me) {
+  return `<section class="card" id="post-form">
+    <div class="card-head">
+      <div><h3>发布新作品</h3></div>
+      <span class="role-badge">${roleLabel(me.role)}</span>
+    </div>
+    <div class="card-body">
+      <form data-post-form novalidate>
+        <div class="checkin-form">
+          <div>
+            ${dropzoneMarkup({ label: '上传作品图片', hint: '手绘直接拍纸；板绘建议同时附上绘画过程与软件截图' })}
+            <div class="painter-scene" data-character="painter">
+              <img src="/painter.png?v=4" alt="作品管理员">
+            </div>
+          </div>
+          <div class="checkin-aside">
+            <div class="field">
+              <label for="post-title">作品名 <span class="req">*</span></label>
+              <input class="input" id="post-title" name="title" maxlength="60" placeholder="给这幅画起个名字" required>
+            </div>
+            <div class="field">
+              <label for="post-category">分类 <span class="req">*</span></label>
+              <select class="select" id="post-category" name="category">
+                <option value="fanart">同人</option>
+                <option value="oc">OC</option>
+                <option value="art">艺术</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="post-description">作品说明 <span class="faint">（选填）</span></label>
+              <textarea class="textarea" id="post-description" name="description" maxlength="3000" placeholder="关于这幅画，想说的都可以写在这里。"></textarea>
+            </div>
+            <div class="field">
+              <label for="post-tags">标签 <span class="faint">（选填，用逗号分隔；新标签会自动建立）</span></label>
+              <input class="input" id="post-tags" name="tags" maxlength="160" placeholder="例如：厚涂，海边，原创角色">
+            </div>
+            <label class="checkbox policy-check">
+              <input type="checkbox" name="policyAgreed" required>
+              <span>我确认：这不是 AI 融图或 AI 生图；作品为本人原创，或搬运已获得作者本人明确授权；我不会将站内画作截图外传。</span>
+            </label>
+            <div class="form-actions">
+              <button class="btn btn--cinnabar" type="submit">提交审核</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-error" hidden></div>
+      </form>
+    </div>
+  </section>`;
+}
+
 function memberView(me, postsData, checkins, meData, favoritesData, eventsData) {
   const eligibility = meData.eligibility;
   const counts = postsData.counts || {};
@@ -409,58 +463,7 @@ function memberView(me, postsData, checkins, meData, favoritesData, eventsData) 
     }
     <div class="dash-grid">
       <div class="stack">
-        ${
-          me.role === 'pending'
-            ? ''
-            : `<section class="card" id="post-form">
-                <div class="card-head">
-                  <div><h3>发布新作品</h3></div>
-                  <span class="role-badge">${roleLabel(me.role)}</span>
-                </div>
-                <div class="card-body">
-                  <form data-post-form novalidate>
-                    <div class="checkin-form">
-                      <div>
-                        ${dropzoneMarkup({ label: '上传作品图片', hint: '手绘直接拍纸；板绘建议同时附上绘画过程与软件截图' })}
-                        <div class="painter-scene" data-character="painter">
-                          <img src="/painter.png?v=4" alt="作品管理员">
-                        </div>
-                      </div>
-                      <div class="checkin-aside">
-                        <div class="field">
-                          <label for="post-title">作品名 <span class="req">*</span></label>
-                          <input class="input" id="post-title" name="title" maxlength="60" placeholder="给这幅画起个名字" required>
-                        </div>
-                        <div class="field">
-                          <label for="post-category">分类 <span class="req">*</span></label>
-                          <select class="select" id="post-category" name="category">
-                            <option value="fanart">同人</option>
-                            <option value="oc">OC</option>
-                            <option value="art">艺术</option>
-                          </select>
-                        </div>
-                        <div class="field">
-                          <label for="post-description">作品说明 <span class="faint">（选填）</span></label>
-                          <textarea class="textarea" id="post-description" name="description" maxlength="3000" placeholder="关于这幅画，想说的都可以写在这里。"></textarea>
-                        </div>
-                        <div class="field">
-                          <label for="post-tags">标签 <span class="faint">（选填，用逗号分隔；新标签会自动建立）</span></label>
-                          <input class="input" id="post-tags" name="tags" maxlength="160" placeholder="例如：厚涂，海边，原创角色">
-                        </div>
-                        <label class="checkbox policy-check">
-                          <input type="checkbox" name="policyAgreed" required>
-                          <span>我确认：这不是 AI 融图或 AI 生图；作品为本人原创，或搬运已获得作者本人明确授权；我不会将站内画作截图外传。</span>
-                        </label>
-                        <div class="form-actions">
-                          <button class="btn btn--cinnabar" type="submit">提交审核</button>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="form-error" hidden></div>
-                  </form>
-                </div>
-              </section>`
-        }
+        ${state.onboarding && state.onboarding.canPublish ? postFormHtml(me) : ''}
 
         <section class="card">
           <div class="card-head">
@@ -672,9 +675,9 @@ export async function renderStudio(root) {
     return;
   }
 
-  const postDropzone = root.querySelector('[data-dropzone]');
-  if (postDropzone) initDropzone(postDropzone);
   const postForm = root.querySelector('[data-post-form]');
+  const postDropzone = postForm ? postForm.querySelector('[data-dropzone]') : null;
+  if (postDropzone) initDropzone(postDropzone);
   if (postForm) {
     postForm.addEventListener('submit', async (event) => {
       event.preventDefault();
