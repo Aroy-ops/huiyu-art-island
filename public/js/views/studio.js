@@ -418,14 +418,14 @@ function postFormHtml(me) {
         </div>
         <div class="checkin-form">
           <div>
-            <div data-post-image-zone>
-              <span class="field-label" data-post-image-label>作品图片</span>
-              ${dropzoneMarkup({ label: '上传作品图片', hint: '手绘直接拍纸；板绘导出成图' })}
-            </div>
             <div class="post-video-upload" hidden>
               <span class="field-label">作品视频</span>
               <label class="upload-plus" title="上传视频"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="video" accept="video/mp4,video/webm"><span class="upload-plus__name"></span></label>
               <p class="field-hint">支持 MP4 / WebM，最大 50MB。视频也可以像画作一样展示和下滑浏览。</p>
+            </div>
+            <div data-post-image-zone>
+              <span class="field-label" data-post-image-label>作品图片</span>
+              ${dropzoneMarkup({ label: '上传作品图片', hint: '手绘直接拍纸；板绘导出成图' })}
             </div>
             <div class="painter-scene" data-character="painter">
               <img src="/painter.png?v=4" alt="作品管理员">
@@ -585,7 +585,7 @@ export async function renderStudio(root) {
   const checkins = checkinData.checkins || [];
   const approved = meData.onboarding ? meData.onboarding.approved : summary.approvedInRun;
   const showRitual =
-    me.role !== 'admin' && Boolean(summary) && approved < summary.daysRequired;
+    me.role !== 'admin' && !me.pardoned && Boolean(summary) && approved < summary.daysRequired;
   const ritualSummary = summary
     ? {
         ...summary,
@@ -717,13 +717,15 @@ export async function renderStudio(root) {
     const videoInput = postForm.querySelector('input[name="video"]');
     const syncMedia = () => {
       const mediaType = postForm.querySelector('input[name="mediaType"]:checked').value;
-      if (imageZone) imageZone.hidden = false;
+      const hasVideo = Boolean(videoInput && videoInput.files && videoInput.files[0]);
+      if (imageZone) imageZone.hidden = mediaType === 'video' && !hasVideo;
       if (imageLabel) imageLabel.textContent = mediaType === 'video' ? '视频封面（选填）' : '作品图片';
       if (videoZone) videoZone.hidden = mediaType !== 'video';
       if (videoInput) videoInput.required = mediaType === 'video';
-      if (postDropzone) resetDropzone(postDropzone);
+      if (mediaType === 'image' && postDropzone) resetDropzone(postDropzone);
     };
     mediaRadios.forEach((radio) => radio.addEventListener('change', syncMedia));
+    videoInput?.addEventListener('change', syncMedia);
     syncMedia();
 
     const visibilitySelect = postForm.querySelector('[name="visibility"]');
