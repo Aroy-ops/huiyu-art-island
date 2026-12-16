@@ -21,6 +21,7 @@ const TYPES = [
   { key: 'article', label: '文章', hint: '写下经验、教程或一段认真整理的文字。' },
   { key: 'video', label: '视频', hint: '贴一个可公开访问的视频链接。' },
   { key: 'brush', label: '笔刷', hint: '贴一个笔刷下载链接，可附预览图。' },
+  { key: 'app', label: '安装包', hint: '贴一个安装包下载链接（APK、压缩包或 App 安装地址）。' },
 ];
 
 function typeLabel(type) {
@@ -37,7 +38,7 @@ function bestowalCard(item) {
       ${
         item.cover
           ? `<div class="bestowal-cover"><img src="${escapeHtml(item.cover)}" alt="${escapeHtml(item.title)}" loading="lazy"></div>`
-          : `<div class="bestowal-cover bestowal-cover--text">${icon(item.type === 'article' ? 'book' : item.type === 'video' ? 'spark' : 'palette')}</div>`
+          : `<div class="bestowal-cover bestowal-cover--text">${icon(item.type === 'article' ? 'book' : item.type === 'video' ? 'spark' : item.type === 'app' ? 'phone' : 'palette')}</div>`
       }
       <div class="bestowal-body">
         <div class="bestowal-meta">
@@ -52,7 +53,7 @@ function bestowalCard(item) {
           ${
             item.type === 'article'
               ? `<button class="btn btn--ghost btn--small" type="button" data-read-bestowal="${item.id}">阅读</button>`
-              : `<a class="btn btn--ghost btn--small" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${item.type === 'video' ? '观看视频' : '下载笔刷'}</a>`
+              : `<a class="btn btn--ghost btn--small" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${item.type === 'video' ? '观看视频' : item.type === 'app' ? '下载安装包' : '下载笔刷'}</a>`
           }
         </div>
       </div>
@@ -62,7 +63,7 @@ function bestowalCard(item) {
 function openUpload(onDone) {
   openModal({
     title: '上传馈赠',
-    subtitle: '文章、视频或绘画笔刷。完成十日淬炼后上传，所有馈赠都要审核后才会公开。',
+    subtitle: '文章、视频、绘画笔刷或安装包。完成十日淬炼后上传，所有馈赠都要审核后才会公开。',
     wide: true,
     body: `
       <form class="wish-form bestowal-form" data-bestowal-form>
@@ -75,7 +76,7 @@ function openUpload(onDone) {
         <div class="field"><label for="bestowal-title">标题 <span class="req">*</span></label><input class="input" id="bestowal-title" name="title" maxlength="100" required></div>
         <div class="field"><label for="bestowal-desc">介绍 <span class="faint">（选填）</span></label><textarea class="textarea" id="bestowal-desc" name="description" maxlength="2000"></textarea></div>
         <div class="field" data-field="body"><label for="bestowal-body">文章正文 <span class="req">*</span></label><textarea class="textarea" id="bestowal-body" name="body" maxlength="30000" rows="10"></textarea></div>
-        <div class="field" data-field="url" hidden><label for="bestowal-url">公开链接 <span class="req">*</span></label><input class="input" id="bestowal-url" name="url" placeholder="https://…" type="url"><span class="field-hint">视频或笔刷需要可公开访问的链接。</span></div>
+        <div class="field" data-field="url" hidden><label for="bestowal-url">公开链接 <span class="req">*</span></label><input class="input" id="bestowal-url" name="url" placeholder="https://…" type="url"><span class="field-hint">视频、笔刷或安装包需要可公开访问的链接。</span></div>
         <div class="field"><label>封面 / 预览图 <span class="faint">（选填）</span></label><label class="upload-plus" title="上传封面"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="cover" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label></div>
         <div class="form-error" hidden></div>
         <div class="form-actions"><button class="btn btn--cinnabar" type="submit">提交审核</button></div>
@@ -154,7 +155,7 @@ export async function renderBestowals(root) {
         <div>
           <span class="eyebrow">Bestowals</span>
           <h1>馈赠</h1>
-          <p>文章、视频、绘画笔刷。完成十日淬炼后可以上传，每一份都要审核后才会公开。</p>
+          <p>文章、视频、绘画笔刷或安装包。完成十日淬炼后可以上传，每一份都要审核后才会公开。</p>
         </div>
         <div class="page-head__side"><button class="btn btn--cinnabar" type="button" data-new-bestowal>上传馈赠</button></div>
       </div>

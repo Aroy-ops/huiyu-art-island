@@ -250,12 +250,9 @@ function pendingView(me, summary, checkins) {
                             <label><input type="radio" name="medium" value="hand" checked><span>手绘</span></label>
                             <label><input type="radio" name="medium" value="digital"><span>板绘</span></label>
                           </div>
-                          <p class="field-hint" data-medium-hint>手绘请直接拍纸，不要只发截图。</p>
+                          <p class="field-hint" data-medium-hint>上传今天的成图即可。</p>
                         </div>
                         ${dropzoneMarkup({ label: '上传今天的绘画记录', hint: '手绘拍纸；板绘导出成图，最长边 1800px' })}
-                        <div data-process-zone>
-                          ${dropzoneMarkup({ label: '绘画过程 / 软件截图', hint: '板绘必填：请拍到过程或所用软件界面' })}
-                        </div>
                       </div>
                       <div class="checkin-aside">
                         <div class="field">
@@ -270,7 +267,7 @@ function pendingView(me, summary, checkins) {
                         <div class="rules-mini">
                           <h4>${icon('clock')}提交之后</h4>
                           <ul>
-                            <li>手绘请直接拍纸；板绘请同时拍到过程和所用软件。</li>
+                            <li>手绘拍纸，板绘导出成图，上传今天的成图即可。</li>
                             <li>审核通过后，这一天才算真正完成。</li>
                             <li>审核通常不会太久；通过或驳回都会有通知。</li>
                             <li>驳回后当天可重新提交一次。</li>
@@ -629,8 +626,8 @@ export async function renderStudio(root) {
         if (mediumHint) {
           mediumHint.textContent =
             medium === 'digital'
-              ? '板绘必须上传绘画过程或所用软件的截图；只交成图会被驳回。'
-              : '手绘请直接拍纸，不要只发截图。';
+              ? '板绘上传成图即可。'
+              : '手绘请直接拍纸，上传成图即可。';
         }
       };
       mediumSwitch.addEventListener('change', updateMediumHint);
@@ -646,10 +643,7 @@ export async function renderStudio(root) {
           showFormError(form, '请先上传今天的绘画记录。');
           return;
         }
-        if (medium === 'digital' && !processImage) {
-          showFormError(form, '板绘请同时上传绘画过程或所用软件的截图。');
-          return;
-        }
+
         const button = form.querySelector('button[type="submit"]');
         setBusy(button, true, '正在提交…');
         try {
