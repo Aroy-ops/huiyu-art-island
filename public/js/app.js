@@ -875,39 +875,6 @@ function bindGlobal() {
     }
   });
 
-  // 手机上左右滑动切换主要板块。
-  const swipeOrder = ['/', '/ocs', '/wishes', '/teaching', '/bestowals'];
-  let swipeStart = null;
-  document.addEventListener(
-    'touchstart',
-    (event) => {
-      if (!window.matchMedia('(max-width: 900px)').matches) return;
-      if (event.touches.length !== 1) return;
-      const target = event.target.closest('input, textarea, select, [contenteditable="true"], .modal, .dropdown, [data-no-swipe]');
-      if (target) return;
-      swipeStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-    },
-    { passive: true },
-  );
-  document.addEventListener(
-    'touchend',
-    (event) => {
-      if (!swipeStart || !window.matchMedia('(max-width: 900px)').matches) return;
-      const touch = event.changedTouches[0];
-      const dx = touch.clientX - swipeStart.x;
-      const dy = touch.clientY - swipeStart.y;
-      swipeStart = null;
-      if (Math.abs(dx) < 80 || Math.abs(dy) > 55) return;
-      const { pathname } = parseLocation();
-      const index = swipeOrder.indexOf(pathname);
-      if (index < 0) return;
-      const next = index + (dx < 0 ? 1 : -1);
-      if (next < 0 || next >= swipeOrder.length) return;
-      if (event.cancelable) event.preventDefault();
-      navigate(swipeOrder[next]);
-    },
-    { passive: false },
-  );
   document.addEventListener('keydown', (event) => {
     if (event.key === '/') {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
