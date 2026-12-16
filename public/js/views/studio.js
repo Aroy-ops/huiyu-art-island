@@ -224,7 +224,6 @@ function pendingView(me, summary, checkins) {
           <div class="guard-character-copy">
             <span class="eyebrow">The gatekeeper</span>
             <h3>守卫</h3>
-            <p>点击他，听他说一句话。每交上一天的画，他会记住你的进度。</p>
           </div>
         </section>
 
@@ -591,6 +590,10 @@ export async function renderStudio(root) {
   const guardNode = root.querySelector('[data-character="guard"]');
   if (guardNode) {
     mountCharacter(guardNode, 'guard', characters, { total: ritualSummary ? ritualSummary.total : 0 });
+    const guardCard = guardNode.closest('.guard-character-card');
+    guardCard?.addEventListener('click', () => {
+      guardNode.click();
+    });
   }
   const painterNode = root.querySelector('[data-character="painter"]');
   if (painterNode) {
