@@ -62,6 +62,9 @@ function userRow(user) {
     } else {
       actions.push(`<button class="link-btn link-btn--danger" type="button" data-action="ban" data-id="${user.id}">封禁</button>`);
     }
+    if (isOwner && !user.pardoned) {
+      actions.push(`<button class="link-btn" type="button" data-action="pardon" data-id="${user.id}">赦免十日打卡</button>`);
+    }
     if (isOwner) {
       actions.push(`<button class="link-btn" type="button" data-action="reset" data-id="${user.id}">重置密码</button>`);
       actions.push(`<button class="link-btn link-btn--danger" type="button" data-action="expel" data-id="${user.id}">驱逐</button>`);
@@ -75,7 +78,7 @@ function userRow(user) {
           <div><strong>${escapeHtml(user.nickname)}</strong><small>@${escapeHtml(user.username || '')}</small></div>
         </div>
       </td>
-      <td>${roleBadge(user.role)}${user.moderatorDemotedReason ? `<div class="faint" style="font-size:9.5px;margin-top:2px">闲置降级</div>` : ''}</td>
+      <td>${roleBadge(user.role)}${user.pardoned ? '<div class="faint" style="font-size:9.5px;margin-top:2px">已赦免十日打卡</div>' : ''}${user.moderatorDemotedReason ? `<div class="faint" style="font-size:9.5px;margin-top:2px">闲置降级</div>` : ''}</td>
       <td>${user.status === 'banned' ? '<span class="status-chip status-chip--rejected">已封禁</span>' : '<span class="status-chip status-chip--approved">正常</span>'}</td>
       <td><span style="font-family:var(--font-latin)">${user.counts.approvedPosts}</span><span class="faint"> / ${user.counts.posts}</span></td>
       <td><span class="faint" style="font-size:10.5px">${escapeHtml(user.lastLoginLabel)}</span></td>
@@ -741,6 +744,16 @@ function bindUsers(root, query) {
         if (!ok) return;
         await api(`/api/admin/users/${id}/role`, { method: 'POST', body: { role: 'member' } });
         toast('身份已调整。');
+      } else if (action === 'pardon') {
+        const ok = await confirmDialog({
+          title: `赦免「${name}」的十日打卡？`,
+          message: '对方不需要完成十日淬炼，立刻解锁全部社区功能；如果还是预备岛民，会直接转为正式岛民。赦免不能撤销。',
+          confirmText: '确认赦免',
+          danger: true,
+        });
+        if (!ok) return;
+        await api(`/api/admin/users/${id}/pardon`, { method: 'POST' });
+        toast('已赦免十日打卡。', 'success');
       } else if (action === 'ban') {
         const reason = await promptDialog({
           title: `封禁「${name}」`,

@@ -18,6 +18,88 @@ import {
 } from '../ui.js';
 import { openReportModal } from '../report.js';
 
+async function openVisibilityModal(post, onDone) {
+  let users = [];
+  try {
+    const result = await api('/api/users/options');
+    users = result.users || [];
+  } catch {
+    users = [];
+  }
+  openModal({
+    title: '作品可见范围',
+    subtitle: '修改后立即生效。',
+    wide: true,
+    body: `
+      <form class="wish-form" data-visibility-form>
+        <div class="field">
+          <label for="work-visibility">谁可以看到</label>
+          <select class="select" id="work-visibility" name="visibility">
+            <option value="public" ${post.visibility === 'public' ? 'selected' : ''}>公开 · 所有人可见</option>
+            <option value="private" ${post.visibility === 'private' ? 'selected' : ''}>私密 · 仅自己可见</option>
+            <option value="whitelist" ${post.visibility === 'whitelist' ? 'selected' : ''}>部分人可见</option>
+            <option value="blacklist" ${post.visibility === 'blacklist' ? 'selected' : ''}>部分人不可见</option>
+          </select>
+        </div>
+        <div class="field visibility-users" data-work-visibility-users>
+          <input class="input" type="search" placeholder="搜索要选择的人…" data-work-visibility-search>
+          <div class="visibility-users__list">
+            ${users.map((user) => `<label class="visibility-user"><input type="checkbox" value="${escapeHtml(user.id)}" ${(post.visibility === 'whitelist' ? post.allowedUserIds : post.hiddenUserIds)?.includes(user.id) ? 'checked' : ''}><span>${escapeHtml(user.nickname)}</span><small>@${escapeHtml(user.username || '')}</small></label>`).join('')}
+          </div>
+        </div>
+        <div class="form-error" hidden></div>
+        <div class="form-actions"><button class="btn btn--cinnabar" type="submit">保存</button></div>
+      </form>`,
+    onMount(modal, close) {
+      const form = modal.querySelector('[data-visibility-form]');
+      const box = form.querySelector('[data-work-visibility-users]');
+      const select = form.visibility;
+      const sync = () => {
+        box.hidden = !['whitelist', 'blacklist'].includes(select.value);
+      };
+      select.addEventListener('change', sync);
+      sync();
+      form.querySelector('[data-work-visibility-search]')?.addEventListener('input', (event) => {
+        const needle = event.target.value.trim().toLowerCase();
+        form.querySelectorAll('.visibility-user').forEach((row) => {
+          row.hidden = Boolean(needle) && !row.textContent.toLowerCase().includes(needle);
+        });
+      });
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const visibility = select.value;
+        const selected = [...form.querySelectorAll('.visibility-user input:checked')].map((input) => input.value);
+        if (['whitelist', 'blacklist'].includes(visibility) && !selected.length) {
+          const boxError = form.querySelector('.form-error');
+          boxError.textContent = '请至少选择一个人。';
+          boxError.hidden = false;
+          return;
+        }
+        const button = form.querySelector('button[type="submit"]');
+        setBusy(button, true);
+        try {
+          await api(`/api/posts/${encodeURIComponent(post.id)}`, {
+            method: 'PATCH',
+            body: {
+              visibility,
+              allowedUserIds: visibility === 'whitelist' ? selected : [],
+              hiddenUserIds: visibility === 'blacklist' ? selected : [],
+            },
+          });
+          close();
+          toast('可见范围已保存。', 'success');
+          await onDone();
+        } catch (error) {
+          const boxError = form.querySelector('.form-error');
+          boxError.textContent = error.message;
+          boxError.hidden = false;
+          setBusy(button, false);
+        }
+      });
+    },
+  });
+}
+
 function commentItem(comment, post, isReply = false) {
   const likeAllowed = Boolean(state.me && canLike());
   const fullAllowed = Boolean(state.me && canFull());
@@ -219,9 +301,12 @@ export async function renderWork(root, id) {
     <div class="work-page container">
       <div class="work-topbar">
         <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
-        <button class="icon-btn work-review-btn ${post.status !== 'approved' || post.author.hideWorks ? 'has-alert' : ''}" type="button" data-review-info aria-label="审核信息" title="审核信息">
-          ${icon('shield')}
-        </button>
+        <div class="work-topbar__actions">
+          ${own ? `<button class="icon-btn" type="button" data-edit-visibility aria-label="可见范围" title="可见范围">${icon('eye')}</button>` : ''}
+          <button class="icon-btn work-review-btn ${post.status !== 'approved' || post.author.hideWorks ? 'has-alert' : ''}" type="button" data-review-info aria-label="审核信息" title="审核信息">
+            ${icon('shield')}
+          </button>
+        </div>
       </div>
       <article class="work-main">
         <div class="work-canvas ${post.mediaType === 'video' ? 'work-canvas--video' : ''}" ${post.mediaType === 'video' ? '' : 'data-zoom'}>
@@ -317,6 +402,10 @@ export async function renderWork(root, id) {
 
   const canvas = root.querySelector('[data-zoom]');
   if (canvas) canvas.addEventListener('click', () => lightbox(post.image, post.title));
+
+  root.querySelector('[data-edit-visibility]')?.addEventListener('click', () => {
+    openVisibilityModal(post, () => renderWork(root, post.id));
+  });
 
   root.querySelector('[data-review-info]')?.addEventListener('click', () => {
     openModal({
