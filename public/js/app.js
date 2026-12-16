@@ -15,6 +15,7 @@ import {
 import { renderHome } from './views/home.js';
 import { renderLogin, renderRegister } from './views/auth.js';
 import { renderWork } from './views/work.js';
+import { renderShorts } from './views/shorts.js';
 import { renderStudio } from './views/studio.js';
 import { renderReview } from './views/review.js';
 import { renderAdmin } from './views/admin.js';
@@ -35,6 +36,17 @@ import { renderLobby } from './views/lobby.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
+
+// 清理之前体验过 PWA 时留下的 Service Worker 和缓存。
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((registrations) => registrations.forEach((registration) => registration.unregister()))
+    .catch(() => {});
+  if ('caches' in window) {
+    caches.keys().then((keys) => keys.forEach((key) => caches.delete(key))).catch(() => {});
+  }
+}
 
 function sectionLocked(path) {
   if (!state.me) return true;
@@ -558,6 +570,7 @@ async function routeView() {
       (pathname.startsWith('/ocs/') && pathname !== '/ocs/new'));
   document.body.classList.toggle('mobile-immersive', immersive);
   document.body.classList.toggle('mobile-fullscreen', fullscreen);
+  document.body.classList.toggle('shorts-mode', pathname.startsWith('/shorts/'));
   closeAllPanels();
   renderHeader();
   root.innerHTML = '';
@@ -760,6 +773,11 @@ async function routeView() {
     await renderAnnouncements(root, query);
     return;
   }
+  if (pathname.startsWith('/shorts/')) {
+    setTitle('短视频');
+    await renderShorts(root, decodeURIComponent(pathname.slice('/shorts/'.length)));
+    return;
+  }
   if (pathname.startsWith('/work/')) {
     setTitle('作品');
     await renderWork(root, decodeURIComponent(pathname.slice('/work/'.length)), query);
@@ -844,6 +862,24 @@ function bindGlobal() {
     const name = label.querySelector('.upload-plus__name');
     if (name) name.textContent = file ? file.name : '';
     label.title = file ? file.name : label.dataset.emptyTitle || '选择图片';
+    const oldPreview = label.querySelector('.upload-plus__preview');
+    if (oldPreview) {
+      if (oldPreview.src && oldPreview.src.startsWith('blob:')) URL.revokeObjectURL(oldPreview.src);
+      oldPreview.remove();
+    }
+    if (file && /^(image|video)\//.test(file.type)) {
+      const preview = document.createElement(file.type.startsWith('video/') ? 'video' : 'img');
+      preview.className = 'upload-plus__preview';
+      preview.src = URL.createObjectURL(file);
+      if (preview.tagName === 'VIDEO') {
+        preview.muted = true;
+        preview.playsInline = true;
+        preview.preload = 'metadata';
+      } else {
+        preview.alt = file.name;
+      }
+      label.appendChild(preview);
+    }
   });
 
   // 手机上左右滑动切换主要板块。

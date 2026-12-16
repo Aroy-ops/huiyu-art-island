@@ -358,6 +358,15 @@ export function resetDropzone(root) {
   root.classList.remove('has-image');
 }
 
+export function fileToRawDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('读取文件失败。'));
+    reader.readAsDataURL(file);
+  });
+}
+
 export async function fileToDataUrl(file) {
   if (!file.type.startsWith('image/')) throw new Error('请选择图片文件。');
   if (file.size > 25 * 1024 * 1024) throw new Error('原图不能超过 25MB，请压缩后再上传。');

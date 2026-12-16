@@ -17,6 +17,7 @@ import {
   initDropzone,
   getDropzoneValue,
   resetDropzone,
+  fileToRawDataUrl,
   lightbox,
   loadingBlock,
   emptyBlock,
@@ -318,12 +319,12 @@ function memberWorks(posts, { manage = true } = {}) {
         .map(
           (post) => `
             <article class="work-tile">
-              <a class="work-tile__media" href="#/work/${escapeHtml(post.id)}">
+              <a class="work-tile__media" href="${post.mediaType === 'video' ? '#/shorts/' : '#/work/'}${escapeHtml(post.id)}">
                 <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy">
                 ${manage ? `<span class="work-tile__status">${statusChip(post.status)}</span>` : ''}
               </a>
               <div class="work-tile__body">
-                <a class="work-tile__title" href="#/work/${escapeHtml(post.id)}">${escapeHtml(post.title)}</a>
+                <a class="work-tile__title" href="${post.mediaType === 'video' ? '#/shorts/' : '#/work/'}${escapeHtml(post.id)}">${escapeHtml(post.title)}</a>
                 <div class="work-tile__meta">
                   <span>${escapeHtml(post.category === 'fanart' ? '同人' : post.category === 'oc' ? 'OC' : '艺术')} · ${formatDate(post.createdAt)}</span>
                   ${manage ? `<button type="button" data-delete-post="${escapeHtml(post.id)}">删除</button>` : ''}
@@ -395,9 +396,24 @@ function postFormHtml(me) {
     </div>
     <div class="card-body">
       <form data-post-form novalidate>
+        <div class="field post-media-type">
+          <span class="field-label">作品形式</span>
+          <div class="segmented">
+            <label><input type="radio" name="mediaType" value="image" checked><span>图片</span></label>
+            <label><input type="radio" name="mediaType" value="video"><span>视频</span></label>
+          </div>
+        </div>
         <div class="checkin-form">
           <div>
-            ${dropzoneMarkup({ label: '上传作品图片', hint: '手绘直接拍纸；板绘建议同时附上绘画过程与软件截图' })}
+            <div data-post-image-zone>
+              <span class="field-label" data-post-image-label>作品图片</span>
+              ${dropzoneMarkup({ label: '上传作品图片', hint: '手绘直接拍纸；板绘导出成图' })}
+            </div>
+            <div class="post-video-upload" hidden>
+              <span class="field-label">作品视频</span>
+              <label class="upload-plus" title="上传视频"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="video" accept="video/mp4,video/webm"><span class="upload-plus__name"></span></label>
+              <p class="field-hint">支持 MP4 / WebM，最大 50MB。视频也可以像画作一样展示和下滑浏览。</p>
+            </div>
             <div class="painter-scene" data-character="painter">
               <img src="/painter.png?v=4" alt="作品管理员">
             </div>
@@ -681,13 +697,34 @@ export async function renderStudio(root) {
   const postDropzone = postForm ? postForm.querySelector('[data-dropzone]') : null;
   if (postDropzone) initDropzone(postDropzone);
   if (postForm) {
+    const mediaRadios = postForm.querySelectorAll('input[name="mediaType"]');
+    const imageZone = postForm.querySelector('[data-post-image-zone]');
+    const imageLabel = postForm.querySelector('[data-post-image-label]');
+    const videoZone = postForm.querySelector('.post-video-upload');
+    const videoInput = postForm.querySelector('input[name="video"]');
+    const syncMedia = () => {
+      const mediaType = postForm.querySelector('input[name="mediaType"]:checked').value;
+      if (imageZone) imageZone.hidden = false;
+      if (imageLabel) imageLabel.textContent = mediaType === 'video' ? '视频封面（选填）' : '作品图片';
+      if (videoZone) videoZone.hidden = mediaType !== 'video';
+      if (videoInput) videoInput.required = mediaType === 'video';
+      if (postDropzone) resetDropzone(postDropzone);
+    };
+    mediaRadios.forEach((radio) => radio.addEventListener('change', syncMedia));
+    syncMedia();
     postForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       showFormError(postForm, '');
+      const mediaType = postForm.querySelector('input[name="mediaType"]:checked').value;
       const image = getDropzoneValue(postForm.querySelector('[data-dropzone]'));
       const title = postForm.title.value.trim();
       if (!title || title.length < 2) return showFormError(postForm, '作品名至少需要 2 个字符。');
-      if (!image) return showFormError(postForm, '请上传作品图片。');
+      if (mediaType === 'image' && !image) return showFormError(postForm, '请上传作品图片。');
+      const videoFile = videoInput && videoInput.files ? videoInput.files[0] : null;
+      if (mediaType === 'video' && !videoFile) return showFormError(postForm, '请上传作品视频。');
+      if (videoFile && videoFile.size > 50 * 1024 * 1024) {
+        return showFormError(postForm, '视频不能超过 50MB。');
+      }
       if (!postForm.policyAgreed.checked) {
         return showFormError(postForm, '请先确认原创与内容规则。');
       }
@@ -699,10 +736,13 @@ export async function renderStudio(root) {
       const button = postForm.querySelector('button[type="submit"]');
       setBusy(button, true, '正在提交…');
       try {
+        const video = mediaType === 'video' ? await fileToRawDataUrl(videoFile) : '';
         await api('/api/posts', {
           method: 'POST',
           body: {
+            mediaType,
             image,
+            video,
             title,
             category: postForm.category.value,
             description: postForm.description.value.trim(),

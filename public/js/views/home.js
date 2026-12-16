@@ -63,10 +63,12 @@ function heroHtml(stats) {
 }
 
 function galleryCard(post, index) {
+  const isVideo = post.mediaType === 'video';
   return `
-    <a class="gallery-card" href="#/work/${escapeHtml(post.id)}" style="--i:${index}">
+    <a class="gallery-card ${isVideo ? 'is-video' : ''}" href="${isVideo ? '#/shorts/' : '#/work/'}${escapeHtml(post.id)}" style="--i:${index}">
       <div class="gallery-card__media">
         <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="${index < 4 ? 'eager' : 'lazy'}">
+        ${isVideo ? '<span class="gallery-video-badge">▶</span>' : ''}
         <span class="gallery-card__cat">${categoryName(post.category)}</span>
       </div>
       <div class="gallery-card__body">

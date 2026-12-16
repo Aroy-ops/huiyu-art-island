@@ -224,8 +224,13 @@ export async function renderWork(root, id) {
         </button>
       </div>
       <article class="work-main">
-        <div class="work-canvas" data-zoom>
-          <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}">
+        <div class="work-canvas ${post.mediaType === 'video' ? 'work-canvas--video' : ''}" ${post.mediaType === 'video' ? '' : 'data-zoom'}>
+          ${
+            post.mediaType === 'video' && post.video
+              ? `<video class="work-video" src="${escapeHtml(post.video)}" controls playsinline preload="metadata"></video>
+                 <a class="work-video-mode" href="#/shorts/${escapeHtml(post.id)}">进入短视频模式</a>`
+              : `<img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}">`
+          }
         </div>
         <div class="work-under">
           <div class="work-under__eyebrow">
