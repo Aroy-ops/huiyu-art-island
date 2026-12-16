@@ -14194,3 +14194,34 @@ body[data-route="studio"] { --route-accent: #e7c76a; }
   left: 42px;
   right: auto;
 }
+
+/* 守卫对话固定显示在底部导航上方，保证点击一定有反馈 */
+.guard-character-copy p {
+  display: none !important;
+}
+
+.guard-character-card .character-bubble {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 24px !important;
+  z-index: 500 !important;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 32px)) !important;
+  transform: translateX(-50%) translateY(6px);
+}
+
+.guard-character-card .character-bubble.is-visible {
+  transform: translateX(-50%) translateY(0);
+}
+
+.guard-character-card .character-bubble::after {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  .guard-character-card .character-bubble {
+    bottom: calc(78px + env(safe-area-inset-bottom)) !important;
+  }
+}
