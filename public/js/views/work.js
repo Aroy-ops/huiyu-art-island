@@ -109,6 +109,7 @@ function commentItem(comment, post, isReply = false) {
       <div class="comment-main">
         <div class="comment-head">
           <a class="comment-name" href="#/u/${escapeHtml(comment.user.id)}">${escapeHtml(comment.user.nickname)}</a>
+          ${comment.replyTo ? `<span class="comment-reply-target">回复 <a href="#/u/${escapeHtml(comment.replyTo.id)}">@${escapeHtml(comment.replyTo.nickname)}</a></span>` : ''}
           ${comment.user.username ? `<span class="comment-handle">@${escapeHtml(comment.user.username)}</span>` : ''}
           <span class="comment-time">${relativeTime(comment.createdAt)}</span>
         </div>
@@ -125,18 +126,14 @@ function commentItem(comment, post, isReply = false) {
     </div>`;
 }
 
-function commentThread(comment, post, expanded) {
+function commentThread(comment, post) {
   const replies = comment.replies || [];
-  const isOpen = expanded.has(comment.id);
   return `
     <div class="comment-thread" data-thread-id="${escapeHtml(comment.id)}">
       ${commentItem(comment, post)}
       ${
         replies.length
-          ? `<button class="reply-toggle" type="button" data-toggle-replies="${escapeHtml(comment.id)}">
-              ${isOpen ? '收起回复' : `展开 ${replies.length} 条回复`}
-            </button>
-            <div class="comment-replies" data-replies="${escapeHtml(comment.id)}" ${isOpen ? '' : 'hidden'}>
+          ? `<div class="comment-replies" data-replies="${escapeHtml(comment.id)}">
               ${replies.map((reply) => commentItem(reply, post, true)).join('')}
             </div>`
           : ''
@@ -144,16 +141,23 @@ function commentThread(comment, post, expanded) {
     </div>`;
 }
 
-function commentsHtml(comments, total, sort, post) {
+function commentEndpoint(target) {
+  return `${target && target.kind === 'bestowal' ? '/api/bestowals' : '/api/posts'}/${encodeURIComponent(target.id)}/comments`;
+}
+
+function commentPageRoute(target) {
+  return `${target && target.kind === 'bestowal' ? '/bestowals' : '/work'}/${target.id}`;
+}
+
+export function commentsHtml(comments, total, sort, post) {
   const me = state.me;
   const fullAllowed = Boolean(me && canFull());
   const composer = fullAllowed
     ? `<form class="comment-form comment-form--top" data-comment-form>
         ${me ? avatarHtml(me, 'avatar--sm') : ''}
         <div class="comment-form__main">
-          <textarea class="textarea" name="content" maxlength="500" placeholder="说点什么，让作者知道有人在看…" required></textarea>
+          <textarea class="textarea" name="content" maxlength="500" placeholder="说点什么…" required></textarea>
           <div class="form-actions">
-            <span class="faint">评论不需要审核，但会被举报与移除。</span>
             <button class="btn btn--cinnabar btn--small" type="submit">发表评论</button>
           </div>
           <div class="form-error" hidden></div>
@@ -161,20 +165,16 @@ function commentsHtml(comments, total, sort, post) {
       </form>`
     : me
       ? `<p class="comment-login-note">${state.onboarding && state.onboarding.fullRemaining ? `再通过 ${state.onboarding.fullRemaining} 天打卡，解锁评论与回复。` : '完成十日打卡后解锁评论。'}</p>`
-      : `<p class="comment-login-note"><a href="#/login?next=${encodeURIComponent(`/work/${post.id}`)}">登录</a>后参与评论区。</p>`;
+      : `<p class="comment-login-note"><a href="#/login?next=${encodeURIComponent(commentPageRoute(post))}">登录</a>后参与评论区。</p>`;
   return `
     <section class="comments-section" id="comments">
-      <div class="comment-heading">
-        <div>
-          <h2>评论 <span>${total}</span></h2>
-          <p><span data-comment-total>${total}</span> 条评论 · ${sort === 'hot' ? '按点赞数与时间' : '按时间'}排序</p>
-        </div>
+      <div class="comment-toolbar">
+        <div class="comment-composer">${composer}</div>
         <div class="comment-sort">
           <button type="button" data-comment-sort="hot" class="${sort === 'hot' ? 'is-active' : ''}">热门</button>
           <button type="button" data-comment-sort="new" class="${sort === 'new' ? 'is-active' : ''}">最新</button>
         </div>
       </div>
-      <div class="comment-composer">${composer}</div>
       <div class="comment-list" data-comment-list>
         ${
           comments.length
@@ -534,8 +534,15 @@ export async function renderWork(root, id) {
         return;
       }
       const input = section.querySelector('[data-comment-form] textarea');
-      if (input) input.focus({ preventScroll: true });
       section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (input) {
+        input.focus({ preventScroll: true });
+        window.setTimeout(() => {
+          if (document.activeElement !== input) input.focus({ preventScroll: true });
+        }, 360);
+      } else if (state.me) {
+        toast('再通过打卡解锁评论。', 'info');
+      }
     });
   });
 
@@ -544,11 +551,19 @@ export async function renderWork(root, id) {
   }
 }
 
-function initComments(root, post, initial) {
+export function initComments(root, post, initial) {
   let sort = initial.sort || 'hot';
   const expanded = new Set();
   const list = root.querySelector('[data-comment-list]');
   if (!list) return;
+
+  const growTextarea = (textarea, min, max = 160) => {
+    if (!textarea) return;
+    textarea.style.height = 'auto';
+    const next = Math.min(max, Math.max(min, textarea.scrollHeight));
+    textarea.style.height = `${next}px`;
+    textarea.style.overflowY = textarea.scrollHeight > max ? 'auto' : 'hidden';
+  };
 
   const updateTotal = (total) => {
     root.querySelectorAll('[data-comment-total]').forEach((node) => {
@@ -573,7 +588,7 @@ function initComments(root, post, initial) {
     list.querySelectorAll('[data-like-comment]').forEach((button) => {
       button.addEventListener('click', async () => {
         if (!state.me) {
-          navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
+          navigate(`/login?next=${encodeURIComponent(commentPageRoute(post))}`);
           return;
         }
         if (!canLike()) {
@@ -596,7 +611,7 @@ function initComments(root, post, initial) {
     list.querySelectorAll('[data-reply-comment]').forEach((button) => {
       button.addEventListener('click', () => {
         if (!state.me) {
-          navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
+          navigate(`/login?next=${encodeURIComponent(commentPageRoute(post))}`);
           return;
         }
         if (!canFull()) {
@@ -615,6 +630,8 @@ function initComments(root, post, initial) {
         const main = item.querySelector('.comment-main');
         (main || item).appendChild(form);
         const textarea = form.querySelector('textarea');
+        growTextarea(textarea, 68, 180);
+        textarea.addEventListener('input', () => growTextarea(textarea, 68, 180));
         textarea.focus();
         form.querySelector('[data-cancel-reply]').addEventListener('click', () => form.remove());
         form.addEventListener('submit', async (event) => {
@@ -624,7 +641,7 @@ function initComments(root, post, initial) {
           const submit = form.querySelector('button[type="submit"]');
           setBusy(submit, true, '回复中…');
           try {
-            await api(`/api/posts/${encodeURIComponent(post.id)}/comments`, {
+            await api(commentEndpoint(post), {
               method: 'POST',
               body: { content, parentId: button.dataset.replyComment },
             });
@@ -662,7 +679,7 @@ function initComments(root, post, initial) {
     list.querySelectorAll('[data-report-comment]').forEach((button) => {
       button.addEventListener('click', () => {
         if (!state.me) {
-          navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
+          navigate(`/login?next=${encodeURIComponent(commentPageRoute(post))}`);
           return;
         }
         openReportModal({ type: 'comment', id: button.dataset.reportComment, title: '评论举报' });
@@ -683,7 +700,7 @@ function initComments(root, post, initial) {
   };
 
   const refresh = async () => {
-    const data = await api(`/api/posts/${encodeURIComponent(post.id)}/comments?sort=${sort}`);
+    const data = await api(`${commentEndpoint(post)}?sort=${sort}`);
     renderList(data.comments);
     updateTotal(data.total);
   };
@@ -700,6 +717,9 @@ function initComments(root, post, initial) {
 
   const form = root.querySelector('[data-comment-form]');
   if (form) {
+    const textarea = form.querySelector('textarea');
+    growTextarea(textarea, 38, 160);
+    textarea?.addEventListener('input', () => growTextarea(textarea, 38, 160));
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const content = form.content.value.trim();
@@ -707,11 +727,12 @@ function initComments(root, post, initial) {
       const button = form.querySelector('button[type="submit"]');
       setBusy(button, true, '发送中…');
       try {
-        const result = await api(`/api/posts/${encodeURIComponent(post.id)}/comments`, {
+        const result = await api(commentEndpoint(post), {
           method: 'POST',
           body: { content },
         });
         form.reset();
+        growTextarea(textarea, 38, 160);
         setBusy(button, false);
         updateTotal(result.count);
         await refresh();

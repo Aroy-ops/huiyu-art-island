@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { state, navigate } from '../store.js';
+import { commentsHtml, initComments } from './work.js';
 import {
   icon,
   escapeHtml,
@@ -148,8 +149,12 @@ export async function renderBestowalDetail(root, id) {
   }
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开馈赠…')}</div>`;
   let data;
+  let commentData = { comments: [], total: 0, sort: 'hot' };
   try {
     data = await api(`/api/bestowals/${encodeURIComponent(id)}`);
+    if (data.bestowal.status === 'approved') {
+      commentData = await api(`/api/bestowals/${encodeURIComponent(id)}/comments?sort=hot`).catch(() => commentData);
+    }
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('这份馈赠打不开', error.message, '<a class="btn btn--ghost btn--small" href="#/bestowals">回到馈赠</a>')}</div>`;
     return;
@@ -177,7 +182,9 @@ export async function renderBestowalDetail(root, id) {
         ${item.canEdit ? `<button class="btn btn--ghost btn--small" type="button" data-edit-bestowal="${escapeHtml(item.id)}">${icon('edit')}修改</button>` : ''}
         ${item.canDelete ? `<button class="btn btn--danger btn--small" type="button" data-delete-bestowal="${escapeHtml(item.id)}">${icon('trash')}删除</button>` : ''}
       </div>
+      ${item.status === 'approved' ? commentsHtml(commentData.comments || [], commentData.total || 0, commentData.sort || 'hot', { id: item.id, kind: 'bestowal' }) : ''}
     </div>`;
+  if (item.status === 'approved') initComments(root, { id: item.id, kind: 'bestowal' }, commentData);
   root.querySelector('[data-edit-bestowal]')?.addEventListener('click', () => {
     openUpload(() => renderBestowalDetail(root, id), item);
   });
