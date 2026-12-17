@@ -15228,3 +15228,315 @@ body.shorts-mode .site-footer {
     padding: 1px 8px 1px;
   }
 }
+
+/* ---------------- v46 · 聊天大厅 ---------------- */
+.lobby-page {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.lobby-page__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0 14px;
+}
+
+.lobby-page__head h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.lobby-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--ink-2);
+}
+
+.lobby-online-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-2);
+  opacity: 0.8;
+}
+
+.lobby-page .lobby-panel {
+  display: flex;
+  flex-direction: column;
+  height: min(70vh, 640px);
+  overflow: hidden;
+  border: 1px solid rgba(241, 233, 218, 0.14);
+  border-radius: 20px;
+  background: #08080a;
+}
+
+.lobby-page .lobby-messages {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  padding: 14px 16px 8px;
+  overflow-y: auto;
+}
+
+.lobby-message {
+  align-items: flex-start;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.lobby-message .avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+
+.lobby-message__body {
+  max-width: 76%;
+  padding: 7px 9px 8px;
+  border: 1px solid rgba(241, 233, 218, 0.2);
+  border-radius: 3px;
+  background: #08080a;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.lobby-message.is-mine .lobby-message__body {
+  border-color: rgba(241, 233, 218, 0.28);
+  background: #111113;
+}
+
+.lobby-message__meta {
+  gap: 6px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.lobby-message__meta strong {
+  font-size: 10.5px;
+  color: var(--ink-2);
+}
+
+.lobby-message__meta time {
+  font-size: 8.5px;
+  color: var(--ink-faint);
+}
+
+.lobby-message p {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.lobby-image {
+  max-height: 170px;
+  margin-top: 5px;
+  border-radius: 2px;
+}
+
+.lobby-page .lobby-form {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px 12px;
+  border-top: 1px solid rgba(241, 233, 218, 0.14);
+  background: #0a0a0b;
+}
+
+.lobby-page .lobby-form textarea {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 38px;
+  min-height: 38px;
+  padding: 8px 13px;
+  resize: none;
+  border: 0;
+  border-radius: 20px;
+  background: #2a2928;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.lobby-send {
+  flex: none;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 20px;
+  background: #e6ddca;
+  color: #09090a;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.lobby-page .lobby-image-button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(241, 233, 218, 0.42);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+}
+
+.lobby-page .lobby-image-button .icon {
+  width: 19px;
+  height: 19px;
+}
+
+.lobby-page .lobby-form .form-error {
+  position: absolute;
+  left: 12px;
+  bottom: 62px;
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #08080a;
+}
+
+.lobby-page .lobby-form {
+  position: relative;
+}
+
+.lobby-page .empty-scene {
+  min-height: 220px;
+}
+
+@media (max-width: 900px) {
+  .lobby-page {
+    position: fixed;
+    inset: 0;
+    z-index: 400;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0 !important;
+    background: #0a0a0b;
+  }
+
+  .lobby-page__head {
+    flex: none;
+    height: 58px;
+    padding: 0 15px;
+    border-bottom: 1px solid rgba(241, 233, 218, 0.14);
+    background: #08080a;
+  }
+
+  .lobby-page__head h1 {
+    font-size: 21px;
+    letter-spacing: 0.12em;
+  }
+
+  .lobby-page .lobby-panel {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .lobby-page .lobby-messages {
+    flex: 1;
+    height: auto;
+    padding: 10px 12px 10px;
+  }
+
+  .lobby-page .lobby-message__body {
+    max-width: 78%;
+  }
+
+  .lobby-page .lobby-form {
+    flex: none;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    background: #08080a;
+    gap: 6px;
+  }
+
+  .lobby-page .lobby-form textarea {
+    height: 38px;
+    min-height: 38px;
+    padding: 8px 12px;
+  }
+
+  .lobby-page .lobby-send {
+    padding: 0 14px;
+  }
+}
+
+.lobby-unread-dot {
+  top: -1px;
+  right: -7px;
+  border-color: #08080a;
+}
+
+[data-lobby-link] {
+  position: relative;
+}
+
+/* 大厅：长按显示气泡旁删除图标，输入框随文字增高 */
+.lobby-page .lobby-form {
+  align-items: flex-end;
+}
+
+.lobby-page .lobby-form textarea {
+  max-height: none;
+  overflow-y: hidden;
+  resize: none;
+}
+
+.lobby-message {
+  position: relative;
+}
+
+.lobby-delete-trigger {
+  display: none;
+  place-items: center;
+  align-self: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(241, 233, 218, 0.25);
+  border-radius: 50%;
+  background: #0a0a0b;
+  color: #d6a08d;
+}
+
+.lobby-message.is-delete-ready .lobby-delete-trigger {
+  display: inline-grid;
+}
+
+.lobby-delete-trigger .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.lobby-message.is-delete-ready .lobby-message__body {
+  border-color: rgba(214, 160, 141, 0.55);
+}
+
+.conversation-composer .textarea {
+  max-height: none;
+  overflow-y: hidden;
+  resize: none;
+}

@@ -62,6 +62,11 @@ function navLock(path) {
   return sectionLocked(path) ? `<span class="nav-lock" title="第 10 天解锁">${icon('lock')}</span>` : '';
 }
 
+function lobbyUnreadDot() {
+  if (!state.me || !state.lobbyUnread || sectionLocked('/lobby')) return '';
+  return '<span class="unread-dot lobby-unread-dot" data-lobby-unread-dot aria-label="大厅有新消息"></span>';
+}
+
 function navHtml() {
   const { pathname } = parseLocation();
   return `
@@ -76,7 +81,7 @@ function navHtml() {
         <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠${navLock('/bestowals')}</a>
         <a class="dropdown-item" href="#/ocs">${icon('user')}人物${navLock('/ocs')}</a>
         <a class="dropdown-item" href="#/moments">${icon('spark')}动态${navLock('/moments')}</a>
-        <a class="dropdown-item" href="#/lobby">${icon('send')}聊天大厅${navLock('/lobby')}</a>
+        <a class="dropdown-item" href="#/lobby" data-lobby-link>${icon('send')}聊天大厅${navLock('/lobby')}${lobbyUnreadDot()}</a>
         <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台${navLock('/executions')}</a>
         <a class="dropdown-item" href="#/worship">${icon('user')}朝拜${navLock('/worship')}</a>
         <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位${navLock('/jobs')}</a>
@@ -184,7 +189,7 @@ function headerTemplate() {
             <a class="dropdown-item" href="#/bestowals">${icon('heart')}馈赠${navLock('/bestowals')}</a>
             <a class="dropdown-item" href="#/ocs">${icon('user')}人物${navLock('/ocs')}</a>
             <a class="dropdown-item" href="#/moments">${icon('spark')}动态${navLock('/moments')}</a>
-            <a class="dropdown-item" href="#/lobby">${icon('send')}聊天大厅${navLock('/lobby')}</a>
+            <a class="dropdown-item" href="#/lobby" data-lobby-link>${icon('send')}聊天大厅${navLock('/lobby')}${lobbyUnreadDot()}</a>
             <a class="dropdown-item" href="#/executions">${icon('shield')}处刑台${navLock('/executions')}</a>
             <a class="dropdown-item" href="#/worship">${icon('user')}朝拜${navLock('/worship')}</a>
             <a class="dropdown-item" href="#/jobs">${icon('shield')}申请岗位${navLock('/jobs')}</a>
@@ -223,7 +228,7 @@ function headerTemplate() {
       <a class="${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学${navLock('/teaching')}</a>
       <a class="${pathname === '/bestowals' ? 'is-active' : ''}" href="#/bestowals">馈赠${navLock('/bestowals')}</a>
       <a class="${pathname === '/moments' ? 'is-active' : ''}" href="#/moments">动态${navLock('/moments')}</a>
-      <a class="${pathname === '/lobby' ? 'is-active' : ''}" href="#/lobby">大厅${navLock('/lobby')}</a>
+      <a class="${pathname === '/lobby' ? 'is-active' : ''}" href="#/lobby" data-lobby-link>大厅${navLock('/lobby')}${lobbyUnreadDot()}</a>
       <a class="${pathname === '/events' ? 'is-active' : ''}" href="#/events">活动${navLock('/events')}</a>
       <a class="${pathname === '/tags' ? 'is-active' : ''}" href="#/tags">标签${navLock('/tags')}</a>
       <a class="${pathname === '/executions' ? 'is-active' : ''}" href="#/executions">处刑${navLock('/executions')}</a>
@@ -336,6 +341,29 @@ async function maybeShowAnnouncement() {
       });
     },
   });
+}
+
+function updateLobbyUnreadDots() {
+  document.querySelectorAll('[data-lobby-unread-dot]').forEach((dot) => dot.remove());
+  if (!state.me || !state.lobbyUnread || sectionLocked('/lobby')) return;
+  document.querySelectorAll('[data-lobby-link]').forEach((link) => {
+    if (link.querySelector('[data-lobby-unread-dot]')) return;
+    link.insertAdjacentHTML(
+      'beforeend',
+      '<span class="unread-dot lobby-unread-dot" data-lobby-unread-dot aria-label="大厅有新消息"></span>',
+    );
+  });
+}
+
+async function refreshLobbyUnread() {
+  if (!state.me) return;
+  try {
+    const data = await api('/api/lobby/unread');
+    state.lobbyUnread = Number.isFinite(data.count) ? data.count : 0;
+    updateLobbyUnreadDots();
+  } catch {
+    /* 未解锁大厅时不请求提示 */
+  }
 }
 
 function closeAllPanels(except = null) {
@@ -908,9 +936,16 @@ async function boot() {
     },
     navigate,
     toast,
+    clearLobbyUnread() {
+      state.lobbyUnread = 0;
+      updateLobbyUnreadDots();
+    },
+    refreshLobbyUnread,
   };
   bindGlobal();
   safeRoute();
+  refreshLobbyUnread();
+  window.setInterval(refreshLobbyUnread, 15000);
   window.setTimeout(maybeShowAnnouncement, 700);
 }
 

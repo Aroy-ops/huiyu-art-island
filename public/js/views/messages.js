@@ -173,10 +173,12 @@ export async function renderConversation(root, userId) {
 
   const form = root.querySelector('[data-message-form]');
   if (form) {
-    form.content.addEventListener('input', () => {
+    const growMessageInput = () => {
       form.content.style.height = 'auto';
-      form.content.style.height = `${Math.min(form.content.scrollHeight, 120)}px`;
-    });
+      form.content.style.height = `${form.content.scrollHeight}px`;
+    };
+    form.content.addEventListener('input', growMessageInput);
+    growMessageInput();
     form.content.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();

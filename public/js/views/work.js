@@ -557,12 +557,11 @@ export function initComments(root, post, initial) {
   const list = root.querySelector('[data-comment-list]');
   if (!list) return;
 
-  const growTextarea = (textarea, min, max = 160) => {
+  const growTextarea = (textarea, min) => {
     if (!textarea) return;
     textarea.style.height = 'auto';
-    const next = Math.min(max, Math.max(min, textarea.scrollHeight));
-    textarea.style.height = `${next}px`;
-    textarea.style.overflowY = textarea.scrollHeight > max ? 'auto' : 'hidden';
+    textarea.style.height = `${Math.max(min, textarea.scrollHeight)}px`;
+    textarea.style.overflowY = 'hidden';
   };
 
   const updateTotal = (total) => {
@@ -630,8 +629,8 @@ export function initComments(root, post, initial) {
         const main = item.querySelector('.comment-main');
         (main || item).appendChild(form);
         const textarea = form.querySelector('textarea');
-        growTextarea(textarea, 68, 180);
-        textarea.addEventListener('input', () => growTextarea(textarea, 68, 180));
+        growTextarea(textarea, 68);
+        textarea.addEventListener('input', () => growTextarea(textarea, 68));
         textarea.focus();
         form.querySelector('[data-cancel-reply]').addEventListener('click', () => form.remove());
         form.addEventListener('submit', async (event) => {
@@ -718,8 +717,8 @@ export function initComments(root, post, initial) {
   const form = root.querySelector('[data-comment-form]');
   if (form) {
     const textarea = form.querySelector('textarea');
-    growTextarea(textarea, 38, 160);
-    textarea?.addEventListener('input', () => growTextarea(textarea, 38, 160));
+    growTextarea(textarea, 38);
+    textarea?.addEventListener('input', () => growTextarea(textarea, 38));
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const content = form.content.value.trim();
@@ -732,7 +731,7 @@ export function initComments(root, post, initial) {
           body: { content },
         });
         form.reset();
-        growTextarea(textarea, 38, 160);
+        growTextarea(textarea, 38);
         setBusy(button, false);
         updateTotal(result.count);
         await refresh();

@@ -5,6 +5,7 @@ export const state = {
   site: null,
   unread: 0,
   unreadMessages: 0,
+  lobbyUnread: 0,
   onboarding: null,
 };
 
@@ -15,6 +16,9 @@ export function setMe(payload) {
   state.unreadMessages = Number.isFinite(payload.unreadMessages)
     ? payload.unreadMessages
     : state.unreadMessages;
+  state.lobbyUnread = Number.isFinite(payload.lobbyUnread)
+    ? payload.lobbyUnread
+    : state.lobbyUnread;
 }
 
 export async function refreshMe() {
@@ -27,6 +31,7 @@ export async function refreshMe() {
       state.me = null;
       state.unread = 0;
       state.unreadMessages = 0;
+      state.lobbyUnread = 0;
       state.onboarding = null;
     }
     return null;
