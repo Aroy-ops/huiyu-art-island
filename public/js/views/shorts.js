@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { state, navigate, canView, canLike, canFull } from '../store.js';
 import { icon, escapeHtml, avatarHtml, loadingBlock, emptyBlock, onboardingLockHtml, toast } from '../ui.js';
+import { commentsHtml, initComments } from './work.js';
 
 export async function renderShorts(root, id) {
   if (!canView()) {
@@ -76,7 +77,48 @@ export async function renderShorts(root, id) {
           )
           .join('')}
       </div>
+      <div class="short-comments-backdrop" data-short-comments-backdrop></div>
+      <section class="short-comments" data-short-comments aria-label="评论" aria-hidden="true">
+        <div class="short-comments__head">
+          <span class="short-comments__grab" aria-hidden="true"></span>
+          <h3>评论</h3>
+          <button class="short-comments__close" type="button" data-short-comments-close aria-label="关闭评论">${icon('close')}</button>
+        </div>
+        <div class="short-comments__body" data-short-comments-body></div>
+      </section>
     </div>`;
+
+  const commentDrawer = root.querySelector('[data-short-comments]');
+  const commentBackdrop = root.querySelector('[data-short-comments-backdrop]');
+  const commentBody = root.querySelector('[data-short-comments-body]');
+  let commentsRequest = 0;
+  const closeShortComments = () => {
+    commentDrawer?.classList.remove('is-open');
+    commentBackdrop?.classList.remove('is-open');
+    commentDrawer?.setAttribute('aria-hidden', 'true');
+    commentsRequest += 1;
+  };
+  const openShortComments = async (postId) => {
+    const post = items.find((item) => item.id === postId);
+    if (!post || !commentDrawer || !commentBody) return;
+    commentDrawer.classList.add('is-open');
+    commentBackdrop?.classList.add('is-open');
+    commentDrawer.setAttribute('aria-hidden', 'false');
+    const requestId = ++commentsRequest;
+    commentBody.innerHTML = loadingBlock('正在打开评论…');
+    let commentData;
+    try {
+      commentData = await api(`/api/posts/${encodeURIComponent(postId)}/comments?sort=hot`);
+    } catch (error) {
+      if (requestId !== commentsRequest) return;
+      commentBody.innerHTML = commentsHtml([], 0, 'hot', post);
+      initComments(commentBody, post, { comments: [], total: 0, sort: 'hot' });
+      return;
+    }
+    if (requestId !== commentsRequest || !commentDrawer.classList.contains('is-open')) return;
+    commentBody.innerHTML = commentsHtml(commentData.comments || [], commentData.total || 0, commentData.sort || 'hot', post);
+    initComments(commentBody, post, commentData);
+  };
 
   const feed = root.querySelector('[data-shorts-feed]');
   const setShortHeight = () => {
@@ -91,6 +133,11 @@ export async function renderShorts(root, id) {
   root.querySelector('[data-shorts-back]')?.addEventListener('click', () => {
     if (window.history.length > 1) history.back();
     else navigate('/');
+  });
+  root.querySelector('[data-short-comments-close]')?.addEventListener('click', closeShortComments);
+  commentBackdrop?.addEventListener('click', closeShortComments);
+  root.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && commentDrawer?.classList.contains('is-open')) closeShortComments();
   });
   const playVisible = (index) => {
     slides.forEach((slide, i) => {
@@ -170,7 +217,7 @@ export async function renderShorts(root, id) {
   });
   root.querySelectorAll('[data-short-comment]').forEach((button) => {
     button.addEventListener('click', () => {
-      navigate(`/work/${button.dataset.shortComment}`);
+      openShortComments(button.dataset.shortComment);
     });
   });
   root.querySelectorAll('[data-short-play]').forEach((button) => {
