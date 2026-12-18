@@ -142,11 +142,15 @@ function commentThread(comment, post) {
 }
 
 function commentEndpoint(target) {
-  return `${target && target.kind === 'bestowal' ? '/api/bestowals' : '/api/posts'}/${encodeURIComponent(target.id)}/comments`;
+  const kind = target && target.kind;
+  const base = kind === 'bestowal' ? '/api/bestowals' : kind === 'oc' ? '/api/ocs' : '/api/posts';
+  return `${base}/${encodeURIComponent(target.id)}/comments`;
 }
 
 function commentPageRoute(target) {
-  return `${target && target.kind === 'bestowal' ? '/bestowals' : '/work'}/${target.id}`;
+  const kind = target && target.kind;
+  const base = kind === 'bestowal' ? '/bestowals' : kind === 'oc' ? '/ocs' : '/work';
+  return `${base}/${target.id}`;
 }
 
 export function commentsHtml(comments, total, sort, post) {
@@ -156,7 +160,7 @@ export function commentsHtml(comments, total, sort, post) {
     ? `<form class="comment-form comment-form--top" data-comment-form>
         ${me ? avatarHtml(me, 'avatar--sm') : ''}
         <div class="comment-form__main">
-          <textarea class="textarea" name="content" maxlength="500" placeholder="说点什么…" required></textarea>
+          <textarea class="textarea" name="content" rows="1" maxlength="500" placeholder="说点什么…" required></textarea>
           <div class="form-actions">
             <button class="btn btn--cinnabar btn--small" type="submit">发表评论</button>
           </div>
@@ -560,7 +564,7 @@ export function initComments(root, post, initial) {
   const growTextarea = (textarea, min) => {
     if (!textarea) return;
     textarea.style.height = 'auto';
-    textarea.style.height = `${Math.max(min, textarea.scrollHeight)}px`;
+    textarea.style.height = `${Math.max(min, textarea.scrollHeight + 2)}px`;
     textarea.style.overflowY = 'hidden';
   };
 

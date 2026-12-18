@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { state, navigate, canView, canFull } from '../store.js';
+import { commentsHtml, initComments } from './work.js';
 import {
   icon,
   escapeHtml,
@@ -70,8 +71,8 @@ export async function renderOcs(root, query = new URLSearchParams()) {
         <div class="page-head__side"><a class="oc-new-plus" href="#/ocs/new" aria-label="新建人物" title="新建人物">${icon('plus')}</a></div>
       </div>
       <div class="oc-tabs">
-        <a class="${tab === 'explore' ? 'is-active' : ''}" href="#/ocs">欣赏人物</a>
-        <a class="${tab === 'mine' ? 'is-active' : ''}" href="#/ocs?tab=mine">我的人物</a>
+        <a class="${tab === 'explore' ? 'is-active' : ''}" href="#/ocs">欣赏人物 <b>${otherList.length}</b></a>
+        <a class="${tab === 'mine' ? 'is-active' : ''}" href="#/ocs?tab=mine">我的人物 <b>${mineList.length}</b></a>
       </div>
       ${
         tab === 'explore'
@@ -85,7 +86,7 @@ export async function renderOcs(root, query = new URLSearchParams()) {
             : emptyBlock(
                 tab === 'mine' ? '你还没有人物' : '还没有其他人的人物',
                 tab === 'mine' ? '点击右上角加号，创建第一个角色。' : '等别人先放一个角色上来吧。',
-                tab === 'mine' ? `<a class="icon-btn" href="#/ocs/new" aria-label="新建人物">${icon('plus')}</a>` : '',
+                `<a class="btn btn--cinnabar btn--small" href="#/ocs/new">创建我的人物</a>`,
                 'people',
               )
         }
@@ -120,8 +121,10 @@ export async function renderOcDetail(root, id) {
   }
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开人物…')}</div>`;
   let data;
+  let commentData = { comments: [], total: 0, sort: 'hot' };
   try {
     data = await api(`/api/ocs/${encodeURIComponent(id)}`);
+    commentData = await api(`/api/ocs/${encodeURIComponent(id)}/comments?sort=hot`).catch(() => commentData);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('这个人物不在这里', error.message, '<a class="btn btn--ghost btn--small" href="#/ocs">回到人物</a>', 'people')}</div>`;
     return;
@@ -152,23 +155,12 @@ export async function renderOcDetail(root, id) {
           <div class="oc-detail-actions">
             <button class="oc-action ${oc.liked ? 'is-active' : ''}" type="button" data-oc-like>${icon('heart')}<span data-oc-like-count>${oc.likeCount || 0}</span></button>
             <button class="oc-action ${oc.favorited ? 'is-active' : ''}" type="button" data-oc-favorite>${icon('book')}<span data-oc-favorite-count>${oc.favoriteCount || 0}</span></button>
-            <span class="oc-action">${icon('send')}<span>${oc.commentCount || 0}</span></span>
+            <span class="oc-action">${icon('send')}<span data-comment-total>${oc.commentCount || 0}</span></span>
             ${oc.canDelete ? `<button class="link-btn oc-delete" type="button" data-oc-delete>删除</button>` : ''}
           </div>
         </div>
       </article>
-      <section class="oc-comments">
-        <div class="comment-heading"><div><h2>评论 <span>${oc.commentCount || 0}</span></h2></div></div>
-        <form class="oc-comment-form" data-oc-comment-form>
-          <textarea class="textarea" name="content" maxlength="1000" rows="2" placeholder="说点什么…" required></textarea>
-          <button class="btn btn--cinnabar btn--small" type="submit">发送</button>
-        </form>
-        <div class="comment-list">
-          ${(oc.comments || []).length
-            ? oc.comments.map((comment) => `<div class="comment-item"><div class="comment-main"><div class="comment-head"><strong class="comment-name">${escapeHtml(comment.author ? comment.author.nickname : '岛民')}</strong><span class="comment-time">${formatDate(comment.createdAt, true)}</span></div><p class="comment-content">${escapeHtml(comment.content)}</p></div></div>`).join('')
-            : emptyBlock('还没有评论', '做第一个留下感想的人。', '', 'people')}
-        </div>
-      </section>
+      ${commentsHtml(commentData.comments || [], commentData.total || 0, commentData.sort || 'hot', { id: oc.id, kind: 'oc' })}
     </div>`;
 
   const like = root.querySelector('[data-oc-like]');
@@ -195,23 +187,7 @@ export async function renderOcDetail(root, id) {
       toast(error.message, 'error');
     }
   });
-  const form = root.querySelector('[data-oc-comment-form]');
-  form?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const button = form.querySelector('button[type="submit"]');
-    setBusy(button, true);
-    try {
-      await api(`/api/ocs/${encodeURIComponent(oc.id)}/comments`, {
-        method: 'POST',
-        body: { content: form.content.value.trim() },
-      });
-      toast('评论已发表。', 'success');
-      await renderOcDetail(root, oc.id);
-    } catch (error) {
-      toast(error.message, 'error');
-      setBusy(button, false);
-    }
-  });
+  initComments(root, { id: oc.id, kind: 'oc' }, commentData);
   root.querySelector('[data-oc-delete]')?.addEventListener('click', async () => {
     const ok = await confirmDialog({ title: `删除「${oc.name}」？`, message: '人物设定和立绘都会删除。', confirmText: '删除', danger: true });
     if (!ok) return;
