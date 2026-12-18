@@ -16112,3 +16112,24 @@ body.shorts-mode .site-footer {
     padding: 12px;
   }
 }
+
+/* 人物页顶部栏贴紧屏幕两侧 */
+@media (max-width: 900px) {
+  .ocs-page .mobile-appbar,
+  .oc-detail-page .mobile-appbar {
+    width: 100vw;
+    max-width: none;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    padding-left: 16px;
+    padding-right: 16px;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 900px) {
+  .ocs-page,
+  .oc-detail-page {
+    padding-top: 0 !important;
+  }
+}

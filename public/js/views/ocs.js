@@ -57,8 +57,7 @@ export async function renderOcs(root, query = new URLSearchParams()) {
   }
   if (!root.isConnected) return;
   const mineList = data.ocs.filter((item) => item.mine);
-  const otherList = data.ocs.filter((item) => !item.mine);
-  const list = tab === 'mine' ? mineList : otherList;
+  const list = tab === 'mine' ? mineList : data.ocs;
   root.innerHTML = `
     <div class="page container ocs-page">
       <header class="mobile-appbar">
@@ -71,7 +70,7 @@ export async function renderOcs(root, query = new URLSearchParams()) {
         <div class="page-head__side"><a class="oc-new-plus" href="#/ocs/new" aria-label="新建人物" title="新建人物">${icon('plus')}</a></div>
       </div>
       <div class="oc-tabs">
-        <a class="${tab === 'explore' ? 'is-active' : ''}" href="#/ocs">欣赏人物 <b>${otherList.length}</b></a>
+        <a class="${tab === 'explore' ? 'is-active' : ''}" href="#/ocs">欣赏人物 <b>${data.ocs.length}</b></a>
         <a class="${tab === 'mine' ? 'is-active' : ''}" href="#/ocs?tab=mine">我的人物 <b>${mineList.length}</b></a>
       </div>
       ${
@@ -84,8 +83,8 @@ export async function renderOcs(root, query = new URLSearchParams()) {
           list.length
             ? list.map((oc) => ocCard(oc, tab === 'mine')).join('')
             : emptyBlock(
-                tab === 'mine' ? '你还没有人物' : '还没有其他人的人物',
-                tab === 'mine' ? '点击右上角加号，创建第一个角色。' : '等别人先放一个角色上来吧。',
+                tab === 'mine' ? '你还没有人物' : '还没有人物',
+                tab === 'mine' ? '点击右上角加号，创建第一个角色。' : '创建第一个角色，或等别人发布人物吧。',
                 `<a class="btn btn--cinnabar btn--small" href="#/ocs/new">创建我的人物</a>`,
                 'people',
               )
