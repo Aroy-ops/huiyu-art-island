@@ -61,13 +61,49 @@ function serveFile(req, res, filePath, { immutable = false } = {}) {
   if (!stat.isFile()) return false;
   const ext = path.extname(filePath).toLowerCase();
   const type = MIME[ext] || 'application/octet-stream';
-  res.writeHead(200, {
+  const baseHeaders = {
     ...SECURITY_HEADERS,
     'Content-Type': type,
-    'Content-Length': stat.size,
     'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'Last-Modified': stat.mtime.toUTCString(),
-  });
+    'Accept-Ranges': 'bytes',
+  };
+  const rangeHeader = req.headers.range;
+  if (rangeHeader) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim());
+    if (!match || (match[1] === '' && match[2] === '')) {
+      res.writeHead(416, { ...baseHeaders, 'Content-Range': `bytes */${stat.size}` });
+      res.end();
+      return true;
+    }
+    let start;
+    let end;
+    if (match[1] === '') {
+      const suffix = Number.parseInt(match[2], 10);
+      start = Math.max(0, stat.size - suffix);
+      end = stat.size - 1;
+    } else {
+      start = Number.parseInt(match[1], 10);
+      end = match[2] === '' ? stat.size - 1 : Math.min(Number.parseInt(match[2], 10), stat.size - 1);
+    }
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || start >= stat.size) {
+      res.writeHead(416, { ...baseHeaders, 'Content-Range': `bytes */${stat.size}` });
+      res.end();
+      return true;
+    }
+    res.writeHead(206, {
+      ...baseHeaders,
+      'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+      'Content-Length': end - start + 1,
+    });
+    if (req.method === 'HEAD') {
+      res.end();
+      return true;
+    }
+    fs.createReadStream(filePath, { start, end }).pipe(res);
+    return true;
+  }
+  res.writeHead(200, { ...baseHeaders, 'Content-Length': stat.size });
   if (req.method === 'HEAD') {
     res.end();
     return true;
