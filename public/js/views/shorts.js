@@ -46,7 +46,7 @@ export async function renderShorts(root, id) {
                 <div class="short-media">
                   ${
                     post.mediaType === 'video' && post.video
-                      ? `<video class="short-video" src="${escapeHtml(post.video)}" loop playsinline preload="metadata"></video><button class="short-play" type="button" data-short-play aria-label="播放视频">▶</button>`
+                      ? `<video class="short-video" data-src="${escapeHtml(post.video)}" poster="${escapeHtml(post.image)}" loop playsinline preload="none"></video><button class="short-play" type="button" data-short-play aria-label="播放视频">▶</button>`
                       : `<img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}">`
                   }
                 </div>
@@ -144,6 +144,10 @@ export async function renderShorts(root, id) {
       const video = slide.querySelector('video');
       if (!video) return;
       if (i === index) {
+        if (!video.getAttribute('src') && video.dataset.src) {
+          video.src = video.dataset.src;
+          video.load();
+        }
         video.muted = false;
         video.play().then(() => slide.classList.add('is-playing')).catch(() => slide.classList.remove('is-playing'));
       } else {
@@ -225,6 +229,10 @@ export async function renderShorts(root, id) {
       const slide = button.closest('.short-slide');
       const video = slide && slide.querySelector('video');
       if (!video) return;
+      if (!video.getAttribute('src') && video.dataset.src) {
+        video.src = video.dataset.src;
+        video.load();
+      }
       video.muted = false;
       video.play().then(() => slide.classList.add('is-playing')).catch(() => {});
     });
