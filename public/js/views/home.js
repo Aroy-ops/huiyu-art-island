@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, canView } from '../store.js';
+import { state, canView, navigate } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -203,7 +203,14 @@ export async function renderHome(root, query) {
         }
         <div class="gallery-shell">
           <div class="gallery-main">
-            <div class="section-head" style="${showHero ? '' : 'margin-top:6px'}">
+            <form class="home-search-row" data-home-search role="search">
+              <button class="home-search-refresh" type="button" data-gallery-refresh aria-label="刷新作品">${icon('refresh')}</button>
+              <div class="home-search-field">
+                <input type="search" name="q" value="${escapeHtml(q)}" placeholder="搜索作品…" aria-label="搜索作品">
+                <button class="home-search-submit" type="submit" aria-label="搜索作品">${icon('search')}</button>
+              </div>
+            </form>
+            <div class="section-head ${q || tag || category ? 'is-results' : ''}" style="${showHero ? '' : 'margin-top:6px'}">
               <div>
                 <h2>${heading}</h2>
                 <p>${subheading}</p>
@@ -274,7 +281,16 @@ export async function renderHome(root, query) {
     });
   }
 
-  root.querySelector('[data-gallery-refresh]')?.addEventListener('click', () => renderHome(root, query));
+  root.querySelectorAll('[data-gallery-refresh]').forEach((button) => {
+    button.addEventListener('click', () => renderHome(root, query));
+  });
+  root.querySelectorAll('[data-home-search]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const value = form.querySelector('input[name="q"]')?.value.trim() || '';
+      navigate(value ? `/?q=${encodeURIComponent(value)}` : '/');
+    });
+  });
 
   let nextPage = data.page + 1;
   let loadingMore = false;
