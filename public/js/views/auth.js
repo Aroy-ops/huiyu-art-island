@@ -86,6 +86,7 @@ export async function renderLogin(root, query) {
       const data = await api('/api/auth/login', { method: 'POST', body: { username, password } });
       setMe(data);
       if (window.Huiyu && window.Huiyu.refreshShell) window.Huiyu.refreshShell();
+      window.Huiyu?.startOwnerReviewAlerts?.();
       toast(`欢迎回来，${data.user.nickname}。`, 'success');
       navigate(next || (data.user.role === 'pending' ? '/studio' : '/'), { replace: true });
     } catch (error) {
@@ -190,6 +191,7 @@ export async function renderRegister(root, query) {
       });
       setMe(data);
       if (window.Huiyu && window.Huiyu.refreshShell) window.Huiyu.refreshShell();
+      window.Huiyu?.startOwnerReviewAlerts?.();
       toast('已登岛。今天开始，画下第一笔。', 'success');
       navigate(next || '/studio', { replace: true });
     } catch (error) {

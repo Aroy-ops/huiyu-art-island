@@ -37,11 +37,17 @@ import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
 import { applyProtection } from './protection.js';
 
-// 清理之前体验过 PWA 时留下的 Service Worker 和缓存。
+// 清理之前体验过 PWA 时留下的旧 Service Worker 和缓存；
+// 只保留用于审核通知的 sw-notify.js。
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker
     .getRegistrations()
-    .then((registrations) => registrations.forEach((registration) => registration.unregister()))
+    .then((registrations) => {
+      registrations.forEach((registration) => {
+        const script = (registration.active || registration.waiting || registration.installing)?.scriptURL || '';
+        if (!script.endsWith('/sw-notify.js')) registration.unregister();
+      });
+    })
     .catch(() => {});
   if ('caches' in window) {
     caches.keys().then((keys) => keys.forEach((key) => caches.delete(key))).catch(() => {});
@@ -364,6 +370,139 @@ async function refreshLobbyUnread() {
   } catch {
     /* 未解锁大厅时不请求提示 */
   }
+}
+
+/* 屿主审核提醒：页面打开期间轮询待审核数量，有新审核时用系统通知或页面提示提醒。 */
+const OWNER_REVIEW_LABELS = {
+  checkins: '打卡',
+  posts: '作品',
+  formal: '转正申请',
+  moderators: '审核员申请',
+  reports: '举报',
+  events: '活动申请',
+  bestowals: '馈赠',
+  jobs: '岗位申请',
+};
+let ownerReviewBaseline = null;
+let ownerReviewTimer = null;
+let ownerNotifyWorker = null;
+
+function ownerNotifySupported() {
+  return 'Notification' in window;
+}
+
+async function ensureOwnerNotifyWorker() {
+  if (!('serviceWorker' in navigator)) return null;
+  if (ownerNotifyWorker) return ownerNotifyWorker;
+  try {
+    ownerNotifyWorker = await navigator.serviceWorker.register('/sw-notify.js', { scope: '/' });
+    return ownerNotifyWorker;
+  } catch {
+    ownerNotifyWorker = null;
+    return null;
+  }
+}
+
+async function showOwnerReviewNotification(body) {
+  const title = '初屿 · 有新的审核待处理';
+  const options = {
+    body,
+    icon: '/logo.svg',
+    badge: '/logo.svg',
+    tag: 'chuyu-owner-review',
+    data: { url: `${window.location.origin}/#/review` },
+  };
+  if ('serviceWorker' in navigator) {
+    try {
+      const registration = await ensureOwnerNotifyWorker();
+      if (registration && typeof registration.showNotification === 'function') {
+        await registration.showNotification(title, options);
+        return true;
+      }
+    } catch {
+      /* 回退到直接 Notification */
+    }
+  }
+  if (ownerNotifySupported() && Notification.permission === 'granted') {
+    try {
+      const notice = new Notification(title, options);
+      notice.onclick = () => {
+        window.focus();
+        navigate('/review');
+        notice.close();
+      };
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+async function pollOwnerReviews() {
+  if (!state.me || state.me.role !== 'admin') {
+    if (ownerReviewTimer) window.clearInterval(ownerReviewTimer);
+    ownerReviewTimer = null;
+    return;
+  }
+  let data;
+  try {
+    data = await api('/api/review/summary');
+  } catch {
+    return;
+  }
+  const next = data.summary || {};
+  const previous = ownerReviewBaseline;
+  ownerReviewBaseline = { ...next };
+  if (!previous) return;
+  const changes = Object.keys(OWNER_REVIEW_LABELS)
+    .filter((key) => Number(next[key] || 0) > Number(previous[key] || 0))
+    .map((key) => `${OWNER_REVIEW_LABELS[key]} +${Number(next[key] || 0) - Number(previous[key] || 0)}`);
+  if (!changes.length) return;
+  const message = changes.join(' · ');
+  if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
+  const notified =
+    ownerNotifySupported() && Notification.permission === 'granted'
+      ? await showOwnerReviewNotification(message)
+      : false;
+  if (!notified) toast(`新的审核待处理：${message}`, 'info');
+}
+
+function startOwnerReviewAlerts() {
+  if (ownerReviewTimer) window.clearInterval(ownerReviewTimer);
+  ownerReviewTimer = null;
+  ownerReviewBaseline = null;
+  if (!state.me || state.me.role !== 'admin') return;
+  if ('serviceWorker' in navigator) ensureOwnerNotifyWorker();
+  pollOwnerReviews();
+  ownerReviewTimer = window.setInterval(pollOwnerReviews, 20000);
+}
+
+async function enableOwnerReviewAlerts() {
+  if (!state.me || state.me.role !== 'admin') {
+    toast('只有屿主可以开启审核通知。', 'error');
+    return false;
+  }
+  if (!ownerNotifySupported()) {
+    toast('当前 App 容器不支持系统通知，请用手机浏览器打开初屿开启。', 'error');
+    return false;
+  }
+  let permission = Notification.permission;
+  if (permission !== 'granted') {
+    try {
+      permission = await Notification.requestPermission();
+    } catch {
+      permission = Notification.permission;
+    }
+  }
+  if (permission !== 'granted') {
+    toast('需要允许通知权限，才能收到审核提醒。', 'error');
+    return false;
+  }
+  await ensureOwnerNotifyWorker();
+  startOwnerReviewAlerts();
+  toast('审核通知已开启。', 'success');
+  return true;
 }
 
 function closeAllPanels(except = null) {
@@ -941,9 +1080,15 @@ async function boot() {
       updateLobbyUnreadDots();
     },
     refreshLobbyUnread,
+    startOwnerReviewAlerts,
+    enableOwnerReviewAlerts,
+    ownerAlertsEnabled() {
+      return ownerNotifySupported() && Notification.permission === 'granted';
+    },
   };
   bindGlobal();
   safeRoute();
+  startOwnerReviewAlerts();
   refreshLobbyUnread();
   window.setInterval(refreshLobbyUnread, 15000);
   window.setTimeout(maybeShowAnnouncement, 700);

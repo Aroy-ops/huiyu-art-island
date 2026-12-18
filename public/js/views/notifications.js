@@ -29,9 +29,11 @@ export async function renderNotifications(root) {
           <p>审核结果、转正消息和岛屿上的重要提醒。</p>
         </div>
         <div class="page-head__side">
+          ${state.me && state.me.role === 'admin' ? `<button class="btn btn--ghost btn--small" type="button" data-owner-review-alerts>${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '审核通知已开启' : '开启审核通知'}</button>` : ''}
           <button class="btn btn--ghost btn--small" type="button" data-read-all>全部标为已读</button>
         </div>
       </div>
+      ${state.me && state.me.role === 'admin' ? '<p class="faint" style="font-size:10.5px;margin:-8px 0 16px">开启后，有新的打卡、作品、馈赠等待审核时，会在手机通知栏提醒你。需允许浏览器通知权限。</p>' : ''}
       ${
         data.notifications.length
           ? `<div class="notice-list">
@@ -60,6 +62,15 @@ export async function renderNotifications(root) {
       navigate(link.replace(/^#/, ''));
     });
   });
+  const ownerAlerts = root.querySelector('[data-owner-review-alerts]');
+  if (ownerAlerts) {
+    ownerAlerts.addEventListener('click', async () => {
+      ownerAlerts.disabled = true;
+      const ok = await window.Huiyu?.enableOwnerReviewAlerts?.();
+      ownerAlerts.disabled = false;
+      if (ok) ownerAlerts.textContent = '审核通知已开启';
+    });
+  }
   const readAll = root.querySelector('[data-read-all]');
   if (readAll) {
     readAll.addEventListener('click', async () => {

@@ -63,6 +63,9 @@ function userRow(user) {
     } else {
       actions.push(`<button class="link-btn link-btn--danger" type="button" data-action="ban" data-id="${user.id}">封禁</button>`);
     }
+    if (isOwner) {
+      actions.push(`<button class="link-btn" type="button" data-action="restart-ritual" data-id="${user.id}">重淬</button>`);
+    }
     if (isOwner && !user.pardoned) {
       actions.push(`<button class="link-btn" type="button" data-action="pardon" data-id="${user.id}">赦免十日打卡</button>`);
     }
@@ -833,6 +836,16 @@ function bindUsers(root, query) {
         if (!ok) return;
         await api(`/api/admin/users/${id}/role`, { method: 'POST', body: { role: 'member' } });
         toast('身份已调整。');
+      } else if (action === 'restart-ritual') {
+        const ok = await confirmDialog({
+          title: `让「${name}」重新十日淬炼？`,
+          message: '对方会回到预备岛民，打卡进度清零，需要重新完成十天并再次申请转正。作品、评论、私信等数据全部保留；如果之前被赦免，赦免资格也会取消。',
+          confirmText: '重淬',
+          danger: true,
+        });
+        if (!ok) return;
+        await api(`/api/admin/users/${id}/restart-ritual`, { method: 'POST' });
+        toast('已重新开启十日淬炼。', 'success');
       } else if (action === 'pardon') {
         const ok = await confirmDialog({
           title: `赦免「${name}」的十日打卡？`,

@@ -116,6 +116,7 @@ function historyHtml(checkins) {
                     ? `<div class="history-thumb history-thumb--process" data-lightbox="${escapeHtml(item.processImage)}" data-lightbox-alt="第 ${item.seq} 天过程图"><img src="${escapeHtml(item.processImage)}" alt="过程图" loading="lazy"><span>过程</span></div>`
                     : ''
                 }
+                ${item.processVideo ? `<div class="history-thumb history-thumb--process-video"><video src="${escapeHtml(item.processVideo)}" controls playsinline preload="metadata"></video><span>过程视频</span></div>` : ''}
               </div>
               <div class="history-main">
                 <div class="history-top">
@@ -253,6 +254,17 @@ function pendingView(me, summary, checkins) {
                           <p class="field-hint" data-medium-hint>上传今天的成图即可。</p>
                         </div>
                         ${dropzoneMarkup({ label: '上传今天的绘画记录', hint: '手绘拍纸；板绘导出成图，最长边 1800px' })}
+                        <div class="checkin-process">
+                          <span class="field-label">绘画过程 <span class="faint">（选填）</span></span>
+                          <p class="field-hint">可以传一张过程图，也可以传一小段绘画过程视频。</p>
+                          ${dropzoneMarkup({ label: '上传绘画过程图（选填）', hint: '过程图或软件截图（选填）' })}
+                          <label class="upload-plus checkin-process-video" title="上传绘画过程视频">
+                            <span class="upload-plus__icon">${icon('upload')}</span>
+                            <input type="file" name="processVideo" accept="video/mp4,video/webm">
+                            <span class="upload-plus__name">添加过程视频</span>
+                          </label>
+                          <p class="field-hint">过程视频支持 MP4 / WebM，最大 50MB；也可以不传。</p>
+                        </div>
                       </div>
                       <div class="checkin-aside">
                         <div class="field">
@@ -659,17 +671,23 @@ export async function renderStudio(root) {
         const medium = form.querySelector('input[name="medium"]:checked').value;
         const image = getDropzoneValue(dropzones[0]);
         const processImage = getDropzoneValue(dropzones[1]);
+        const processVideoFile = form.querySelector('input[name="processVideo"]')?.files?.[0] || null;
         if (!image) {
           showFormError(form, '请先上传今天的绘画记录。');
+          return;
+        }
+        if (processVideoFile && processVideoFile.size > 50 * 1024 * 1024) {
+          showFormError(form, '绘画过程视频不能超过 50MB。');
           return;
         }
 
         const button = form.querySelector('button[type="submit"]');
         setBusy(button, true, '正在提交…');
         try {
+          const processVideo = processVideoFile ? await fileToRawDataUrl(processVideoFile) : '';
           const data = await api('/api/checkins', {
             method: 'POST',
-            body: { image, processImage, medium, note: form.note.value.trim() },
+            body: { image, processImage, processVideo, medium, note: form.note.value.trim() },
           });
           toast(data.message || '打卡已提交。', 'success');
           window.Huiyu?.refreshShell?.();

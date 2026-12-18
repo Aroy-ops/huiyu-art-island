@@ -66,7 +66,7 @@ export function roleBadge(role) {
 }
 
 export function statusChip(status) {
-  const label = { approved: '已通过', pending: '待审核', rejected: '已驳回' }[status] || status;
+  const label = { approved: '已通过', pending: '待审核', rejected: '已驳回', archived: '已归档' }[status] || status;
   return `<span class="status-chip status-chip--${escapeHtml(status)}">${escapeHtml(label)}</span>`;
 }
 

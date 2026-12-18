@@ -65,9 +65,17 @@ function checkinItem(item) {
         ${
           item.processImage
             ? `<div class="process-proof" data-lightbox="${escapeHtml(item.processImage)}" data-lightbox-alt="绘画过程/软件截图"><img src="${escapeHtml(item.processImage)}" alt="绘画过程/软件截图" loading="lazy"><span>绘画过程 / 软件截图</span></div>`
-            : item.medium === 'digital'
-              ? '<p class="process-missing">板绘未附过程图</p>'
-              : ''
+            : ''
+        }
+        ${
+          item.processVideo
+            ? `<div class="process-proof process-proof--video"><video src="${escapeHtml(item.processVideo)}" controls playsinline preload="metadata"></video><span>绘画过程视频</span></div>`
+            : ''
+        }
+        ${
+          !item.processImage && !item.processVideo && item.medium === 'digital'
+            ? '<p class="process-missing">板绘未附过程图或过程视频</p>'
+            : ''
         }
         <div class="review-item__meta">${itemUser(item.user)}</div>
         ${reviewActions('checkins', item.id)}
