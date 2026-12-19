@@ -467,7 +467,7 @@ export function onboardingLockHtml(info, { title = '继续完成打卡后解锁'
   const approved = info ? info.approved || 0 : 0;
   const steps = [
     { days: 2, label: '看作品 / 聊天大厅 / 馈赠', done: approved >= 2, remain: Math.max(0, 2 - approved) },
-    { days: 4, label: '点赞 / 发布作品', done: info && info.canLike && info.canPublish, remain: info ? Math.max(0, 4 - approved) : 4 },
+    { days: 4, label: '点赞 / 发布作品 / 许愿', done: info && info.canLike && info.canPublish && info.canWish, remain: info ? Math.max(0, 4 - approved) : 4 },
     { days: 7, label: '全部板块', done: info && info.canFull, remain: info ? info.fullRemaining : 7 },
   ];
   return `
@@ -477,8 +477,8 @@ export function onboardingLockHtml(info, { title = '继续完成打卡后解锁'
       <p>${escapeHtml(
         message ||
           (guest
-            ? '登录后满 2 天可以看作品、进入聊天大厅和馈赠；满 4 天可以点赞、发布作品；满 7 天解锁全部板块。'
-            : `你已通过 ${approved} 天打卡。满 2 天可以看作品、进入聊天大厅和馈赠；满 4 天可以点赞、发布作品；满 7 天解锁全部板块。`),
+            ? '登录后满 2 天可以看作品、进入聊天大厅和馈赠；满 4 天可以点赞、发布作品和许愿；满 7 天解锁全部板块。'
+            : `你已通过 ${approved} 天打卡。满 2 天可以看作品、进入聊天大厅和馈赠；满 4 天可以点赞、发布作品和许愿；满 7 天解锁全部板块。`),
       )}</p>
       <div class="unlock-steps">
         ${steps

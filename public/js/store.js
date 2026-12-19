@@ -78,6 +78,12 @@ export function canFull() {
   return Boolean(state.onboarding && state.onboarding.canFull);
 }
 
+export function canWish() {
+  if (!state.me) return false;
+  if (state.me.role === 'admin') return true;
+  return Boolean(state.onboarding && state.onboarding.canWish);
+}
+
 export function isReviewer() {
   return state.me && ['moderator', 'lord', 'admin'].includes(state.me.role);
 }

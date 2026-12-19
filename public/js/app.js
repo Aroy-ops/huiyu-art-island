@@ -61,11 +61,17 @@ function sectionLocked(path) {
     if (state.onboarding && state.onboarding.pardoned) return false;
     return !state.onboarding || (state.onboarding.approved || 0) < 2;
   }
+  if (path === '/wishes') {
+    if (state.onboarding && state.onboarding.pardoned) return false;
+    return !state.onboarding || (state.onboarding.approved || 0) < 4;
+  }
   return Boolean(state.onboarding && !state.onboarding.canFull);
 }
 
 function navLock(path) {
-  return sectionLocked(path) ? `<span class="nav-lock" title="第 7 天解锁">${icon('lock')}</span>` : '';
+  if (!sectionLocked(path)) return '';
+  const day = path === '/wishes' ? 4 : path === '/lobby' || path === '/bestowals' ? 2 : 7;
+  return `<span class="nav-lock" title="第 ${day} 天解锁">${icon('lock')}</span>`;
 }
 
 function lobbyUnreadDot() {

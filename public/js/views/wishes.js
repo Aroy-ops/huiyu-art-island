@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, canView, canFull } from '../store.js';
+import { state, canWish } from '../store.js';
 import { loadCharacterLines, mountCharacter } from '../characters.js';
 import {
   icon,
@@ -47,7 +47,7 @@ function wishCard(wish) {
         <span>${icon('heart')} ${wish.giftCount} 份恩赐</span>
         <div>
           <button class="link-btn" type="button" data-view-gifts="${escapeHtml(wish.id)}">查看恩赐</button>
-          ${canFull() ? `<button class="btn btn--cinnabar btn--small" type="button" data-give-gift="${escapeHtml(wish.id)}">送出恩赐</button>` : ''}
+          ${canWish() ? `<button class="btn btn--cinnabar btn--small" type="button" data-give-gift="${escapeHtml(wish.id)}">送出恩赐</button>` : ''}
           ${wish.canDelete ? `<button class="link-btn link-btn--danger" type="button" data-delete-wish="${escapeHtml(wish.id)}">删除</button>` : ''}
         </div>
       </div>
@@ -212,7 +212,7 @@ function drawingStatusLabel(status) {
 }
 
 function drawingCard(drawing) {
-  const canAct = canFull();
+  const canAct = canWish();
   const isOpen = drawing.status === 'open';
   const join = drawing.joined
     ? '<span class="drawing-joined">已参与</span>'
@@ -408,7 +408,7 @@ function openDrawingDetail(drawing, onDone) {
 
 export async function renderWishes(root, query = new URLSearchParams()) {
   const tab = query.get('tab') === 'drawings' ? 'drawings' : 'wishes';
-  if (!canView()) {
+  if (!canWish()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
@@ -437,10 +437,10 @@ export async function renderWishes(root, query = new URLSearchParams()) {
         </div>
         <div class="page-head__side">
           ${tab === 'wishes'
-            ? canFull()
+            ? canWish()
               ? `<button class="btn btn--cinnabar" type="button" data-new-wish>写下愿望</button>`
               : `<span class="faint" style="font-size:11px">完成 7 天打卡后可以许愿</span>`
-            : canFull()
+            : canWish()
               ? `<button class="btn btn--cinnabar" type="button" data-new-drawing>发布抽选</button>`
               : ''}
         </div>
@@ -459,7 +459,7 @@ export async function renderWishes(root, query = new URLSearchParams()) {
               ? data.wishes.map(wishCard).join('')
               : emptyBlock(
                   '愿望池还是空的',
-                  canFull() ? '写下第一个愿望吧。' : '完成七日淬炼后，可以在这里许愿。',
+                  canWish() ? '写下第一个愿望吧。' : '完成 4 天打卡后，可以在这里许愿。',
                   '',
                   'wishes',
                 )
@@ -482,7 +482,7 @@ export async function renderWishes(root, query = new URLSearchParams()) {
               ? drawingData.drawings.map(drawingCard).join('')
               : emptyBlock(
                   '还没有抽选',
-                  canFull() ? '发布第一个抽选，邀请大家参与吧。' : '完成七日淬炼后，可以发布或参与抽选。',
+                  canWish() ? '发布第一个抽选，邀请大家参与吧。' : '完成 4 天打卡后，可以发布或参与抽选。',
                   '',
                   'wishes',
                 )
