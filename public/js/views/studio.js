@@ -78,7 +78,7 @@ function applicationCard(application) {
         <div>${icon('clock')}</div>
         <div>
           <strong>转正申请正在审核中</strong>
-          <span class="muted">十日记录已经全部通过。审核团队会再看一遍你的十幅画，决定是否让你正式登岛。</span>
+          <span class="muted">七日记录已经全部通过。审核团队会再看一遍你的七幅画，决定是否让你正式登岛。</span>
         </div>
       </div>`;
   }
@@ -161,12 +161,12 @@ function accountCard(me, extra = '') {
 function rulesMini() {
   return `
     <div class="rules-mini">
-      <h4>${icon('book')}十日淬炼</h4>
+      <h4>${icon('book')}七日淬炼</h4>
       <ul>
         <li>每天只能提交 1 次，以站点时区的自然日为准。</li>
         <li>中断一天，连续记录归零，从第 1 天重来。</li>
         <li>被驳回不算通过，但当天可以重新提交。</li>
-        <li>十幅全部通过后，转正申请自动进入审核台。</li>
+        <li>七幅全部通过后，转正申请自动进入审核台。</li>
       </ul>
     </div>`;
 }
@@ -176,7 +176,7 @@ function unlockRoadmap(info) {
   const steps = [
     { days: 2, label: '看作品 / 聊天大厅 / 馈赠', done: info.canView },
     { days: 4, label: '点赞 / 发布作品', done: info.canLike && info.canPublish },
-    { days: 10, label: '全部板块', done: info.canFull },
+    { days: 7, label: '全部板块', done: info.canFull },
   ];
   return `
     <div class="unlock-roadmap">
@@ -208,8 +208,8 @@ function pendingView(me, summary, checkins) {
           <div class="progress-card__head">
             <div>
               <span class="eyebrow">Ten-day ritual</span>
-              <h2>十日淬炼</h2>
-              <p class="muted" style="font-size:12px;margin-top:4px">连续十天的绘画记录，由审核团队逐幅查看。</p>
+              <h2>七日淬炼</h2>
+              <p class="muted" style="font-size:12px;margin-top:4px">连续七天的绘画记录，由审核团队逐幅查看。</p>
             </div>
             <div class="progress-number">${streak}<small> / ${summary.daysRequired} 天</small></div>
           </div>

@@ -65,7 +65,7 @@ function sectionLocked(path) {
 }
 
 function navLock(path) {
-  return sectionLocked(path) ? `<span class="nav-lock" title="第 10 天解锁">${icon('lock')}</span>` : '';
+  return sectionLocked(path) ? `<span class="nav-lock" title="第 7 天解锁">${icon('lock')}</span>` : '';
 }
 
 function lobbyUnreadDot() {
@@ -111,7 +111,7 @@ function userMenuHtml() {
           <span>${escapeHtml(roleLabel(me.role))}${me.username ? ` · @${escapeHtml(me.username)}` : ''}</span>
         </div>
         <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
-        ${me.role === 'pending' ? `<a class="dropdown-item" href="#/studio">${icon('clock')}十日打卡</a>` : ''}
+        ${me.role === 'pending' ? `<a class="dropdown-item" href="#/studio">${icon('clock')}七日打卡</a>` : ''}
         ${['moderator', 'lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
         ${['lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
         ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
@@ -271,7 +271,7 @@ function footerTemplate() {
             <div class="footer-col">
               <h4>约定</h4>
               <a href="#/announcements">社区公告</a>
-              <a href="#/rules">十日淬炼</a>
+              <a href="#/rules">七日淬炼</a>
               <a href="#/rules">社区规则</a>
               <a href="#/wishes">许愿与恩赐</a>
               <a href="#/teaching">教学区</a>
@@ -924,7 +924,7 @@ async function routeView() {
     return;
   }
   if (pathname === '/rules') {
-    setTitle('十日淬炼');
+    setTitle('七日淬炼');
     await renderRules(root, query);
     return;
   }

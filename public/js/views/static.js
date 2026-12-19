@@ -2,34 +2,34 @@ import { state } from '../store.js';
 import { escapeHtml, icon } from '../ui.js';
 
 export async function renderRules(root) {
-  const days = Array.from({ length: 10 }, (_, index) => `<span class="stamp stamp--approved">${index + 1}</span>`).join('');
+  const days = Array.from({ length: 7 }, (_, index) => `<span class="stamp stamp--approved">${index + 1}</span>`).join('');
   root.innerHTML = `
     <div class="page container container--narrow">
       <div class="page-head">
         <div>
-          <span class="eyebrow">The ten-day pact</span>
-          <h1>十日淬炼</h1>
-          <p>初屿没有一键注册。想留下，先画十天。</p>
+          <span class="eyebrow">The seven-day pact</span>
+          <h1>七日淬炼</h1>
+          <p>初屿没有一键注册。想留下，先画七天。</p>
         </div>
       </div>
 
       <div class="card card-pad" style="margin-bottom:22px">
         <div class="stamps" style="max-width:620px">${days}</div>
         <p class="muted" style="margin-top:18px;font-size:13px;line-height:1.9">
-          注册账号后，你会成为一名「预备岛民」。连续十天，每天上传一幅当天的绘画记录，
-          由屿主或审核员逐幅查看。十幅全部通过后，转正申请进入审核台，通过才算正式登岛。
+          注册账号后，你会成为一名「预备岛民」。连续七天，每天上传一幅当天的绘画记录，
+          由屿主或审核员逐幅查看。七幅全部通过后，转正申请进入审核台，通过才算正式登岛。
         </p>
       </div>
 
       <div class="stack">
         <section class="settings-section">
-          <h3>一、十日打卡</h3>
+          <h3>一、七日打卡</h3>
           <p>打卡看的是持续，不是完成度。草稿、练习、色稿都可以。</p>
           <ul class="rules-list">
             <li><b>每天 1 幅。</b>以站点时区（Asia/Shanghai）的自然日为准，过零点进入新的一天。</li>
             <li><b>不能补交。</b>昨天忘了，就从今天重新数第 1 天。连续记录归零，但历史作品仍保留。</li>
             <li><b>当天可重交。</b>如果某一幅被驳回，当天还可以重新提交一次；驳回不算通过。</li>
-            <li><b>自动转正申请。</b>连续十天的十幅全部通过后，系统会自动把转正申请送入审核台。</li>
+            <li><b>自动转正申请。</b>连续七天的记录全部通过后，系统会自动把转正申请送入审核台。</li>
           </ul>
         </section>
 
@@ -78,7 +78,7 @@ export async function renderRules(root) {
         ${
           state.me
             ? `<a class="btn btn--cinnabar" href="#/studio">进入创作中心 ${icon('arrow-right')}</a>`
-            : `<a class="btn btn--cinnabar" href="#/register">开始十日淬炼 ${icon('arrow-right')}</a>
+            : `<a class="btn btn--cinnabar" href="#/register">开始七日淬炼 ${icon('arrow-right')}</a>
                <a class="btn btn--ghost" href="#/login">已有账号，登录</a>`
         }
       </div>

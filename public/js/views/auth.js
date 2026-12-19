@@ -7,8 +7,8 @@ function authVisual() {
     <div class="auth-visual">
       <div class="auth-quote">
         <img class="auth-mark" src="/logo.svg" alt="初屿" width="54" height="54">
-        <blockquote>画到第十天，<br>海会自己让路。</blockquote>
-        <p>十日淬炼 · HUIYU ART ISLAND</p>
+        <blockquote>画到第七天，<br>海会自己让路。</blockquote>
+        <p>七日淬炼 · HUIYU ART ISLAND</p>
       </div>
     </div>`;
 }
@@ -55,7 +55,7 @@ export async function renderLogin(root, query) {
             <h4>上岛之前</h4>
             <ol>
               <li>账号是唯一登录名，注册后不可更改；昵称是展示名，可以修改。</li>
-              <li>连续 10 天上传绘画记录，由审核团队逐幅查看。</li>
+              <li>连续 7 天上传绘画记录，由审核团队逐幅查看。</li>
               <li>全部通过并转正后，才可以发布作品、加入审核团队。</li>
             </ol>
           </div>
@@ -111,7 +111,7 @@ export async function renderRegister(root, query) {
         <div class="auth-card">
           <span class="eyebrow">Ten days, then the island</span>
           <h1>申请登岛</h1>
-          <p class="auth-sub">这不是一次普通的注册。先连续画十天，让审核团队看见你的笔迹，再决定要不要留下。</p>
+          <p class="auth-sub">这不是一次普通的注册。先连续画七天，让审核团队看见你的笔迹，再决定要不要留下。</p>
           <form class="auth-form" data-register-form novalidate>
             <div class="field">
               <label for="reg-username">账号（登录用）<span class="req">*</span></label>
@@ -141,18 +141,18 @@ export async function renderRegister(root, query) {
             </div>
             <label class="checkbox">
               <input type="checkbox" name="agree" required>
-              <span>我愿意遵守初屿的社区规则，尊重每一幅画与每一位创作者；也理解十日打卡中断需要重新开始。</span>
+              <span>我愿意遵守初屿的社区规则，尊重每一幅画与每一位创作者；也理解七日打卡中断需要重新开始。</span>
             </label>
-            <button class="btn btn--cinnabar btn--large btn--block" type="submit">开始十日淬炼</button>
+            <button class="btn btn--cinnabar btn--large btn--block" type="submit">开始七日淬炼</button>
             <div class="form-error" hidden></div>
           </form>
           <p class="auth-switch">已经有账号？<a href="#/login${next ? `?next=${encodeURIComponent(next)}` : ''}">直接登录</a></p>
           <div class="auth-rule">
-            <h4>十日淬炼</h4>
+            <h4>七日淬炼</h4>
             <ol>
-              <li>每天上传 1 幅绘画记录，连续 10 天，不能补交前一天。</li>
+              <li>每天上传 1 幅绘画记录，连续 7 天，不能补交前一天。</li>
               <li>每一幅单独审核；被驳回的当天可以重新提交。</li>
-              <li>10 幅全部通过后，转正申请进入审核台，通过即正式登岛。</li>
+              <li>7 幅全部通过后，转正申请进入审核台，通过即正式登岛。</li>
             </ol>
           </div>
         </div>

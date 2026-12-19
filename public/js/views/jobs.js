@@ -33,7 +33,7 @@ function jobCard(type, info, data, onDone) {
               ? eligibility.eligible
                 ? `<button class="btn btn--cinnabar btn--small" type="button" data-apply-job="${type}">申请${label}</button>`
                 : `<span class="job-reason">${escapeHtml(eligibility.reason)}</span>`
-              : '<span class="job-reason">完成十日淬炼后可以申请岗位。</span>'
+              : '<span class="job-reason">完成七日淬炼后可以申请岗位。</span>'
         }
       </div>
     </article>`;

@@ -160,10 +160,10 @@ export async function renderTeaching(root) {
           <h1>教学区</h1>
           <p>学生把习作放上来，老师只指出问题、给建议；普通岛民可以看，但不能回复。</p>
         </div>
-        <div class="page-head__side">${canFull() ? `<button class="btn btn--cinnabar" type="button" data-upload-teaching>上传习作</button>` : '<span class="faint" style="font-size:11px">完成十日淬炼后可以提交习作</span>'}</div>
+        <div class="page-head__side">${canFull() ? `<button class="btn btn--cinnabar" type="button" data-upload-teaching>上传习作</button>` : '<span class="faint" style="font-size:11px">完成七日淬炼后可以提交习作</span>'}</div>
       </div>
       <div class="teaching-grid">
-        ${data.teachings.length ? data.teachings.map(teachingCard).join('') : emptyBlock('还没有习作', canFull() ? '把第一张想请教的作品放上来吧。' : '完成十日淬炼后可以提交习作。')}
+        ${data.teachings.length ? data.teachings.map(teachingCard).join('') : emptyBlock('还没有习作', canFull() ? '把第一张想请教的作品放上来吧。' : '完成七日淬炼后可以提交习作。')}
       </div>
     </div>`;
   root.querySelector('[data-upload-teaching]')?.addEventListener('click', () => openUpload(() => renderTeaching(root)));

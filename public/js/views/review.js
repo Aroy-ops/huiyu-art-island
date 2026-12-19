@@ -120,8 +120,8 @@ function formalItem(item) {
         </div>
         ${itemUser(item.user)}
         <div class="checklist">
-          <span>✓ 十日连续</span>
-          <span>✓ 十幅全部通过</span>
+          <span>✓ 七日连续</span>
+          <span>✓ 七幅全部通过</span>
           ${item.eligibility && item.eligibility.currentCheckinsEligible ? '<span>✓ 当前仍满足条件</span>' : '<span style="background:var(--red-bg);color:var(--cinnabar)">当前记录已不满足</span>'}
         </div>
         <div class="checkin-grid">

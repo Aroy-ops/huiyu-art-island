@@ -24,7 +24,7 @@ function heroHtml(stats) {
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <span class="eyebrow">A Dark Art Island · 十日淬炼</span>
+          <span class="eyebrow">A Dark Art Island · 七日淬炼</span>
           <h1 class="hero-title">${
             state.appearance && state.appearance.heroTitle
               ? escapeHtml(state.appearance.heroTitle).replace(/\n/g, '<br>')
@@ -34,7 +34,7 @@ function heroHtml(stats) {
             ${
               state.me
                 ? state.me.role === 'pending'
-                  ? `<a class="btn btn--cinnabar btn--large" href="#/studio">继续十日淬炼 ${icon('arrow-right')}</a>`
+                  ? `<a class="btn btn--cinnabar btn--large" href="#/studio">继续七日淬炼 ${icon('arrow-right')}</a>`
                   : `<a class="btn btn--cinnabar btn--large" href="#/studio">进入创作中心 ${icon('arrow-right')}</a>`
                 : `<a class="btn btn--cinnabar btn--large" href="#/register">申请登岛 ${icon('arrow-right')}</a>`
             }
@@ -225,7 +225,7 @@ export async function renderHome(root, query) {
                 ? `<div class="gallery" data-gallery-list>${data.items.map((post, index) => galleryCard(post, index)).join('')}</div>${data.page < data.pages ? '<div class="gallery-sentinel" data-gallery-sentinel><span></span></div>' : ''}`
                 : emptyBlock(
                     q ? '没有找到这样的画' : '画廊还是空的',
-                    q ? '换个词试试，或者去看最新作品。' : '第一幅画，往往从一个预备岛民的第十天开始。',
+                    q ? '换个词试试，或者去看最新作品。' : '第一幅画，往往从一个预备岛民的第七天开始。',
                     `<a class="btn btn--ghost btn--small" href="#/">查看全部作品</a>`,
                   )
             }

@@ -229,7 +229,7 @@ export async function renderWishes(root) {
           <h1>许愿与恩赐</h1>
         </div>
         <div class="page-head__side">
-          ${canFull() ? `<button class="btn btn--cinnabar" type="button" data-new-wish>写下愿望</button>` : `<span class="faint" style="font-size:11px">完成 10 天打卡后可以许愿</span>`}
+          ${canFull() ? `<button class="btn btn--cinnabar" type="button" data-new-wish>写下愿望</button>` : `<span class="faint" style="font-size:11px">完成 7 天打卡后可以许愿</span>`}
         </div>
       </div>
       <div class="wish-board">
@@ -240,7 +240,7 @@ export async function renderWishes(root) {
               ? data.wishes.map(wishCard).join('')
               : emptyBlock(
                   '愿望池还是空的',
-                  canFull() ? '写下第一个愿望吧。' : '完成十日淬炼后，可以在这里许愿。',
+                  canFull() ? '写下第一个愿望吧。' : '完成七日淬炼后，可以在这里许愿。',
                   '',
                   'wishes',
                 )

@@ -168,7 +168,7 @@ export function commentsHtml(comments, total, sort, post) {
         </div>
       </form>`
     : me
-      ? `<p class="comment-login-note">${state.onboarding && state.onboarding.fullRemaining ? `再通过 ${state.onboarding.fullRemaining} 天打卡，解锁评论与回复。` : '完成十日打卡后解锁评论。'}</p>`
+      ? `<p class="comment-login-note">${state.onboarding && state.onboarding.fullRemaining ? `再通过 ${state.onboarding.fullRemaining} 天打卡，解锁评论与回复。` : '完成七日打卡后解锁评论。'}</p>`
       : `<p class="comment-login-note"><a href="#/login?next=${encodeURIComponent(commentPageRoute(post))}">登录</a>后参与评论区。</p>`;
   return `
     <section class="comments-section" id="comments">
@@ -358,7 +358,7 @@ export async function renderWork(root, id) {
             <button class="like-btn ${post.liked ? 'is-active' : ''}" type="button" data-like-post ${likeAllowed ? '' : 'disabled'} title="${likeAllowed ? '点赞' : '通过 4 天打卡后可以点赞'}">
               ${icon('heart')}<span>${post.liked ? '已点赞' : '点赞'}</span><b data-like-count>${post.likeCount || 0}</b>
             </button>
-            <button class="favorite-btn ${post.favorited ? 'is-active' : ''}" type="button" data-favorite ${fullAllowed ? '' : 'disabled'} title="${fullAllowed ? '收藏' : '通过 10 天打卡后可以收藏'}">
+            <button class="favorite-btn ${post.favorited ? 'is-active' : ''}" type="button" data-favorite ${fullAllowed ? '' : 'disabled'} title="${fullAllowed ? '收藏' : '通过 7 天打卡后可以收藏'}">
               ${icon('book')}<span>${post.favorited ? '已收藏' : '收藏'}</span><b data-favorite-count>${post.favoriteCount || 0}</b>
             </button>
             <span class="work-social__stat">${icon('send')} <span data-comment-total>${post.commentCount || 0}</span> 条评论</span>

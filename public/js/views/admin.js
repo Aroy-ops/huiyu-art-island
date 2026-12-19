@@ -67,7 +67,7 @@ function userRow(user) {
       actions.push(`<button class="link-btn" type="button" data-action="restart-ritual" data-id="${user.id}">重淬</button>`);
     }
     if (isOwner && !user.pardoned) {
-      actions.push(`<button class="link-btn" type="button" data-action="pardon" data-id="${user.id}">赦免十日打卡</button>`);
+      actions.push(`<button class="link-btn" type="button" data-action="pardon" data-id="${user.id}">赦免七日打卡</button>`);
     }
     if (isOwner) {
       actions.push(`<button class="link-btn" type="button" data-action="reset" data-id="${user.id}">重置密码</button>`);
@@ -82,7 +82,7 @@ function userRow(user) {
           <div><strong>${escapeHtml(user.nickname)}</strong><small>@${escapeHtml(user.username || '')}</small></div>
         </div>
       </td>
-      <td>${roleBadge(user.role)}${user.pardoned ? '<div class="faint" style="font-size:9.5px;margin-top:2px">已赦免十日打卡</div>' : ''}${user.moderatorDemotedReason ? `<div class="faint" style="font-size:9.5px;margin-top:2px">闲置降级</div>` : ''}</td>
+      <td>${roleBadge(user.role)}${user.pardoned ? '<div class="faint" style="font-size:9.5px;margin-top:2px">已赦免七日打卡</div>' : ''}${user.moderatorDemotedReason ? `<div class="faint" style="font-size:9.5px;margin-top:2px">闲置降级</div>` : ''}</td>
       <td>${user.status === 'banned' ? '<span class="status-chip status-chip--rejected">已封禁</span>' : '<span class="status-chip status-chip--approved">正常</span>'}</td>
       <td><span style="font-family:var(--font-latin)">${user.counts.approvedPosts}</span><span class="faint"> / ${user.counts.posts}</span></td>
       <td><span class="faint" style="font-size:10.5px">${escapeHtml(user.lastLoginLabel)}</span></td>
@@ -250,7 +250,7 @@ function settingsPage(settings) {
             <label class="switch"><input type="checkbox" name="exemptAdminFromIpBan" ${settings.exemptAdminFromIpBan !== false ? 'checked' : ''}><i></i></label>
           </div>
           <div class="switch-row">
-            <div><strong>审核员可以审核打卡</strong><span>关闭后，十日打卡只能由屿主亲自审核。</span></div>
+            <div><strong>审核员可以审核打卡</strong><span>关闭后，七日打卡只能由屿主亲自审核。</span></div>
             <label class="switch"><input type="checkbox" name="reviewersCanReviewCheckins" ${settings.reviewersCanReviewCheckins !== false ? 'checked' : ''}><i></i></label>
           </div>
           <div class="switch-row">
@@ -313,7 +313,7 @@ function charactersPage(characters) {
         <div>${icon('book')}</div>
         <div><strong>只有屿主可以修改</strong><span class="muted">保存后所有玩家点击角色时立即使用新台词。</span></div>
       </div>
-      ${characterBlock('guard', '守卫 · 十日淬炼', characters.guard)}
+      ${characterBlock('guard', '守卫 · 七日淬炼', characters.guard)}
       ${characterBlock('painter', '作品管理员 · 发布作品', characters.painter)}
       ${characterBlock('priest', '神父 · 许愿池', characters.priest)}
       ${characterBlock('tyrant', '屿主 · 朝拜', characters.tyrant)}
@@ -838,24 +838,24 @@ function bindUsers(root, query) {
         toast('身份已调整。');
       } else if (action === 'restart-ritual') {
         const ok = await confirmDialog({
-          title: `让「${name}」重新十日淬炼？`,
-          message: '对方会回到预备岛民，打卡进度清零，需要重新完成十天并再次申请转正。作品、评论、私信等数据全部保留；如果之前被赦免，赦免资格也会取消。',
+          title: `让「${name}」重新七日淬炼？`,
+          message: '对方会回到预备岛民，打卡进度清零，需要重新完成七天并再次申请转正。作品、评论、私信等数据全部保留；如果之前被赦免，赦免资格也会取消。',
           confirmText: '重淬',
           danger: true,
         });
         if (!ok) return;
         await api(`/api/admin/users/${id}/restart-ritual`, { method: 'POST' });
-        toast('已重新开启十日淬炼。', 'success');
+        toast('已重新开启七日淬炼。', 'success');
       } else if (action === 'pardon') {
         const ok = await confirmDialog({
-          title: `赦免「${name}」的十日打卡？`,
-          message: '对方不需要完成十日淬炼，立刻解锁全部社区功能；如果还是预备岛民，会直接转为正式岛民。赦免不能撤销。',
+          title: `赦免「${name}」的七日打卡？`,
+          message: '对方不需要完成七日淬炼，立刻解锁全部社区功能；如果还是预备岛民，会直接转为正式岛民。赦免不能撤销。',
           confirmText: '确认赦免',
           danger: true,
         });
         if (!ok) return;
         await api(`/api/admin/users/${id}/pardon`, { method: 'POST' });
-        toast('已赦免十日打卡。', 'success');
+        toast('已赦免七日打卡。', 'success');
       } else if (action === 'ban') {
         const reason = await promptDialog({
           title: `封禁「${name}」`,
