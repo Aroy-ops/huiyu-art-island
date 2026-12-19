@@ -12,6 +12,7 @@ const { userFromRequest, expireStaleSessions } = require('./lib/auth');
 const { sweepInactiveModerators, publicStats } = require('./lib/domain');
 const { nowIso } = require('./lib/time');
 const { releaseExpiredExecutions } = require('./lib/executions');
+const { settleDrawings } = require('./lib/drawings');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -121,6 +122,20 @@ function serveStatic(req, res, pathname) {
     if (!viewer) {
       res.writeHead(401, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('请先登录后查看图片。');
+      return true;
+    }
+    const privateDrawing = (store.db.drawings || []).find((drawing) =>
+      [...(drawing.feedbacks || []), ...(drawing.deliveries || [])].some(
+        (item) => item.image === pathname,
+      ),
+    );
+    if (
+      privateDrawing &&
+      viewer.id !== privateDrawing.userId &&
+      viewer.id !== privateDrawing.winnerId
+    ) {
+      res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('这是发布者与中选者之间的私密图像。');
       return true;
     }
     const filePath = safeJoin(path.join(config.dataDir, 'uploads'), pathname.slice('/uploads/'.length));
@@ -245,6 +260,9 @@ setInterval(maintenance, 30 * 60 * 1000).unref();
 setInterval(() => {
   if (releaseExpiredExecutions(store)) store.save();
 }, 60 * 1000).unref();
+setInterval(() => {
+  settleDrawings(store);
+}, 30 * 1000).unref();
 
 server.listen(config.port, config.host, () => {
   console.log('');
