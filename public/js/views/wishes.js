@@ -205,7 +205,209 @@ async function openGifts(wishId) {
   }
 }
 
-export async function renderWishes(root) {
+function drawingStatusLabel(status) {
+  if (status === 'drawn') return '已开奖';
+  if (status === 'empty') return '已结束';
+  return '进行中';
+}
+
+function drawingCard(drawing) {
+  const canAct = canFull();
+  const isOpen = drawing.status === 'open';
+  const join = drawing.joined
+    ? '<span class="drawing-joined">已参与</span>'
+    : drawing.mine && isOpen
+      ? '<span class="drawing-owner-note">等待开奖</span>'
+      : isOpen
+        ? canAct
+          ? `<button class="btn btn--cinnabar btn--small" type="button" data-drawing-join="${escapeHtml(drawing.id)}" ${drawing.canJoin ? '' : 'disabled'}>参与抽选</button>`
+          : '<span class="faint drawing-hint">完成 7 天打卡后可参与</span>'
+        : '';
+  return `
+    <article class="drawing-card ${drawing.youWon ? 'is-winner' : ''}" data-drawing-card="${escapeHtml(drawing.id)}">
+      <div class="drawing-card__top">
+        <span class="drawing-status drawing-status--${escapeHtml(drawing.status)}">${drawingStatusLabel(drawing.status)}</span>
+        <span class="drawing-audience">${drawing.audience === 'followers' ? '仅粉丝可参与' : '所有人可参与'}</span>
+      </div>
+      <h3 class="drawing-card__title">${escapeHtml(drawing.title)}</h3>
+      ${drawing.description ? `<p class="drawing-card__desc">${escapeHtml(drawing.description)}</p>` : ''}
+      <div class="drawing-card__meta">
+        <span>${escapeHtml(drawing.author ? drawing.author.nickname : '岛民')}</span>
+        <span>·</span>
+        <span>${drawing.status === 'open' ? `截止 ${formatDate(drawing.endsAt, true)}` : `开奖 ${formatDate(drawing.drawnAt || drawing.endsAt, true)}`}</span>
+      </div>
+      <div class="drawing-card__stats">
+        <span>${icon('user')} ${drawing.participantCount} 人参与</span>
+      </div>
+      ${
+        drawing.status === 'drawn' && drawing.winner
+          ? `<div class="drawing-winner">${avatarHtml(drawing.winner, 'avatar--sm')}<span>中选者 <b>${escapeHtml(drawing.winner.nickname)}</b></span>${drawing.youWon ? '<em>你</em>' : ''}</div>`
+          : drawing.status === 'empty'
+            ? '<div class="drawing-winner drawing-winner--empty">到时间时没有人参与</div>'
+            : ''
+      }
+      ${drawing.youWon ? '<p class="drawing-won-note">你被抽中了，可以给发布者留下建议或参考图。</p>' : ''}
+      <div class="drawing-card__actions">
+        ${join}
+        ${!drawing.canJoin && drawing.joinReason && !drawing.joined && !drawing.mine && isOpen ? `<span class="drawing-join-reason">${escapeHtml(drawing.joinReason)}</span>` : ''}
+        ${drawing.canViewDetail ? `<button class="link-btn" type="button" data-drawing-detail="${escapeHtml(drawing.id)}">${drawing.mine && drawing.status === 'drawn' ? '查看中选者 / 发送图像' : drawing.youWon ? '给发布者建议 / 图片' : '查看抽选'}</button>` : ''}
+        ${drawing.canDelete ? `<button class="link-btn link-btn--danger" type="button" data-delete-drawing="${escapeHtml(drawing.id)}">删除</button>` : ''}
+      </div>
+    </article>`;
+}
+
+function openDrawingForm(onDone) {
+  openModal({
+    title: '发布抽选',
+    subtitle: '设置参与范围和开奖时间，到时间后系统会自动随机抽选一人。',
+    wide: true,
+    body: `
+      <form class="wish-form" data-drawing-form>
+        <div class="field"><label for="drawing-title">抽选标题 <span class="req">*</span></label><input class="input" id="drawing-title" name="title" maxlength="80" placeholder="例如：抽一个 OC 头像" required></div>
+        <div class="field"><label for="drawing-description">抽选说明 <span class="faint">（选填）</span></label><textarea class="textarea" id="drawing-description" name="description" maxlength="1500" rows="5" placeholder="抽选什么、喜欢什么样的建议、想收到的参考图方向…"></textarea></div>
+        <div class="field"><span class="field-label">参与范围</span><div class="wish-choice drawing-audience-choice"><label><input type="radio" name="audience" value="all" checked> 所有人</label><label><input type="radio" name="audience" value="followers"> 仅粉丝</label></div></div>
+        <div class="field"><label for="drawing-duration">开奖时间</label><select class="select" id="drawing-duration" name="durationHours"><option value="1">1 小时后</option><option value="6">6 小时后</option><option value="12">12 小时后</option><option value="24" selected>1 天后</option><option value="72">3 天后</option><option value="168">7 天后</option></select></div>
+        <div class="form-error" hidden></div>
+        <div class="form-actions"><button class="btn btn--cinnabar" type="submit">发布抽选</button></div>
+      </form>`,
+    onMount(modal, close) {
+      const form = modal.querySelector('[data-drawing-form]');
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        setBusy(button, true, '发布中…');
+        try {
+          await api('/api/drawings', {
+            method: 'POST',
+            body: {
+              title: form.title.value.trim(),
+              description: form.description.value.trim(),
+              audience: form.querySelector('input[name="audience"]:checked').value,
+              durationHours: Number(form.durationHours.value),
+            },
+          });
+          close();
+          toast('抽选已发布，到时间会自动开奖。', 'success');
+          await onDone();
+        } catch (error) {
+          const box = form.querySelector('.form-error');
+          box.textContent = error.message;
+          box.hidden = false;
+          setBusy(button, false);
+        }
+      });
+    },
+  });
+}
+
+function drawingImagesHtml(items, emptyText) {
+  if (!items || !items.length) return `<p class="faint drawing-none">${emptyText}</p>`;
+  return items
+    .map(
+      (item) => `<article class="drawing-message">
+        ${item.text ? `<p>${escapeHtml(item.text)}</p>` : ''}
+        ${item.image ? `<button class="drawing-message__image" type="button" data-drawing-image="${escapeHtml(item.image)}"><img src="${escapeHtml(item.image)}" alt="附图像" loading="lazy"></button>` : ''}
+        <time>${relativeTime(item.createdAt)}</time>
+      </article>`,
+    )
+    .join('');
+}
+
+function openDrawingDetail(drawing, onDone) {
+  const winner = drawing.winner;
+  const canFeedback = drawing.youWon;
+  const canDeliver = drawing.mine && drawing.status === 'drawn' && winner;
+  const participants = Array.isArray(drawing.participants) ? drawing.participants : [];
+  openModal({
+    title: '抽选详情',
+    subtitle: drawing.title,
+    wide: true,
+    body: `
+      <div class="drawing-detail">
+        <div class="drawing-detail__status"><span class="drawing-status drawing-status--${escapeHtml(drawing.status)}">${drawingStatusLabel(drawing.status)}</span><span>${drawing.audience === 'followers' ? '仅粉丝可参与' : '所有人可参与'}</span><span>${drawing.participantCount} 人参与</span></div>
+        ${drawing.description ? `<p class="drawing-detail__desc">${escapeHtml(drawing.description)}</p>` : ''}
+        ${
+          winner
+            ? `<div class="drawing-detail__winner">${avatarHtml(winner, 'avatar--sm')}<div><span>中选者</span><strong>${escapeHtml(winner.nickname)}</strong></div>${drawing.youWon ? '<em>你</em>' : ''}</div>`
+            : drawing.status === 'empty'
+              ? '<p class="faint drawing-none">到时间时没有人参与，这次抽选已结束。</p>'
+              : `<p class="faint drawing-none">${formatDate(drawing.endsAt, true)} 开奖</p>`
+        }
+        ${participants.length ? `<div class="drawing-participants"><span>参与者</span>${participants.map((user) => `<span class="drawing-participant">${avatarHtml(user, 'avatar--sm')} ${escapeHtml(user.nickname)}</span>`).join('')}</div>` : ''}
+        <section class="drawing-detail__section"><h4>${drawing.youWon ? '发布者发来的图像' : '发送给中选者的图像'}</h4>${drawingImagesHtml(drawing.deliveries, drawing.youWon ? '发布者还没有发送图像。' : '还没有发送过图像。')}</section>
+        <section class="drawing-detail__section"><h4>中选者的建议 / 图片</h4>${drawingImagesHtml(drawing.feedbacks, '中选者还没有留下建议。')}</section>
+        ${
+          canFeedback
+            ? `<form class="wish-form drawing-reply-form" data-drawing-feedback-form><div class="field"><label for="drawing-feedback-text">给发布者的建议 <span class="faint">（选填）</span></label><textarea class="textarea" id="drawing-feedback-text" name="text" maxlength="1000" rows="4" placeholder="想让发布者知道什么？"></textarea></div><div class="field"><label>附一张参考图 <span class="faint">（选填）</span></label><label class="upload-plus" title="上传图片"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="file" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label></div><div class="form-error" hidden></div><div class="form-actions"><button class="btn btn--cinnabar btn--small" type="submit">发送给发布者</button></div></form>`
+            : ''
+        }
+        ${
+          canDeliver
+            ? `<form class="wish-form drawing-reply-form" data-drawing-delivery-form><div class="field"><label>发送图像给中选者 <span class="req">*</span></label><label class="upload-plus" title="上传图像"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="file" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label></div><div class="field"><label for="drawing-delivery-text">附带一句话 <span class="faint">（选填）</span></label><textarea class="textarea" id="drawing-delivery-text" name="text" maxlength="500" rows="3"></textarea></div><div class="form-error" hidden></div><div class="form-actions"><button class="btn btn--cinnabar btn--small" type="submit">发送给中选者</button></div></form>`
+            : ''
+        }
+      </div>`,
+    onMount(modal, close) {
+      modal.querySelectorAll('[data-drawing-image]').forEach((button) => {
+        button.addEventListener('click', () => lightbox(button.dataset.drawingImage));
+      });
+      const feedbackForm = modal.querySelector('[data-drawing-feedback-form]');
+      feedbackForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = feedbackForm.querySelector('button[type="submit"]');
+        const text = feedbackForm.text.value.trim();
+        const file = feedbackForm.file.files[0];
+        if (!text && !file) {
+          const box = feedbackForm.querySelector('.form-error');
+          box.textContent = '写一句建议或上传一张参考图。';
+          box.hidden = false;
+          return;
+        }
+        setBusy(button, true, '发送中…');
+        try {
+          const image = file ? await fileToDataUrl(file) : '';
+          await api(`/api/drawings/${encodeURIComponent(drawing.id)}/feedback`, { method: 'POST', body: { text, image } });
+          close();
+          toast('建议已发送给发布者。', 'success');
+          await onDone();
+        } catch (error) {
+          const box = feedbackForm.querySelector('.form-error');
+          box.textContent = error.message;
+          box.hidden = false;
+          setBusy(button, false);
+        }
+      });
+      const deliveryForm = modal.querySelector('[data-drawing-delivery-form]');
+      deliveryForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = deliveryForm.querySelector('button[type="submit"]');
+        const file = deliveryForm.file.files[0];
+        if (!file) {
+          const box = deliveryForm.querySelector('.form-error');
+          box.textContent = '请选择要发送的图像。';
+          box.hidden = false;
+          return;
+        }
+        setBusy(button, true, '发送中…');
+        try {
+          const image = await fileToDataUrl(file);
+          await api(`/api/drawings/${encodeURIComponent(drawing.id)}/delivery`, { method: 'POST', body: { text: deliveryForm.text.value.trim(), image } });
+          close();
+          toast('图像已发送给中选者。', 'success');
+          await onDone();
+        } catch (error) {
+          const box = deliveryForm.querySelector('.form-error');
+          box.textContent = error.message;
+          box.hidden = false;
+          setBusy(button, false);
+        }
+      });
+    },
+  });
+}
+
+export async function renderWishes(root, query = new URLSearchParams()) {
+  const tab = query.get('tab') === 'drawings' ? 'drawings' : 'wishes';
   if (!canView()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
@@ -213,8 +415,13 @@ export async function renderWishes(root) {
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开愿望池…')}</div>`;
   let data;
   let characters;
+  let drawingData = { drawings: [], total: 0 };
   try {
-    [data, characters] = await Promise.all([api('/api/wishes'), loadCharacterLines()]);
+    [data, characters, drawingData] = await Promise.all([
+      api('/api/wishes'),
+      loadCharacterLines(),
+      api('/api/drawings').catch(() => ({ drawings: [], total: 0 })),
+    ]);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('愿望池暂时打不开', error.message)}</div>`;
     return;
@@ -229,10 +436,22 @@ export async function renderWishes(root) {
           <h1>许愿与恩赐</h1>
         </div>
         <div class="page-head__side">
-          ${canFull() ? `<button class="btn btn--cinnabar" type="button" data-new-wish>写下愿望</button>` : `<span class="faint" style="font-size:11px">完成 7 天打卡后可以许愿</span>`}
+          ${tab === 'wishes'
+            ? canFull()
+              ? `<button class="btn btn--cinnabar" type="button" data-new-wish>写下愿望</button>`
+              : `<span class="faint" style="font-size:11px">完成 7 天打卡后可以许愿</span>`
+            : canFull()
+              ? `<button class="btn btn--cinnabar" type="button" data-new-drawing>发布抽选</button>`
+              : ''}
         </div>
       </div>
-      <div class="wish-board">
+      <div class="wish-tabs">
+        <a class="${tab === 'wishes' ? 'is-active' : ''}" href="#/wishes">愿望池 <b>${data.total || 0}</b></a>
+        <a class="${tab === 'drawings' ? 'is-active' : ''}" href="#/wishes?tab=drawings">抽选 <b>${drawingData.total || 0}</b></a>
+      </div>
+      ${
+        tab === 'wishes'
+          ? `<div class="wish-board">
         <section class="wish-column">
           <div class="wish-column__head"><h2>愿望池</h2><span>${data.total} 个愿望</span></div>
           ${
@@ -252,16 +471,76 @@ export async function renderWishes(root) {
           </figure>
         </aside>
       </div>
+      `
+          : `<section class="drawing-board" id="drawings">
+        <div class="drawing-board__head">
+          <div><h2>抽选</h2><p>设置时间，到点随机选出一位参与者和 TA 交换建议。</p></div>
+        </div>
+        <div class="drawing-list">
+          ${
+            (drawingData.drawings || []).length
+              ? drawingData.drawings.map(drawingCard).join('')
+              : emptyBlock(
+                  '还没有抽选',
+                  canFull() ? '发布第一个抽选，邀请大家参与吧。' : '完成七日淬炼后，可以发布或参与抽选。',
+                  '',
+                  'wishes',
+                )
+          }
+        </div>
+      </section>
+      `
+      }
     </div>`;
 
   const priestNode = root.querySelector('[data-character="priest"]');
   if (priestNode) mountCharacter(priestNode, 'priest', characters);
 
-  root.querySelector('[data-new-wish]')?.addEventListener('click', () => openWishForm(() => renderWishes(root)));
+  root.querySelector('[data-new-wish]')?.addEventListener('click', () => openWishForm(() => renderWishes(root, query)));
+  root.querySelectorAll('[data-new-drawing]').forEach((button) => {
+    button.addEventListener('click', () => openDrawingForm(() => renderWishes(root, query)));
+  });
+  root.querySelectorAll('[data-drawing-join]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        await api(`/api/drawings/${encodeURIComponent(button.dataset.drawingJoin)}/join`, { method: 'POST' });
+        toast('已参与抽选，等待开奖。', 'success');
+        await renderWishes(root, query);
+      } catch (error) {
+        toast(error.message, 'error');
+        button.disabled = false;
+      }
+    });
+  });
+  root.querySelectorAll('[data-drawing-detail]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const drawing = (drawingData.drawings || []).find((item) => item.id === button.dataset.drawingDetail);
+      if (drawing) openDrawingDetail(drawing, () => renderWishes(root, query));
+    });
+  });
+  root.querySelectorAll('[data-delete-drawing]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: '删除这个抽选？',
+        message: '抽选、参与记录和其中的图片都会被删除。',
+        confirmText: '删除',
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await api(`/api/drawings/${encodeURIComponent(button.dataset.deleteDrawing)}`, { method: 'DELETE' });
+        toast('抽选已删除。');
+        await renderWishes(root, query);
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    });
+  });
   root.querySelectorAll('[data-give-gift]').forEach((button) => {
     button.addEventListener('click', () => {
       const wish = data.wishes.find((item) => item.id === button.dataset.giveGift);
-      if (wish) openGiftForm(wish, () => renderWishes(root));
+      if (wish) openGiftForm(wish, () => renderWishes(root, query));
     });
   });
   root.querySelectorAll('[data-view-gifts]').forEach((button) => {
@@ -279,7 +558,7 @@ export async function renderWishes(root) {
       try {
         await api(`/api/wishes/${encodeURIComponent(button.dataset.deleteWish)}`, { method: 'DELETE' });
         toast('愿望已删除。');
-        await renderWishes(root);
+        await renderWishes(root, query);
       } catch (error) {
         toast(error.message, 'error');
       }

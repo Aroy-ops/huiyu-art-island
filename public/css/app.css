@@ -16133,3 +16133,367 @@ body.shorts-mode .site-footer {
     padding-top: 0 !important;
   }
 }
+
+/* ---------------- v49 · 许愿抽选 ---------------- */
+.drawing-board {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(241, 233, 218, 0.12);
+}
+
+.drawing-board__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.drawing-board__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.drawing-board__head p {
+  margin: 4px 0 0;
+  color: var(--ink-faint);
+  font-size: 10.5px;
+}
+
+.drawing-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.drawing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px;
+  border: 1px solid rgba(241, 233, 218, 0.13);
+  border-radius: 15px;
+  background: #08080a;
+}
+
+.drawing-card.is-winner {
+  border-color: rgba(231, 199, 106, 0.55);
+}
+
+.drawing-card__top,
+.drawing-detail__status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.drawing-status {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(231, 199, 106, 0.14);
+  color: var(--ochre);
+  font-size: 9px;
+}
+
+.drawing-status--drawn {
+  background: rgba(123, 179, 139, 0.15);
+  color: #a8c8ad;
+}
+
+.drawing-status--empty {
+  background: rgba(241, 233, 218, 0.08);
+  color: var(--ink-faint);
+}
+
+.drawing-audience {
+  color: var(--ink-faint);
+  font-size: 9px;
+}
+
+.drawing-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.drawing-card__desc {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.drawing-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--ink-faint);
+  font-size: 9px;
+}
+
+.drawing-card__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 9.5px;
+}
+
+.drawing-card__stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.drawing-card__stats .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.drawing-winner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border: 1px solid rgba(231, 199, 106, 0.2);
+  border-radius: 8px;
+  background: rgba(231, 199, 106, 0.07);
+  color: var(--ink-2);
+  font-size: 10px;
+}
+
+.drawing-winner em,
+.drawing-detail__winner em {
+  margin-left: auto;
+  color: var(--ochre);
+  font-style: normal;
+  font-size: 9px;
+}
+
+.drawing-winner--empty {
+  border-color: rgba(241, 233, 218, 0.1);
+  background: transparent;
+  color: var(--ink-faint);
+}
+
+.drawing-won-note {
+  margin: 0;
+  color: var(--ochre);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.drawing-card__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.drawing-card__actions .btn {
+  min-height: 30px;
+  padding: 3px 10px;
+  font-size: 10px;
+}
+
+.drawingJoined,
+.drawing-joined,
+.drawing-owner-note,
+.drawing-hint,
+.drawing-join-reason {
+  color: var(--ink-faint);
+  font-size: 9.5px;
+}
+
+.drawing-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drawing-detail__desc {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+.drawing-detail__winner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid rgba(231, 199, 106, 0.25);
+  border-radius: 10px;
+  background: rgba(231, 199, 106, 0.06);
+}
+
+.drawing-detail__winner div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drawing-detail__winner span {
+  color: var(--ink-faint);
+  font-size: 9px;
+}
+
+.drawing-detail__winner strong {
+  font-size: 13px;
+}
+
+.drawing-participants {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: var(--ink-faint);
+  font-size: 9.5px;
+}
+
+.drawing-participant {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(241, 233, 218, 0.05);
+  color: var(--ink-2);
+}
+
+.drawing-participant .avatar {
+  width: 18px;
+  height: 18px;
+  font-size: 8px;
+}
+
+.drawing-detail__section {
+  padding-top: 10px;
+  border-top: 1px solid rgba(241, 233, 218, 0.1);
+}
+
+.drawing-detail__section h4 {
+  margin: 0 0 7px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.drawing-message {
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(241, 233, 218, 0.08);
+}
+
+.drawing-message:last-child {
+  border-bottom: 0;
+}
+
+.drawing-message p {
+  margin: 0 0 5px;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.drawing-message time {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-faint);
+  font-size: 8.5px;
+}
+
+.drawing-message__image {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.drawing-message__image img {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.drawing-none {
+  margin: 0;
+  font-size: 10.5px;
+}
+
+.drawing-reply-form {
+  padding-top: 10px;
+  border-top: 1px solid rgba(241, 233, 218, 0.1);
+}
+
+@media (max-width: 900px) {
+  .drawing-list {
+    grid-template-columns: 1fr;
+  }
+
+  .drawing-board__head h2 {
+    font-size: 20px;
+  }
+}
+
+/* 许愿页：愿望池 / 抽选切换 */
+.wish-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 3px;
+  border: 1px solid rgba(241, 233, 218, 0.13);
+  border-radius: 999px;
+  background: rgba(241, 233, 218, 0.035);
+}
+
+.wish-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  color: var(--ink-faint);
+  font-family: var(--font-display);
+  font-size: 12px;
+}
+
+.wish-tabs a b {
+  font-family: var(--font-latin);
+  font-size: 9px;
+  font-weight: 400;
+  opacity: 0.65;
+}
+
+.wish-tabs a.is-active {
+  background: #e6ddca;
+  color: #0a0a0b;
+}
+
+@media (max-width: 900px) {
+  .wish-tabs {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .wish-tabs a {
+    flex: 1;
+    justify-content: center;
+  }
+}

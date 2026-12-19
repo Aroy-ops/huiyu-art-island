@@ -828,7 +828,7 @@ async function routeView() {
   if (pathname === '/wishes') {
     if (!requireLogin('/wishes')) return;
     setTitle('许愿与恩赐');
-    await renderWishes(root);
+    await renderWishes(root, query);
     return;
   }
   if (pathname === '/teaching') {
