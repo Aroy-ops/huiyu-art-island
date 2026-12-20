@@ -10,15 +10,60 @@ import {
   relativeTime,
   toast,
   setBusy,
+  confirmDialog,
   onboardingLockHtml,
 } from '../ui.js';
 import { openReportModal } from '../report.js';
 
-export async function renderMessages(root) {
+function targetKindName(target) {
+  if (!target) return '内容';
+  if (target.kind === 'oc') return '人物';
+  if (target.kind === 'bestowal') return '馈赠';
+  if (target.kind === 'moment') return '动态';
+  if (target.kind === 'teaching') return '习作';
+  return '作品';
+}
+
+function interactionItemHtml(item) {
+  const target = item.target || {};
+  const actors = item.actors && item.actors.length ? item.actors : item.actor ? [item.actor] : [];
+  const names = actors.map((actor) => escapeHtml(actor.nickname)).join('、');
+  const count = item.actorCount || actors.length || 1;
+  const more = count > actors.length ? ` 等 ${count} 人` : '';
+  const kindName = targetKindName(target);
+  let action = '';
+  if (item.kind === 'post_likes') action = `${names}${more} 赞了你的${kindName}`;
+  else if (item.kind === 'moment_likes') action = `${names}${more} 赞了你的动态`;
+  else if (item.kind === 'comment_likes') action = `${names}${more} 赞了你的评论`;
+  else if (item.kind === 'comment') action = `<strong>${escapeHtml(item.actor ? item.actor.nickname : '岛民')}</strong> 评论了你的${kindName}`;
+  else if (item.kind === 'moment_comment') action = `<strong>${escapeHtml(item.actor ? item.actor.nickname : '岛民')}</strong> 评论了你的动态`;
+  else if (item.kind === 'teaching_comment') action = `<strong>${escapeHtml(item.actor ? item.actor.nickname : '岛民')}</strong> 评价了你的习作`;
+  else if (item.kind === 'reply') action = `<strong>${escapeHtml(item.actor ? item.actor.nickname : '岛民')}</strong> 回复了你的评论`;
+  else action = `${names || '有岛民'} 和你互动了`;
+  return `
+    <a class="interaction-item" href="${escapeHtml(item.link || target.link || '#/')}">
+      <span class="interaction-avatars">
+        ${actors.slice(0, 3).map((actor) => avatarHtml(actor, 'avatar--sm')).join('')}
+      </span>
+      <span class="interaction-main">
+        <span class="interaction-text">${action}</span>
+        ${item.text ? `<p class="interaction-snippet">${escapeHtml(item.text)}</p>` : ''}
+        <span class="interaction-target">
+          ${target.image ? `<img src="${escapeHtml(target.image)}" alt="" loading="lazy">` : '<span class="interaction-target__empty">' + icon('palette') + '</span>'}
+          <span class="interaction-target__title">${escapeHtml(target.title || '查看内容')}</span>
+          ${Number.isFinite(target.likeCount) ? `<span class="interaction-likes">${icon('heart')} 共获赞 ${target.likeCount}</span>` : ''}
+        </span>
+        <time>${relativeTime(item.createdAt)}</time>
+      </span>
+    </a>`;
+}
+
+export async function renderMessages(root, query = new URLSearchParams()) {
+  const tab = query.get('tab') === 'interactions' ? 'interactions' : 'messages';
   root.innerHTML = `<div class="page container">${loadingBlock('正在取信…')}</div>`;
   let data;
   try {
-    data = await api('/api/messages/threads');
+    data = tab === 'interactions' ? await api('/api/interactions') : await api('/api/messages/threads');
   } catch (error) {
     if (error.code === 'onboarding_message' || error.code === 'onboarding_full') {
       root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
@@ -40,34 +85,44 @@ export async function renderMessages(root) {
           <a class="icon-btn" href="#/settings" aria-label="私信设置">${icon('settings')}</a>
         </div>
       </div>
-      <label class="messages-search">
-        ${icon('search')}
-        <input class="input" type="search" placeholder="搜索名字或消息" data-thread-search>
-      </label>
+      <div class="wish-tabs message-tabs">
+        <a class="${tab === 'messages' ? 'is-active' : ''}" href="#/messages">普通消息</a>
+        <a class="${tab === 'interactions' ? 'is-active' : ''}" href="#/messages?tab=interactions">互动消息</a>
+      </div>
       ${
-        data.threads.length
-          ? `<div class="thread-list" data-thread-list>
-              ${data.threads
-                .map(
-                  (thread) => `
-                    <a class="thread-item" href="#/messages/${escapeHtml(thread.user.id)}" data-thread-row="${escapeHtml(`${thread.user.nickname} ${thread.lastMessage}`)}">
-                      ${avatarHtml(thread.user, 'avatar--sm')}
-                      <div class="thread-main">
-                        <div class="thread-top">
-                          <strong>${escapeHtml(thread.user.nickname)}</strong>
-                          <time>${relativeTime(thread.lastAt)}</time>
-                        </div>
-                        <p>${escapeHtml(thread.lastMessage)}</p>
-                      </div>
-                      ${thread.unread ? `<span class="thread-unread">${thread.unread}</span>` : ''}
-                    </a>`,
-                )
-                .join('')}
-            </div>`
-          : emptyBlock('信箱里还没有信', '在创作者页或作品页点「私信」开始一段对话。', '<a class="btn btn--ghost btn--small" href="#/">去逛画廊</a>')
+        tab === 'messages'
+          ? `<label class="messages-search">
+              ${icon('search')}
+              <input class="input" type="search" placeholder="搜索名字或消息" data-thread-search>
+            </label>
+            ${
+              data.threads.length
+                ? `<div class="thread-list" data-thread-list>
+                    ${data.threads
+                      .map(
+                        (thread) => `
+                          <a class="thread-item" href="#/messages/${escapeHtml(thread.user.id)}" data-thread-row="${escapeHtml(`${thread.user.nickname} ${thread.lastMessage}`)}">
+                            ${avatarHtml(thread.user, 'avatar--sm')}
+                            <div class="thread-main">
+                              <div class="thread-top">
+                                <strong>${escapeHtml(thread.user.nickname)}</strong>
+                                <time>${relativeTime(thread.lastAt)}</time>
+                              </div>
+                              <p>${escapeHtml(thread.lastMessage)}</p>
+                            </div>
+                            ${thread.unread ? `<span class="thread-unread">${thread.unread}</span>` : ''}
+                          </a>`,
+                      )
+                      .join('')}
+                  </div>`
+                : emptyBlock('信箱里还没有信', '在创作者页或作品页点「私信」开始一段对话。', '<a class="btn btn--ghost btn--small" href="#/">去逛画廊</a>')
+            }`
+          : (data.items && data.items.length
+              ? `<div class="interaction-list">${data.items.map(interactionItemHtml).join('')}</div>`
+              : emptyBlock('还没有互动消息', '有人点赞或评论你的作品、视频或评论时，会出现在这里。', '<a class="btn btn--ghost btn--small" href="#/">去逛画廊</a>'))
       }
     </div>`;
-  root.querySelector('[data-messages-refresh]')?.addEventListener('click', () => renderMessages(root));
+  root.querySelector('[data-messages-refresh]')?.addEventListener('click', () => renderMessages(root, query));
   const search = root.querySelector('[data-thread-search]');
   search?.addEventListener('input', () => {
     const value = search.value.trim().toLowerCase();
@@ -110,13 +165,13 @@ export async function renderConversation(root, userId) {
           lastDay = day;
           lastFrom = message.fromId;
           return `${dayDivider}
-            <div class="message-row ${message.mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}">
+            <div class="message-row ${message.mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}" data-message-id="${escapeHtml(message.id)}" data-message-mine="${message.mine ? '1' : '0'}" data-message-recalled="${message.recalled ? '1' : '0'}" data-message-time="${escapeHtml(message.createdAt)}">
               ${message.mine ? '' : avatarHtml(other, 'avatar--xs')}
               <div class="message-bubble-wrap">
-                <div class="message-bubble">${escapeHtml(message.content)}</div>
+                <div class="message-bubble ${message.recalled ? 'message-bubble--recalled' : ''}">${message.recalled ? '消息已撤回' : escapeHtml(message.content)}</div>
                 <div class="message-meta">
                   <time>${formatDate(message.createdAt, true)}</time>
-                  ${message.mine ? `<span>${message.readAt ? '已读' : '已送达'}</span>` : ''}
+                  ${message.mine && !message.recalled ? `<span>${message.readAt ? '已读' : '已送达'}</span>` : ''}
                 </div>
               </div>
             </div>`;
@@ -134,6 +189,7 @@ export async function renderConversation(root, userId) {
         </a>
         <div class="conversation-bar__actions">
           <button class="icon-btn" type="button" data-conversation-refresh aria-label="刷新对话">${icon('refresh')}</button>
+          <button class="icon-btn" type="button" data-delete-conversation aria-label="删除全部消息" title="删除全部消息">${icon('trash')}</button>
           <button class="icon-btn" type="button" data-report-user aria-label="举报">${icon('alert')}</button>
         </div>
       </header>
@@ -172,6 +228,142 @@ export async function renderConversation(root, userId) {
   root.querySelector('[data-conversation-refresh]')?.addEventListener('click', () => renderConversation(root, other.id));
   const report = root.querySelector('[data-report-user]');
   if (report) report.addEventListener('click', () => openReportModal({ type: 'user', id: other.id, title: other.nickname }));
+
+  let closeMessagePopover = null;
+  const openMessageActionMenu = (row) => {
+    const id = row.dataset.messageId;
+    const isMine = row.dataset.messageMine === '1';
+    const recalled = row.dataset.messageRecalled === '1';
+    const sentAt = Date.parse(row.dataset.messageTime || '');
+    const canRecall =
+      isMine &&
+      !recalled &&
+      Number.isFinite(sentAt) &&
+      Date.now() - sentAt >= 0 &&
+      Date.now() - sentAt <= 5 * 60 * 1000;
+    closeMessagePopover?.();
+    const popover = document.createElement('div');
+    popover.className = 'message-action-popover';
+    popover.setAttribute('role', 'menu');
+    popover.innerHTML = `
+      ${canRecall ? `<button type="button" role="menuitem" data-message-action="recall">${icon('refresh')}<span>撤回</span></button>` : ''}
+      <button type="button" role="menuitem" data-message-action="delete">${icon('trash')}<span>删除</span></button>`;
+    document.body.appendChild(popover);
+    const bubble = row.querySelector('.message-bubble');
+    const rect = (bubble || row).getBoundingClientRect();
+    const width = popover.offsetWidth;
+    const height = popover.offsetHeight;
+    let left = isMine ? rect.right - width : rect.left;
+    left = Math.min(Math.max(8, left), window.innerWidth - width - 8);
+    let top = rect.bottom + 6;
+    if (top + height > window.innerHeight - 8) top = rect.top - height - 6;
+    top = Math.max(8, top);
+    popover.style.left = `${left}px`;
+    popover.style.top = `${top}px`;
+    const close = () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close, true);
+      popover.remove();
+      if (closeMessagePopover === close) closeMessagePopover = null;
+    };
+    const outside = (event) => {
+      if (!popover.contains(event.target)) close();
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') close();
+    };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
+    closeMessagePopover = close;
+    popover.querySelector('[data-message-action="recall"]')?.addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await api(`/api/messages/${encodeURIComponent(id)}/recall`, { method: 'POST', body: {} });
+        close();
+        toast('消息已撤回。');
+        await renderConversation(root, other.id);
+      } catch (error) {
+        toast(error.message, 'error');
+        button.disabled = false;
+      }
+    });
+    popover.querySelector('[data-message-action="delete"]')?.addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await api(`/api/messages/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        close();
+        toast('这条消息已从你这边删除。');
+        await renderConversation(root, other.id);
+      } catch (error) {
+        toast(error.message, 'error');
+        button.disabled = false;
+      }
+    });
+  };
+
+  root.querySelectorAll('.message-row[data-message-id]').forEach((row) => {
+    let timer = null;
+    let startX = 0;
+    let startY = 0;
+    let opened = false;
+    const clear = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+    const open = () => {
+      if (opened) return;
+      opened = true;
+      openMessageActionMenu(row);
+    };
+    row.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      startX = event.clientX;
+      startY = event.clientY;
+      opened = false;
+      clear();
+      timer = setTimeout(() => {
+        timer = null;
+        open();
+      }, 550);
+    });
+    row.addEventListener('pointermove', (event) => {
+      if (!timer) return;
+      if (Math.abs(event.clientX - startX) > 10 || Math.abs(event.clientY - startY) > 10) clear();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => row.addEventListener(type, clear));
+    row.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      clear();
+      open();
+    });
+  });
+
+  root.querySelector('[data-delete-conversation]')?.addEventListener('click', async () => {
+    const ok = await confirmDialog({
+      title: '删除全部消息？',
+      message: '会删除你这边的全部私信。对方如果没有删除，对方仍然可以看到这些消息。',
+      confirmText: '删除全部',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api(`/api/messages/thread/${encodeURIComponent(other.id)}`, { method: 'DELETE' });
+      toast('已删除你这边的全部消息。');
+      refreshMe().then(() => window.Huiyu?.refreshShell?.());
+      await renderConversation(root, other.id);
+    } catch (error) {
+      toast(error.message, 'error');
+    }
+  });
+
   const list = root.querySelector('[data-conversation-messages]');
   if (list) list.scrollTop = list.scrollHeight;
 

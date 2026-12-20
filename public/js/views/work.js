@@ -153,9 +153,10 @@ function commentPageRoute(target) {
   return `${base}/${target.id}`;
 }
 
-export function commentsHtml(comments, total, sort, post) {
+export function commentsHtml(comments, total, sort, post, options = {}) {
   const me = state.me;
   const fullAllowed = Boolean(me && canFull());
+  const bottomComposer = Boolean(options.bottomComposer);
   const composer = fullAllowed
     ? `<form class="comment-form comment-form--top" data-comment-form>
         ${me ? avatarHtml(me, 'avatar--sm') : ''}
@@ -171,9 +172,9 @@ export function commentsHtml(comments, total, sort, post) {
       ? `<p class="comment-login-note">${state.onboarding && state.onboarding.fullRemaining ? `再通过 ${state.onboarding.fullRemaining} 天打卡，解锁评论与回复。` : '完成七日打卡后解锁评论。'}</p>`
       : `<p class="comment-login-note"><a href="#/login?next=${encodeURIComponent(commentPageRoute(post))}">登录</a>后参与评论区。</p>`;
   return `
-    <section class="comments-section" id="comments">
-      <div class="comment-toolbar">
-        <div class="comment-composer">${composer}</div>
+    <section class="comments-section ${bottomComposer ? 'comments-section--bottom-composer' : ''}" id="comments">
+      <div class="comment-toolbar ${bottomComposer ? 'comment-toolbar--bottom' : ''}">
+        ${bottomComposer ? '' : `<div class="comment-composer">${composer}</div>`}
         <div class="comment-sort">
           <button type="button" data-comment-sort="hot" class="${sort === 'hot' ? 'is-active' : ''}">热门</button>
           <button type="button" data-comment-sort="new" class="${sort === 'new' ? 'is-active' : ''}">最新</button>
@@ -186,6 +187,7 @@ export function commentsHtml(comments, total, sort, post) {
             : `<div class="comment-empty"><span>${icon('send')}</span><strong>还没有人留下评论</strong><p>第一个说话的人，会被作者记住。</p></div>`
         }
       </div>
+      ${bottomComposer ? `<div class="comment-bottom-composer">${composer}</div>` : ''}
     </section>`;
 }
 
@@ -306,6 +308,17 @@ export async function renderWork(root, id) {
       <div class="work-topbar">
         <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
         <div class="work-topbar__actions">
+          ${
+            own
+              ? `<div class="work-owner-stats" aria-label="${post.mediaType === 'video' ? '视频数据' : '作品数据'}">
+                  <span class="work-owner-stats__label">${post.mediaType === 'video' ? '视频数据' : '作品数据'}</span>
+                  <span class="work-owner-stat" title="浏览次数">${icon('eye')}<b>${post.viewCount || 0}</b><small>浏览</small></span>
+                  <span class="work-owner-stat" title="点赞数">${icon('heart')}<b>${post.likeCount || 0}</b><small>点赞</small></span>
+                  <span class="work-owner-stat" title="评论数">${icon('send')}<b>${post.commentCount || 0}</b><small>评论</small></span>
+                  <span class="work-owner-stat" title="收藏数">${icon('book')}<b>${post.favoriteCount || 0}</b><small>收藏</small></span>
+                </div>`
+              : ''
+          }
           ${own ? `<button class="icon-btn" type="button" data-edit-visibility aria-label="可见范围" title="可见范围">${icon('eye')}</button>` : ''}
           <button class="icon-btn work-review-btn ${post.status !== 'approved' || post.author.hideWorks ? 'has-alert' : ''}" type="button" data-review-info aria-label="审核信息" title="审核信息">
             ${icon('shield')}

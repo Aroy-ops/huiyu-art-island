@@ -827,7 +827,7 @@ async function routeView() {
   if (pathname === '/messages') {
     if (!requireLogin('/messages')) return;
     setTitle('私信');
-    await renderMessages(root);
+    await renderMessages(root, query);
     return;
   }
   if (pathname.startsWith('/messages/')) {

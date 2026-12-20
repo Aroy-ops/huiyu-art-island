@@ -111,12 +111,12 @@ export async function renderShorts(root, id) {
       commentData = await api(`/api/posts/${encodeURIComponent(postId)}/comments?sort=hot`);
     } catch (error) {
       if (requestId !== commentsRequest) return;
-      commentBody.innerHTML = commentsHtml([], 0, 'hot', post);
+      commentBody.innerHTML = commentsHtml([], 0, 'hot', post, { bottomComposer: true });
       initComments(commentBody, post, { comments: [], total: 0, sort: 'hot' });
       return;
     }
     if (requestId !== commentsRequest || !commentDrawer.classList.contains('is-open')) return;
-    commentBody.innerHTML = commentsHtml(commentData.comments || [], commentData.total || 0, commentData.sort || 'hot', post);
+    commentBody.innerHTML = commentsHtml(commentData.comments || [], commentData.total || 0, commentData.sort || 'hot', post, { bottomComposer: true });
     initComments(commentBody, post, commentData);
   };
 
@@ -139,6 +139,7 @@ export async function renderShorts(root, id) {
   root.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && commentDrawer?.classList.contains('is-open')) closeShortComments();
   });
+  const viewedIds = new Set();
   const playVisible = (index) => {
     slides.forEach((slide, i) => {
       const video = slide.querySelector('video');
@@ -155,6 +156,11 @@ export async function renderShorts(root, id) {
         slide.classList.remove('is-playing');
       }
     });
+    const post = items[index];
+    if (post && !viewedIds.has(post.id)) {
+      viewedIds.add(post.id);
+      api(`/api/posts/${encodeURIComponent(post.id)}/view`, { method: 'POST', body: {} }).catch(() => {});
+    }
   };
   let current = startIndex;
   if ('IntersectionObserver' in window) {
