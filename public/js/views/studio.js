@@ -647,9 +647,10 @@ export async function renderStudio(root) {
   }
 
   if (showRitual) {
-    const dropzones = root.querySelectorAll('[data-dropzone]');
-    dropzones.forEach((dropzone) => initDropzone(dropzone));
+    root.querySelectorAll('[data-dropzone]').forEach((dropzone) => initDropzone(dropzone));
     const form = root.querySelector('[data-checkin-form]');
+    // 第 4 天起页面还会出现“发布作品”的图片区，必须只取打卡表单自己的两个图片区。
+    const dropzones = form ? form.querySelectorAll('[data-dropzone]') : [];
     if (form) {
       const mediumHint = form.querySelector('[data-medium-hint]');
       const mediumSwitch = form.querySelector('[data-medium-switch]');
