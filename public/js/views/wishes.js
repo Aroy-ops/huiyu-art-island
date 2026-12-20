@@ -251,6 +251,7 @@ function drawingCard(drawing) {
         ${join}
         ${!drawing.canJoin && drawing.joinReason && !drawing.joined && !drawing.mine && isOpen ? `<span class="drawing-join-reason">${escapeHtml(drawing.joinReason)}</span>` : ''}
         ${drawing.canViewDetail ? `<button class="link-btn" type="button" data-drawing-detail="${escapeHtml(drawing.id)}">${drawing.mine && drawing.status === 'drawn' ? '查看中选者 / 发送图像' : drawing.youWon ? '给发布者建议 / 图片' : '查看抽选'}</button>` : ''}
+        ${drawing.canViewDetail && drawing.winner ? `<button class="btn btn--ghost btn--small" type="button" data-drawing-chat="${escapeHtml(drawing.id)}">私信${drawing.mine ? '中选者' : '发布者'}</button>` : ''}
         ${drawing.canDelete ? `<button class="link-btn link-btn--danger" type="button" data-delete-drawing="${escapeHtml(drawing.id)}">删除</button>` : ''}
       </div>
     </article>`;
@@ -406,6 +407,76 @@ function openDrawingDetail(drawing, onDone) {
   });
 }
 
+function openDrawingChat(drawing) {
+  const otherName = drawing.mine ? drawing.winner?.nickname || '中选者' : drawing.author?.nickname || '发布者';
+  openModal({
+    title: drawing.mine ? `与中选者 ${otherName} 私信` : `与发布者 ${otherName} 私信`,
+    subtitle: '这是抽选内的私信，只有你们两个人能看到。',
+    wide: true,
+    body: `
+      <div class="drawing-chat">
+        <div class="drawing-chat__list" data-drawing-chat-list><p class="faint">正在打开私信…</p></div>
+        <form class="drawing-chat__form" data-drawing-chat-form>
+          <textarea class="textarea" name="content" rows="1" maxlength="1000" placeholder="写给对方…" required></textarea>
+          <button class="btn btn--cinnabar btn--small" type="submit">发送</button>
+          <div class="form-error" hidden></div>
+        </form>
+      </div>`,
+    onMount(modal, close) {
+      const list = modal.querySelector('[data-drawing-chat-list]');
+      const form = modal.querySelector('[data-drawing-chat-form]');
+      const textarea = form.querySelector('textarea');
+      let messages = [];
+      const grow = () => {
+        textarea.style.height = 'auto';
+        textarea.style.height = `${Math.max(38, textarea.scrollHeight + 2)}px`;
+        textarea.style.overflowY = 'hidden';
+      };
+      const render = () => {
+        list.innerHTML = messages.length
+          ? messages
+              .map((message) => `<div class="drawing-chat__message ${message.mine ? 'is-mine' : ''}"><p>${escapeHtml(message.content)}</p><time>${relativeTime(message.createdAt)}</time></div>`)
+              .join('')
+          : '<p class="faint drawing-none">还没有私信，打个招呼吧。</p>';
+        list.scrollTop = list.scrollHeight;
+      };
+      api(`/api/drawings/${encodeURIComponent(drawing.id)}/messages`)
+        .then((data) => {
+          messages = data.messages || [];
+          render();
+        })
+        .catch((error) => {
+          list.innerHTML = `<p class="faint drawing-none">${escapeHtml(error.message)}</p>`;
+        });
+      textarea.addEventListener('input', grow);
+      grow();
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const content = textarea.value.trim();
+        if (!content) return;
+        const button = form.querySelector('button[type="submit"]');
+        setBusy(button, true, '发送中…');
+        try {
+          const result = await api(`/api/drawings/${encodeURIComponent(drawing.id)}/messages`, {
+            method: 'POST',
+            body: { content },
+          });
+          messages.push(result.message);
+          render();
+          form.reset();
+          grow();
+          setBusy(button, false);
+        } catch (error) {
+          const box = form.querySelector('.form-error');
+          box.textContent = error.message;
+          box.hidden = false;
+          setBusy(button, false);
+        }
+      });
+    },
+  });
+}
+
 export async function renderWishes(root, query = new URLSearchParams()) {
   const tab = query.get('tab') === 'drawings' ? 'drawings' : 'wishes';
   if (!canWish()) {
@@ -517,6 +588,12 @@ export async function renderWishes(root, query = new URLSearchParams()) {
     button.addEventListener('click', () => {
       const drawing = (drawingData.drawings || []).find((item) => item.id === button.dataset.drawingDetail);
       if (drawing) openDrawingDetail(drawing, () => renderWishes(root, query));
+    });
+  });
+  root.querySelectorAll('[data-drawing-chat]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const drawing = (drawingData.drawings || []).find((item) => item.id === button.dataset.drawingChat);
+      if (drawing) openDrawingChat(drawing);
     });
   });
   root.querySelectorAll('[data-delete-drawing]').forEach((button) => {
