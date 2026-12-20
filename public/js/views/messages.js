@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, navigate, refreshMe, canFull } from '../store.js';
+import { state, navigate, refreshMe } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -15,15 +15,15 @@ import {
 import { openReportModal } from '../report.js';
 
 export async function renderMessages(root) {
-  if (!canFull()) {
-    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
-    return;
-  }
   root.innerHTML = `<div class="page container">${loadingBlock('正在取信…')}</div>`;
   let data;
   try {
     data = await api('/api/messages/threads');
   } catch (error) {
+    if (error.code === 'onboarding_full') {
+      root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+      return;
+    }
     root.innerHTML = `<div class="page container">${emptyBlock('信箱打不开', error.message)}</div>`;
     return;
   }
@@ -78,15 +78,15 @@ export async function renderMessages(root) {
 }
 
 export async function renderConversation(root, userId) {
-  if (!canFull()) {
-    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
-    return;
-  }
   root.innerHTML = `<div class="page container">${loadingBlock('正在展开信件…')}</div>`;
   let data;
   try {
     data = await api(`/api/messages/${encodeURIComponent(userId)}`);
   } catch (error) {
+    if (error.code === 'onboarding_full') {
+      root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+      return;
+    }
     root.innerHTML = `<div class="page container container--narrow">${emptyBlock('这段对话打不开', error.message)}</div>`;
     return;
   }
@@ -137,11 +137,15 @@ export async function renderConversation(root, userId) {
           <button class="icon-btn" type="button" data-report-user aria-label="举报">${icon('alert')}</button>
         </div>
       </header>
-      <div class="conversation-intro">
-        ${avatarHtml(other, 'avatar--lg')}
-        <h2>${escapeHtml(other.nickname)}</h2>
-        <p>${escapeHtml(other.bio || '这位岛民还没有写简介。')}</p>
-      </div>
+      ${
+        data.messages.length
+          ? ''
+          : `<div class="conversation-intro">
+              ${avatarHtml(other, 'avatar--lg')}
+              <h2>${escapeHtml(other.nickname)}</h2>
+              <p>${escapeHtml(other.bio || '这位岛民还没有写简介。')}</p>
+            </div>`
+      }
       ${
         data.blocked
           ? `<div class="status-banner status-banner--rejected">${icon('shield')}<div><strong>你们之间存在拉黑关系</strong><span class="muted">私信已关闭。需要恢复交流时，请到对方主页解除拉黑。</span></div></div>`

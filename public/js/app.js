@@ -25,6 +25,7 @@ import { renderProfile } from './views/profile.js';
 import { renderMessages, renderConversation } from './views/messages.js';
 import { renderTags, renderTag } from './views/tags.js';
 import { renderWishes } from './views/wishes.js';
+import { renderLeaderboard } from './views/leaderboard.js';
 import { renderTeaching } from './views/teaching.js';
 import { renderJobs } from './views/jobs.js';
 import { renderBestowals, renderBestowalDetail } from './views/bestowals.js';
@@ -57,7 +58,7 @@ if ('serviceWorker' in navigator) {
 function sectionLocked(path) {
   if (!state.me) return true;
   if (state.me.role === 'admin' || state.me.isNpc) return false;
-  if (path === '/lobby' || path === '/bestowals') {
+  if (path === '/lobby' || path === '/bestowals' || path === '/leaderboard') {
     if (state.onboarding && state.onboarding.pardoned) return false;
     return !state.onboarding || (state.onboarding.approved || 0) < 2;
   }
@@ -70,7 +71,7 @@ function sectionLocked(path) {
 
 function navLock(path) {
   if (!sectionLocked(path)) return '';
-  const day = path === '/wishes' ? 4 : path === '/lobby' || path === '/bestowals' ? 2 : 7;
+  const day = path === '/wishes' ? 4 : path === '/lobby' || path === '/bestowals' || path === '/leaderboard' ? 2 : 7;
   return `<span class="nav-lock" title="第 ${day} 天解锁">${icon('lock')}</span>`;
 }
 
@@ -152,6 +153,9 @@ function headerTemplate() {
         </a>
         <nav class="site-nav" aria-label="主导航">${navHtml()}</nav>
         <div class="header-spacer"></div>
+        <a class="hall-return-btn desktop-only ${pathname === '/' ? 'is-active' : ''}" href="#/" aria-label="返回首页">
+          ${icon('arrow-left')}<span>返回首页</span>
+        </a>
         <form class="header-search" data-search-form role="search">
           ${icon('search')}
           <input type="search" name="q" placeholder="搜索作品、作者、标签…" aria-label="搜索作品" value="${escapeHtml(new URLSearchParams(window.location.hash.split('?')[1] || '').get('q') || '')}">
@@ -235,6 +239,7 @@ function headerTemplate() {
     </header>
     <nav class="mobile-section-nav" aria-label="手机板块">
       <a class="${pathname === '/' ? 'is-active' : ''}" href="#/">画作</a>
+      <a class="${pathname === '/leaderboard' ? 'is-active' : ''}" href="#/leaderboard">排行${navLock('/leaderboard')}</a>
       <a class="${pathname === '/ocs' ? 'is-active' : ''}" href="#/ocs">人物${navLock('/ocs')}</a>
       <a class="${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿${navLock('/wishes')}</a>
       <a class="${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学${navLock('/teaching')}</a>
@@ -835,6 +840,12 @@ async function routeView() {
     if (!requireLogin('/wishes')) return;
     setTitle('许愿与恩赐');
     await renderWishes(root, query);
+    return;
+  }
+  if (pathname === '/leaderboard') {
+    if (!requireLogin('/leaderboard')) return;
+    setTitle('屿上排行');
+    await renderLeaderboard(root, query);
     return;
   }
   if (pathname === '/teaching') {

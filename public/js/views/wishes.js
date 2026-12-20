@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, canWish } from '../store.js';
+import { state, canWish, navigate } from '../store.js';
 import { loadCharacterLines, mountCharacter } from '../characters.js';
 import {
   icon,
@@ -250,8 +250,10 @@ function drawingCard(drawing) {
       <div class="drawing-card__actions">
         ${join}
         ${!drawing.canJoin && drawing.joinReason && !drawing.joined && !drawing.mine && isOpen ? `<span class="drawing-join-reason">${escapeHtml(drawing.joinReason)}</span>` : ''}
-        ${drawing.canViewDetail ? `<button class="link-btn" type="button" data-drawing-detail="${escapeHtml(drawing.id)}">${drawing.mine && drawing.status === 'drawn' ? '查看中选者 / 发送图像' : drawing.youWon ? '给发布者建议 / 图片' : '查看抽选'}</button>` : ''}
-        ${drawing.canViewDetail && drawing.winner ? `<button class="btn btn--ghost btn--small" type="button" data-drawing-chat="${escapeHtml(drawing.id)}">私信${drawing.mine ? '中选者' : '发布者'}</button>` : ''}
+        ${drawing.canViewDetail ? `<button class="link-btn" type="button" data-drawing-detail="${escapeHtml(drawing.id)}">${drawing.mine && drawing.status === 'drawn' ? '查看中选者 / 发图' : drawing.youWon ? '建议 / 图片' : '查看抽选'}</button>` : ''}
+        ${drawing.canViewDetail && drawing.winner && (drawing.mine || drawing.youWon)
+          ? `<a class="btn btn--ghost btn--small" href="#/messages/${escapeHtml(drawing.mine ? drawing.winner.id : drawing.author.id)}" aria-label="私信${drawing.mine ? '中选者' : '发布者'}">私信</a>`
+          : ''}
         ${drawing.canDelete ? `<button class="link-btn link-btn--danger" type="button" data-delete-drawing="${escapeHtml(drawing.id)}">删除</button>` : ''}
       </div>
     </article>`;
@@ -407,78 +409,13 @@ function openDrawingDetail(drawing, onDone) {
   });
 }
 
-function openDrawingChat(drawing) {
-  const otherName = drawing.mine ? drawing.winner?.nickname || '中选者' : drawing.author?.nickname || '发布者';
-  openModal({
-    title: drawing.mine ? `与中选者 ${otherName} 私信` : `与发布者 ${otherName} 私信`,
-    subtitle: '这是抽选内的私信，只有你们两个人能看到。',
-    wide: true,
-    body: `
-      <div class="drawing-chat">
-        <div class="drawing-chat__list" data-drawing-chat-list><p class="faint">正在打开私信…</p></div>
-        <form class="drawing-chat__form" data-drawing-chat-form>
-          <textarea class="textarea" name="content" rows="1" maxlength="1000" placeholder="写给对方…" required></textarea>
-          <button class="btn btn--cinnabar btn--small" type="submit">发送</button>
-          <div class="form-error" hidden></div>
-        </form>
-      </div>`,
-    onMount(modal, close) {
-      const list = modal.querySelector('[data-drawing-chat-list]');
-      const form = modal.querySelector('[data-drawing-chat-form]');
-      const textarea = form.querySelector('textarea');
-      let messages = [];
-      const grow = () => {
-        textarea.style.height = 'auto';
-        textarea.style.height = `${Math.max(38, textarea.scrollHeight + 2)}px`;
-        textarea.style.overflowY = 'hidden';
-      };
-      const render = () => {
-        list.innerHTML = messages.length
-          ? messages
-              .map((message) => `<div class="drawing-chat__message ${message.mine ? 'is-mine' : ''}"><p>${escapeHtml(message.content)}</p><time>${relativeTime(message.createdAt)}</time></div>`)
-              .join('')
-          : '<p class="faint drawing-none">还没有私信，打个招呼吧。</p>';
-        list.scrollTop = list.scrollHeight;
-      };
-      api(`/api/drawings/${encodeURIComponent(drawing.id)}/messages`)
-        .then((data) => {
-          messages = data.messages || [];
-          render();
-        })
-        .catch((error) => {
-          list.innerHTML = `<p class="faint drawing-none">${escapeHtml(error.message)}</p>`;
-        });
-      textarea.addEventListener('input', grow);
-      grow();
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const content = textarea.value.trim();
-        if (!content) return;
-        const button = form.querySelector('button[type="submit"]');
-        setBusy(button, true, '发送中…');
-        try {
-          const result = await api(`/api/drawings/${encodeURIComponent(drawing.id)}/messages`, {
-            method: 'POST',
-            body: { content },
-          });
-          messages.push(result.message);
-          render();
-          form.reset();
-          grow();
-          setBusy(button, false);
-        } catch (error) {
-          const box = form.querySelector('.form-error');
-          box.textContent = error.message;
-          box.hidden = false;
-          setBusy(button, false);
-        }
-      });
-    },
-  });
-}
-
 export async function renderWishes(root, query = new URLSearchParams()) {
   const tab = query.get('tab') === 'drawings' ? 'drawings' : 'wishes';
+  const branch = tab === 'drawings' && query.get('branch') === 'drawn' ? 'drawn' : 'open';
+  const requestedView = query.get('view');
+  const managementView = branch === 'drawn' && ['pending', 'won', 'posted'].includes(requestedView)
+    ? requestedView
+    : 'pending';
   if (!canWish()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
@@ -498,6 +435,20 @@ export async function renderWishes(root, query = new URLSearchParams()) {
     return;
   }
   if (!root.isConnected) return;
+  const allDrawings = drawingData.drawings || [];
+  const openDrawings = allDrawings.filter((drawing) => drawing.status === 'open');
+  const drawnDrawings = allDrawings.filter((drawing) => drawing.status === 'drawn');
+  const pendingDrawings = drawnDrawings.filter((drawing) => !drawing.hasDelivery);
+  const wonDrawings = drawnDrawings.filter((drawing) => drawing.youWon);
+  const postedDrawings = allDrawings.filter((drawing) => drawing.mine);
+  const visibleDrawings =
+    branch === 'open'
+      ? openDrawings
+      : managementView === 'won'
+        ? wonDrawings
+        : managementView === 'posted'
+          ? postedDrawings
+          : pendingDrawings;
 
   root.innerHTML = `
     <div class="page container">
@@ -510,7 +461,7 @@ export async function renderWishes(root, query = new URLSearchParams()) {
           ${tab === 'wishes'
             ? canWish()
               ? `<button class="btn btn--cinnabar" type="button" data-new-wish>写下愿望</button>`
-              : `<span class="faint" style="font-size:11px">完成 7 天打卡后可以许愿</span>`
+              : `<span class="faint" style="font-size:11px">完成 4 天打卡后可以许愿</span>`
             : canWish()
               ? `<button class="btn btn--cinnabar" type="button" data-new-drawing>发布抽选</button>`
               : ''}
@@ -547,13 +498,33 @@ export async function renderWishes(root, query = new URLSearchParams()) {
         <div class="drawing-board__head">
           <div><h2>抽选</h2><p>设置时间，到点随机选出一位参与者和 TA 交换建议。</p></div>
         </div>
+        <div class="drawing-branches">
+          <a class="${branch === 'open' ? 'is-active' : ''}" href="#/wishes?tab=drawings">未开奖 <b>${openDrawings.length}</b></a>
+          <a class="${branch === 'drawn' ? 'is-active' : ''}" href="#/wishes?tab=drawings&branch=drawn">已开奖 <b>${drawnDrawings.length}</b></a>
+        </div>
+        ${
+          branch === 'drawn'
+            ? `<div class="drawing-manage">
+                <span>管理</span>
+                <a class="${managementView === 'pending' ? 'is-active' : ''}" href="#/wishes?tab=drawings&branch=drawn">待发图 <b>${pendingDrawings.length}</b></a>
+                <a class="${managementView === 'won' ? 'is-active' : ''}" href="#/wishes?tab=drawings&branch=drawn&view=won">我中奖的 <b>${wonDrawings.length}</b></a>
+                <a class="${managementView === 'posted' ? 'is-active' : ''}" href="#/wishes?tab=drawings&branch=drawn&view=posted">我发布的 <b>${postedDrawings.length}</b></a>
+              </div>`
+            : ''
+        }
         <div class="drawing-list">
           ${
-            (drawingData.drawings || []).length
-              ? drawingData.drawings.map(drawingCard).join('')
+            visibleDrawings.length
+              ? visibleDrawings.map(drawingCard).join('')
               : emptyBlock(
-                  '还没有抽选',
-                  canWish() ? '发布第一个抽选，邀请大家参与吧。' : '完成 4 天打卡后，可以发布或参与抽选。',
+                  branch === 'open' ? '还没有未开奖的抽选' : managementView === 'won' ? '还没有中奖的抽选' : managementView === 'posted' ? '你还没有发布抽选' : '暂时没有等待发图的抽选',
+                  branch === 'open'
+                    ? '发布一个抽选，邀请大家参与吧。'
+                    : managementView === 'won'
+                      ? '被抽中后，抽选会出现在这里。'
+                      : managementView === 'posted'
+                        ? '发布抽选后可以在这里管理。'
+                        : '已发图的抽选可以在「我中奖的」或「我发布的」里查看。',
                   '',
                   'wishes',
                 )
@@ -569,7 +540,7 @@ export async function renderWishes(root, query = new URLSearchParams()) {
 
   root.querySelector('[data-new-wish]')?.addEventListener('click', () => openWishForm(() => renderWishes(root, query)));
   root.querySelectorAll('[data-new-drawing]').forEach((button) => {
-    button.addEventListener('click', () => openDrawingForm(() => renderWishes(root, query)));
+    button.addEventListener('click', () => openDrawingForm(() => navigate('/wishes?tab=drawings')));
   });
   root.querySelectorAll('[data-drawing-join]').forEach((button) => {
     button.addEventListener('click', async () => {
@@ -588,12 +559,6 @@ export async function renderWishes(root, query = new URLSearchParams()) {
     button.addEventListener('click', () => {
       const drawing = (drawingData.drawings || []).find((item) => item.id === button.dataset.drawingDetail);
       if (drawing) openDrawingDetail(drawing, () => renderWishes(root, query));
-    });
-  });
-  root.querySelectorAll('[data-drawing-chat]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const drawing = (drawingData.drawings || []).find((item) => item.id === button.dataset.drawingChat);
-      if (drawing) openDrawingChat(drawing);
     });
   });
   root.querySelectorAll('[data-delete-drawing]').forEach((button) => {
