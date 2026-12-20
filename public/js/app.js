@@ -744,6 +744,7 @@ async function routeView() {
   document.body.classList.toggle('shorts-mode', pathname.startsWith('/shorts/'));
   closeAllPanels();
   renderHeader();
+  renderFooter();
   root.innerHTML = '';
   window.scrollTo({ top: 0, behavior: 'auto' });
 

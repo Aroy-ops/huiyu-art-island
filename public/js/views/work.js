@@ -228,6 +228,7 @@ export async function renderWork(root, id) {
     post.status === 'pending' && me && (me.role === 'admin' || me.role === 'moderator');
   const own = me && me.id === post.author.id;
   const isAdmin = me && me.role === 'admin';
+  const canSeeStats = Boolean(own || isAdmin);
   const likeAllowed = Boolean(me && canLike());
   const fullAllowed = Boolean(me && canFull());
   const hiddenNote = post.author.hideWorks
@@ -309,7 +310,7 @@ export async function renderWork(root, id) {
         <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
         <div class="work-topbar__actions">
           ${
-            own
+            canSeeStats
               ? `<div class="work-owner-stats" aria-label="${post.mediaType === 'video' ? '视频数据' : '作品数据'}">
                   <span class="work-owner-stats__label">${post.mediaType === 'video' ? '视频数据' : '作品数据'}</span>
                   <span class="work-owner-stat" title="浏览次数">${icon('eye')}<b>${post.viewCount || 0}</b><small>浏览</small></span>
