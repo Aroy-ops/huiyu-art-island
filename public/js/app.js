@@ -58,7 +58,7 @@ if ('serviceWorker' in navigator) {
 function sectionLocked(path) {
   if (!state.me) return true;
   if (state.me.role === 'admin' || state.me.isNpc) return false;
-  if (path === '/lobby' || path === '/bestowals' || path === '/leaderboard') {
+  if (path === '/lobby' || path === '/bestowals' || path === '/leaderboard' || path === '/messages' || path.startsWith('/messages/')) {
     if (state.onboarding && state.onboarding.pardoned) return false;
     return !state.onboarding || (state.onboarding.approved || 0) < 2;
   }
@@ -71,7 +71,7 @@ function sectionLocked(path) {
 
 function navLock(path) {
   if (!sectionLocked(path)) return '';
-  const day = path === '/wishes' ? 4 : path === '/lobby' || path === '/bestowals' || path === '/leaderboard' ? 2 : 7;
+  const day = path === '/wishes' ? 4 : path === '/lobby' || path === '/bestowals' || path === '/leaderboard' || path === '/messages' || path.startsWith('/messages/') ? 2 : 7;
   return `<span class="nav-lock" title="第 ${day} 天解锁">${icon('lock')}</span>`;
 }
 
@@ -121,7 +121,7 @@ function userMenuHtml() {
         ${me.role === 'pending' ? `<a class="dropdown-item" href="#/studio">${icon('clock')}七日打卡</a>` : ''}
         ${['moderator', 'lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
         ${['lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
-        ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
+        ${me.role !== 'pending' || (state.onboarding && state.onboarding.canMessage)
           ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
           : ''}
         ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
@@ -165,7 +165,7 @@ function headerTemplate() {
             me
               ? `
                 <button class="icon-btn mobile-only" type="button" data-mobile-toggle aria-label="打开菜单">${icon('menu')}</button>
-                ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
+                ${me.role !== 'pending' || (state.onboarding && state.onboarding.canMessage)
                   ? `<a class="icon-btn msg-btn" href="#/messages" aria-label="私信" title="私信">
                       ${icon('send')}
                       ${state.unreadMessages ? '<span class="unread-dot"></span>' : ''}
@@ -216,7 +216,7 @@ function headerTemplate() {
                   <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
                   ${['moderator', 'lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
                   ${['lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
-                  ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
+                  ${me.role !== 'pending' || (state.onboarding && state.onboarding.canMessage)
                     ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
                     : ''}
                   ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)

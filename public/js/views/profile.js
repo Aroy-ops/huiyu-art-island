@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, canView, canFull } from '../store.js';
+import { state, canView, canFull, canMessage } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -74,7 +74,7 @@ export async function renderProfile(root, id) {
                           : ''
                       }
                       ${
-                        relationship.canMessage && canFull()
+                        relationship.canMessage && canMessage()
                           ? `<a class="btn btn--ghost btn--small" href="#/messages/${escapeHtml(user.id)}">${icon('send')}私信</a>`
                           : ''
                       }

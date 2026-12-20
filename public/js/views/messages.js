@@ -20,7 +20,7 @@ export async function renderMessages(root) {
   try {
     data = await api('/api/messages/threads');
   } catch (error) {
-    if (error.code === 'onboarding_full') {
+    if (error.code === 'onboarding_message' || error.code === 'onboarding_full') {
       root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
       return;
     }
@@ -83,7 +83,7 @@ export async function renderConversation(root, userId) {
   try {
     data = await api(`/api/messages/${encodeURIComponent(userId)}`);
   } catch (error) {
-    if (error.code === 'onboarding_full') {
+    if (error.code === 'onboarding_message' || error.code === 'onboarding_full') {
       root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
       return;
     }

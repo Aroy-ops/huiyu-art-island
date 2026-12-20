@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, navigate, canView, canLike, canFull } from '../store.js';
+import { state, navigate, canView, canLike, canFull, canMessage } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -348,7 +348,7 @@ export async function renderWork(root, id) {
             ${
               me && !own
                 ? `<div class="work-author-actions">
-                    ${fullAllowed ? `<a class="link-btn" href="#/messages/${escapeHtml(post.author.id)}">${icon('send')}私信</a>` : ''}
+                    ${canMessage() ? `<a class="link-btn" href="#/messages/${escapeHtml(post.author.id)}">${icon('send')}私信</a>` : ''}
                     <button class="link-btn" type="button" data-report-post>举报</button>
                   </div>`
                 : ''

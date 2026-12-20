@@ -66,6 +66,12 @@ export function canView() {
   return Boolean(state.onboarding && state.onboarding.canView);
 }
 
+export function canMessage() {
+  if (!state.me) return false;
+  if (state.me.role === 'admin') return true;
+  return Boolean(state.onboarding && state.onboarding.canMessage);
+}
+
 export function canLike() {
   if (!state.me) return false;
   if (state.me.role === 'admin') return true;
