@@ -185,6 +185,7 @@ export async function renderForgotPassword(root, query) {
             <h4>温馨提示</h4>
             <ol>
               <li>账号和昵称都必须匹配同一个用户。</li>
+              <li>屿主账号不能通过忘记密码重置，请登录后在账号设置中修改。</li>
               <li>验证成功后，设置新密码即可完成找回。</li>
               <li>重置密码不会清除作品、打卡、评论、私信等数据。</li>
             </ol>
