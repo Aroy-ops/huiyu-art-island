@@ -1,6 +1,6 @@
 import { api } from '../api.js';
-import { state, setMe, navigate } from '../store.js';
-import { icon, setBusy, showFormError, toast, bindPasswordToggles } from '../ui.js';
+import { state, setMe, navigate, refreshMe } from '../store.js';
+import { icon, escapeHtml, setBusy, showFormError, toast, bindPasswordToggles } from '../ui.js';
 
 function authVisual() {
   return `
@@ -51,6 +51,7 @@ export async function renderLogin(root, query) {
             <div class="form-error" hidden></div>
           </form>
           <p class="auth-switch">还没有账号？<a href="#/register${next ? `?next=${encodeURIComponent(next)}` : ''}">申请登岛</a></p>
+          <p class="auth-switch"><a href="#/forgot-password">忘记密码？用账号和昵称找回</a></p>
           <div class="auth-rule">
             <h4>上岛之前</h4>
             <ol>
@@ -93,6 +94,126 @@ export async function renderLogin(root, query) {
       showFormError(form, error.message);
       setBusy(button, false);
       if (error.code === 'banned') toast(error.message, 'error');
+    }
+  });
+}
+
+export async function renderForgotPassword(root, query) {
+  const token = String(query.get('token') || '').trim();
+  if (token) {
+    root.innerHTML = `
+      <div class="auth-page">
+        ${authVisual()}
+        <div class="auth-panel">
+          <div class="auth-card">
+            <span class="eyebrow">Reset password</span>
+            <h1>设置新密码</h1>
+            <p class="auth-sub">账号和昵称已验证。请设置新密码，作品、打卡、评论等所有数据都会保留。</p>
+            <form class="auth-form" data-forgot-reset-form novalidate>
+              <div class="field">
+                <label for="forgot-password">新密码</label>
+                <div class="password-wrap">
+                  <input class="input" id="forgot-password" name="password" type="password" autocomplete="new-password" placeholder="至少 8 位，同时包含字母和数字" required>
+                  <button class="password-toggle" type="button" data-password-toggle aria-label="显示密码" aria-pressed="false">${icon('eye')}</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="forgot-password2">确认新密码</label>
+                <div class="password-wrap">
+                  <input class="input" id="forgot-password2" name="password2" type="password" autocomplete="new-password" placeholder="再输入一次新密码" required>
+                  <button class="password-toggle" type="button" data-password-toggle aria-label="显示密码" aria-pressed="false">${icon('eye')}</button>
+                </div>
+              </div>
+              <button class="btn btn--cinnabar btn--large btn--block" type="submit">重置密码</button>
+              <div class="form-error" hidden></div>
+            </form>
+            <p class="auth-switch"><a href="#/forgot-password">重新验证账号和昵称</a></p>
+          </div>
+        </div>
+      </div>`;
+    bindPasswordToggles(root);
+    const form = root.querySelector('[data-forgot-reset-form]');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showFormError(form, '');
+      const password = form.password.value;
+      if (!/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(password)) {
+        showFormError(form, '密码至少 8 位，并同时包含字母和数字。');
+        return;
+      }
+      if (password !== form.password2.value) {
+        showFormError(form, '两次输入的密码不一致。');
+        return;
+      }
+      const button = form.querySelector('button[type="submit"]');
+      setBusy(button, true, '正在重置…');
+      try {
+        const data = await api('/api/auth/forgot-password/reset', { method: 'POST', body: { token, password } });
+        setMe(data);
+        window.Huiyu?.refreshShell?.();
+        toast('密码已重置，已经为你登录。', 'success');
+        navigate('/studio', { replace: true });
+      } catch (error) {
+        showFormError(form, error.message);
+        setBusy(button, false);
+      }
+    });
+    return;
+  }
+  root.innerHTML = `
+    <div class="auth-page">
+      ${authVisual()}
+      <div class="auth-panel">
+        <div class="auth-card">
+          <span class="eyebrow">Forgot password</span>
+          <h1>验证账号</h1>
+          <p class="auth-sub">输入注册时的账号和当前昵称，两项都匹配后才能重置密码。</p>
+          <form class="auth-form" data-forgot-verify-form novalidate>
+            <div class="field">
+              <label for="forgot-username">账号</label>
+              <input class="input" id="forgot-username" name="username" type="text" autocomplete="username" placeholder="注册时的唯一账号" maxlength="64" required>
+            </div>
+            <div class="field">
+              <label for="forgot-nickname">昵称</label>
+              <input class="input" id="forgot-nickname" name="nickname" type="text" autocomplete="nickname" placeholder="账号当前显示的昵称" maxlength="32" required>
+            </div>
+            <button class="btn btn--cinnabar btn--large btn--block" type="submit">验证并继续</button>
+            <div class="form-error" hidden></div>
+          </form>
+          <p class="auth-switch"><a href="#/login">返回登录</a></p>
+          <div class="auth-rule">
+            <h4>温馨提示</h4>
+            <ol>
+              <li>账号和昵称都必须匹配同一个用户。</li>
+              <li>验证成功后，设置新密码即可完成找回。</li>
+              <li>重置密码不会清除作品、打卡、评论、私信等数据。</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  const form = root.querySelector('[data-forgot-verify-form]');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    showFormError(form, '');
+    const username = form.username.value.trim();
+    const nickname = form.nickname.value.trim();
+    if (!username || !nickname) {
+      showFormError(form, '请填写账号和昵称。');
+      return;
+    }
+    const button = form.querySelector('button[type="submit"]');
+    setBusy(button, true, '正在验证…');
+    try {
+      const result = await api('/api/auth/forgot-password/verify', {
+        method: 'POST',
+        body: { username, nickname },
+      });
+      toast('验证成功，请设置新密码。', 'success');
+      navigate(`/forgot-password?token=${encodeURIComponent(result.resetToken)}`, { replace: true });
+    } catch (error) {
+      showFormError(form, error.message);
+      setBusy(button, false);
     }
   });
 }

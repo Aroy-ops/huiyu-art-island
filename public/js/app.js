@@ -13,7 +13,7 @@ import {
   onboardingLockHtml,
 } from './ui.js';
 import { renderHome } from './views/home.js';
-import { renderLogin, renderRegister } from './views/auth.js';
+import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js';
 import { renderWork } from './views/work.js';
 import { renderShorts } from './views/shorts.js';
 import { renderStudio } from './views/studio.js';
@@ -757,6 +757,11 @@ async function routeView() {
   if (pathname === '/login') {
     setTitle('登录');
     await renderLogin(root, query);
+    return;
+  }
+  if (pathname === '/forgot-password') {
+    setTitle('找回密码');
+    await renderForgotPassword(root, query);
     return;
   }
   if (pathname === '/register') {
