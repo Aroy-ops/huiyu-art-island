@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, navigate, canView, canLike, canFull, canMessage } from '../store.js';
+import { state, navigate, canView, canLike, canFull, canComment, canMessage } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -102,7 +102,7 @@ async function openVisibilityModal(post, onDone) {
 
 function commentItem(comment, post, isReply = false) {
   const likeAllowed = Boolean(state.me && canLike());
-  const fullAllowed = Boolean(state.me && canFull());
+  const commentAllowed = Boolean(state.me && canComment());
   return `
     <div class="comment-item ${isReply ? 'comment-item--reply' : ''}" data-comment-id="${escapeHtml(comment.id)}">
       ${avatarHtml(comment.user, 'avatar--sm')}
@@ -115,10 +115,10 @@ function commentItem(comment, post, isReply = false) {
         </div>
         <p class="comment-content">${escapeHtml(comment.content)}</p>
         <div class="comment-actions">
-          <button class="comment-like ${comment.liked ? 'is-active' : ''}" type="button" data-like-comment="${escapeHtml(comment.id)}" ${likeAllowed ? '' : 'disabled'} title="${likeAllowed ? '点赞' : '通过 4 天打卡后可以点赞'}">
+          <button class="comment-like ${comment.liked ? 'is-active' : ''}" type="button" data-like-comment="${escapeHtml(comment.id)}" ${likeAllowed ? '' : 'disabled'} title="${likeAllowed ? '点赞' : '通过 2 天打卡后可以点赞'}">
             ${icon('heart')}<span>${comment.likeCount || 0}</span>
           </button>
-          ${fullAllowed ? `<button class="link-btn" type="button" data-reply-comment="${escapeHtml(comment.id)}" data-reply-name="${escapeHtml(comment.user.nickname)}">回复</button>` : ''}
+          ${commentAllowed ? `<button class="link-btn" type="button" data-reply-comment="${escapeHtml(comment.id)}" data-reply-name="${escapeHtml(comment.user.nickname)}">回复</button>` : ''}
           <button class="link-btn" type="button" data-report-comment="${escapeHtml(comment.id)}">举报</button>
           ${comment.canDelete ? `<button class="link-btn link-btn--danger" type="button" data-delete-comment="${escapeHtml(comment.id)}">删除</button>` : ''}
         </div>
@@ -155,9 +155,9 @@ function commentPageRoute(target) {
 
 export function commentsHtml(comments, total, sort, post, options = {}) {
   const me = state.me;
-  const fullAllowed = Boolean(me && canFull());
+  const commentAllowed = Boolean(me && canComment());
   const bottomComposer = Boolean(options.bottomComposer);
-  const composer = fullAllowed
+  const composer = commentAllowed
     ? `<form class="comment-form comment-form--top" data-comment-form>
         ${me ? avatarHtml(me, 'avatar--sm') : ''}
         <div class="comment-form__main">
@@ -169,7 +169,7 @@ export function commentsHtml(comments, total, sort, post, options = {}) {
         </div>
       </form>`
     : me
-      ? `<p class="comment-login-note">${state.onboarding && state.onboarding.fullRemaining ? `再通过 ${state.onboarding.fullRemaining} 天打卡，解锁评论与回复。` : '完成七日打卡后解锁评论。'}</p>`
+      ? `<p class="comment-login-note">${state.onboarding && state.onboarding.commentRemaining ? `再通过 ${state.onboarding.commentRemaining} 天打卡，解锁评论与回复。` : '完成 2 天打卡后解锁评论。'}</p>`
       : `<p class="comment-login-note"><a href="#/login?next=${encodeURIComponent(commentPageRoute(post))}">登录</a>后参与评论区。</p>`;
   return `
     <section class="comments-section ${bottomComposer ? 'comments-section--bottom-composer' : ''}" id="comments">
@@ -369,7 +369,7 @@ export async function renderWork(root, id) {
             }
           </div>
           <div class="work-social">
-            <button class="like-btn ${post.liked ? 'is-active' : ''}" type="button" data-like-post ${likeAllowed ? '' : 'disabled'} title="${likeAllowed ? '点赞' : '通过 4 天打卡后可以点赞'}">
+            <button class="like-btn ${post.liked ? 'is-active' : ''}" type="button" data-like-post ${likeAllowed ? '' : 'disabled'} title="${likeAllowed ? '点赞' : '通过 2 天打卡后可以点赞'}">
               ${icon('heart')}<span>${post.liked ? '已点赞' : '点赞'}</span><b data-like-count>${post.likeCount || 0}</b>
             </button>
             <button class="favorite-btn ${post.favorited ? 'is-active' : ''}" type="button" data-favorite ${fullAllowed ? '' : 'disabled'} title="${fullAllowed ? '收藏' : '通过 7 天打卡后可以收藏'}">
@@ -631,7 +631,7 @@ export function initComments(root, post, initial) {
           navigate(`/login?next=${encodeURIComponent(commentPageRoute(post))}`);
           return;
         }
-        if (!canFull()) {
+        if (!canComment()) {
           toast('再通过打卡解锁回复。', 'error');
           return;
         }

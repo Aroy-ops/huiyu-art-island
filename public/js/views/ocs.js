@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, navigate, canView, canFull } from '../store.js';
+import { state, navigate, canView, canCommunity } from '../store.js';
 import { commentsHtml, initComments } from './work.js';
 import {
   icon,
@@ -42,7 +42,7 @@ function ocCard(oc, manage = false) {
 }
 
 export async function renderOcs(root, query = new URLSearchParams()) {
-  if (!canFull()) {
+  if (!canCommunity()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
@@ -114,7 +114,7 @@ export async function renderOcs(root, query = new URLSearchParams()) {
 }
 
 export async function renderOcDetail(root, id) {
-  if (!canView()) {
+  if (!canCommunity()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
@@ -201,7 +201,7 @@ export async function renderOcDetail(root, id) {
 }
 
 export async function renderOcEditor(root, id = null) {
-  if (!canFull()) {
+  if (!canCommunity()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }

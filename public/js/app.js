@@ -55,15 +55,33 @@ if ('serviceWorker' in navigator) {
   }
 }
 
+function isTwoDaySection(path) {
+  return path === '/bestowals' || path === '/leaderboard' || path === '/messages' || path.startsWith('/messages/');
+}
+
+function isFourDaySection(path) {
+  return (
+    path === '/wishes' ||
+    path === '/teaching' ||
+    path === '/moments' ||
+    path === '/events' ||
+    path.startsWith('/events/') ||
+    path === '/tags' ||
+    path.startsWith('/tag/') ||
+    path === '/ocs' ||
+    path.startsWith('/ocs/')
+  );
+}
+
 function sectionLocked(path) {
   if (!state.me) return true;
   if (state.me.role === 'admin' || state.me.isNpc) return false;
   if (path === '/lobby') return false;
-  if (path === '/bestowals' || path === '/leaderboard' || path === '/messages' || path.startsWith('/messages/')) {
+  if (isTwoDaySection(path)) {
     if (state.onboarding && state.onboarding.pardoned) return false;
     return !state.onboarding || (state.onboarding.approved || 0) < 2;
   }
-  if (path === '/wishes') {
+  if (isFourDaySection(path)) {
     if (state.onboarding && state.onboarding.pardoned) return false;
     return !state.onboarding || (state.onboarding.approved || 0) < 4;
   }
@@ -72,7 +90,7 @@ function sectionLocked(path) {
 
 function navLock(path) {
   if (!sectionLocked(path)) return '';
-  const day = path === '/wishes' ? 4 : path === '/lobby' || path === '/bestowals' || path === '/leaderboard' || path === '/messages' || path.startsWith('/messages/') ? 2 : 7;
+  const day = isFourDaySection(path) ? 4 : isTwoDaySection(path) ? 2 : 7;
   return `<span class="nav-lock" title="第 ${day} 天解锁">${icon('lock')}</span>`;
 }
 
@@ -996,6 +1014,18 @@ async function safeRoute() {
 
 function bindGlobal() {
   window.addEventListener('hashchange', safeRoute);
+  // 点击任意头像进入用户主页；屿主头像不设置 profile 标记，保持原有行为。
+  document.addEventListener(
+    'click',
+    (event) => {
+      const avatar = event.target.closest && event.target.closest('[data-profile-user]');
+      if (!avatar) return;
+      event.preventDefault();
+      event.stopPropagation();
+      navigate(`/u/${encodeURIComponent(avatar.dataset.profileUser)}`);
+    },
+    true,
+  );
   document.addEventListener('click', (event) => {
     if (!event.target.closest('[data-menu-root]')) closeAllPanels();
   });

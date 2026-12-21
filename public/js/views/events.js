@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, canFull, canView } from '../store.js';
+import { state, canCommunity, canView } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -78,7 +78,7 @@ function applyEventModal(onCreated) {
 }
 
 export async function renderEvents(root) {
-  if (!canView()) {
+  if (!canCommunity()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
@@ -91,7 +91,7 @@ export async function renderEvents(root) {
     return;
   }
   if (!root.isConnected) return;
-  const canApply = state.me && canFull();
+  const canApply = state.me && canCommunity();
   root.innerHTML = `
     <div class="page container">
       <div class="page-head">
@@ -137,7 +137,7 @@ export async function renderEvents(root) {
 }
 
 export async function renderEvent(root, id) {
-  if (!canView()) {
+  if (!canCommunity()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }

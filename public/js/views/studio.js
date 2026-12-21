@@ -174,8 +174,8 @@ function rulesMini() {
 function unlockRoadmap(info) {
   if (!info) return '';
   const steps = [
-    { days: 2, label: '看作品 / 排行 / 馈赠 / 私信', done: info.canView && info.canMessage },
-    { days: 4, label: '点赞 / 发布作品 / 许愿', done: info.canLike && info.canPublish && info.canWish },
+    { days: 2, label: '看作品 / 点赞评论 / 发布 / 私信 / 排行 / 馈赠', done: info.canView && info.canLike && info.canComment && info.canPublish && info.canMessage },
+    { days: 4, label: '教学 / 活动 / 标签 / 动态 / 人物 / 许愿', done: info.canCommunity && info.canWish },
     { days: 7, label: '全部板块', done: info.canFull },
   ];
   return `
@@ -193,7 +193,7 @@ function unlockRoadmap(info) {
           )
           .join('')}
       </div>
-      ${!info.canView ? '<p>聊天大厅登录即可进入。再完成 2 天审核通过的打卡，解锁看作品、排行榜、馈赠和私信。</p>' : !info.canPublish || !info.canLike || !info.canWish ? '<p>已解锁看作品、排行榜、馈赠和私信；再完成 2 天，解锁点赞、发布作品和许愿。</p>' : !info.canFull ? '<p>已可点赞、发布作品和许愿；再坚持几天，解锁全部板块。</p>' : '<p>所有功能已解锁。</p>'}
+      ${!info.canView ? '<p>聊天大厅登录即可进入。再完成 2 天审核通过的打卡，解锁看作品、点赞评论、发布作品、排行榜、馈赠和私信。</p>' : !info.canPublish || !info.canLike || !info.canComment || !info.canMessage ? '<p>已解锁看作品、排行榜、馈赠和私信；再完成 2 天，解锁点赞评论和发布作品。</p>' : !info.canCommunity || !info.canWish ? '<p>已可点赞评论和发布作品；再完成 2 天，解锁教学、活动、标签、动态、人物和许愿。</p>' : !info.canFull ? '<p>已可点赞评论、发布作品和进入第四天板块；再坚持几天，解锁全部板块。</p>' : '<p>所有功能已解锁。</p>'}
     </div>`;
 }
 
@@ -649,7 +649,7 @@ export async function renderStudio(root) {
   if (showRitual) {
     root.querySelectorAll('[data-dropzone]').forEach((dropzone) => initDropzone(dropzone));
     const form = root.querySelector('[data-checkin-form]');
-    // 第 4 天起页面还会出现“发布作品”的图片区，必须只取打卡表单自己的两个图片区。
+    // 第 2 天起页面还会出现“发布作品”的图片区，必须只取打卡表单自己的两个图片区。
     const dropzones = form ? form.querySelectorAll('[data-dropzone]') : [];
     if (form) {
       const mediumHint = form.querySelector('[data-medium-hint]');
@@ -713,7 +713,6 @@ export async function renderStudio(root) {
         }
       });
     }
-    return;
   }
 
   const postForm = root.querySelector('[data-post-form]');

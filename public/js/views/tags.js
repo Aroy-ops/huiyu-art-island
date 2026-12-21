@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, canView, canFull } from '../store.js';
+import { state, canView, canCommunity } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -54,6 +54,10 @@ function createTagModal(onCreated) {
 }
 
 export async function renderTags(root) {
+  if (!canCommunity()) {
+    root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
+    return;
+  }
   root.innerHTML = `<div class="page container">${loadingBlock('正在整理标签…')}</div>`;
   let data;
   try {
@@ -63,7 +67,7 @@ export async function renderTags(root) {
     return;
   }
   if (!root.isConnected) return;
-  const canCreate = state.me && canFull();
+  const canCreate = state.me && canCommunity();
   root.innerHTML = `
     <div class="page container">
       <div class="page-head">
@@ -112,7 +116,7 @@ export async function renderTags(root) {
 }
 
 export async function renderTag(root, name) {
-  if (!canView()) {
+  if (!canCommunity()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }

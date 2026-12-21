@@ -78,6 +78,18 @@ export function canLike() {
   return Boolean(state.onboarding && state.onboarding.canLike);
 }
 
+export function canComment() {
+  if (!state.me) return false;
+  if (state.me.role === 'admin') return true;
+  return Boolean(state.onboarding && state.onboarding.canComment);
+}
+
+export function canCommunity() {
+  if (!state.me) return false;
+  if (state.me.role === 'admin') return true;
+  return Boolean(state.onboarding && state.onboarding.canCommunity);
+}
+
 export function canFull() {
   if (!state.me) return false;
   if (state.me.role === 'admin') return true;

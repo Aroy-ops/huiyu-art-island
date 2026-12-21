@@ -75,10 +75,13 @@ export function avatarHtml(user, size = '') {
   const hue = Number.isFinite(Number(user.hue)) ? Number(user.hue) : 20;
   const name = String(user.nickname || '?');
   const first = Array.from(name)[0] || '?';
+  const profileAttr = user.id && user.role !== 'admin'
+    ? ` data-profile-user="${escapeHtml(user.id)}"`
+    : '';
   if (user.avatar) {
-    return `<img class="avatar avatar--image ${size}" style="--hue:${hue}" src="${escapeHtml(user.avatar)}" alt="${escapeHtml(name)}" title="${escapeHtml(name)}" loading="lazy">`;
+    return `<img class="avatar avatar--image ${size}"${profileAttr} style="--hue:${hue}" src="${escapeHtml(user.avatar)}" alt="${escapeHtml(name)}" title="${escapeHtml(name)}" loading="lazy">`;
   }
-  return `<span class="avatar ${size}" style="--hue:${hue}" title="${escapeHtml(name)}">${escapeHtml(first)}</span>`;
+  return `<span class="avatar ${size}"${profileAttr} style="--hue:${hue}" title="${escapeHtml(name)}">${escapeHtml(first)}</span>`;
 }
 
 export function formatDate(iso, withTime = false) {
@@ -467,8 +470,8 @@ export function onboardingLockHtml(info, { title = '继续完成打卡后解锁'
   const approved = info ? info.approved || 0 : 0;
   const progress = guest ? null : info;
   const steps = [
-    { days: 2, label: '看作品 / 排行 / 馈赠 / 私信', done: approved >= 2, remain: Math.max(0, 2 - approved) },
-    { days: 4, label: '点赞 / 发布作品 / 许愿', done: progress && progress.canLike && progress.canPublish && progress.canWish, remain: progress ? Math.max(0, 4 - approved) : 4 },
+    { days: 2, label: '看作品 / 点赞评论 / 发布 / 私信 / 排行 / 馈赠', done: progress && progress.canView && progress.canLike && progress.canComment && progress.canPublish && progress.canMessage, remain: progress ? Math.max(0, 2 - approved) : 2 },
+    { days: 4, label: '教学 / 活动 / 标签 / 动态 / 人物 / 许愿', done: progress && progress.canCommunity && progress.canWish, remain: progress ? Math.max(0, 4 - approved) : 4 },
     { days: 7, label: '全部板块', done: progress && progress.canFull, remain: progress ? progress.fullRemaining : 7 },
   ];
   return `
@@ -478,8 +481,8 @@ export function onboardingLockHtml(info, { title = '继续完成打卡后解锁'
       <p>${escapeHtml(
         message ||
           (guest
-            ? '登录后即可进入聊天大厅。满 2 天可以看作品、进入排行榜、馈赠和私信；满 4 天可以点赞、发布作品和许愿；满 7 天解锁全部板块。'
-            : `你已通过 ${approved} 天打卡。登录后即可进入聊天大厅。满 2 天可以看作品、进入排行榜、馈赠和私信；满 4 天可以点赞、发布作品和许愿；满 7 天解锁全部板块。`),
+            ? '登录后即可进入聊天大厅。满 2 天可以看作品、点赞评论、发布作品、进入排行榜、馈赠和私信；满 4 天解锁教学、活动、标签、动态、人物和许愿；满 7 天解锁全部板块。'
+            : `你已通过 ${approved} 天打卡。登录后即可进入聊天大厅。满 2 天可以看作品、点赞评论、发布作品、进入排行榜、馈赠和私信；满 4 天解锁教学、活动、标签、动态、人物和许愿；满 7 天解锁全部板块。`),
       )}</p>
       <div class="unlock-steps">
         ${steps

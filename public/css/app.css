@@ -17810,3 +17810,117 @@ body.shorts-mode .site-footer {
   }
 }
 
+
+/* 搜索：作品 / 用户切换 */
+.search-type-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 7px 0 11px;
+  padding: 3px;
+  border: 1px solid rgba(241, 233, 218, 0.13);
+  border-radius: 999px;
+  background: rgba(241, 233, 218, 0.035);
+}
+
+.search-type-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 15px;
+  border-radius: 999px;
+  color: var(--ink-faint);
+  font-family: var(--font-display);
+  font-size: 11px;
+}
+
+.search-type-tabs a b {
+  font-family: var(--font-latin);
+  font-size: 8.5px;
+  font-weight: 400;
+  opacity: 0.65;
+}
+
+.search-type-tabs a.is-active {
+  background: #e6ddca;
+  color: #0a0a0b;
+}
+
+.search-user-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.search-user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(241, 233, 218, 0.12);
+  border-radius: 14px;
+  background: rgba(241, 233, 218, 0.028);
+  color: var(--ink);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.search-user-card:hover {
+  border-color: rgba(231, 199, 106, 0.32);
+  background: rgba(241, 233, 218, 0.05);
+}
+
+.search-user-card .avatar--lg {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  font-size: 18px;
+}
+
+.search-user-card__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.search-user-card__main strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-user-card__main small {
+  color: var(--ochre);
+  font-size: 9px;
+}
+
+.search-user-card__main > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: var(--ink-faint);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (max-width: 560px) {
+  .search-user-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 可点击头像 */
+.avatar[data-profile-user] {
+  cursor: pointer;
+}
+
+.avatar[data-profile-user]:hover {
+  filter: brightness(1.08);
+}

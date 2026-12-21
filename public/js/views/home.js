@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, canView, navigate } from '../store.js';
+import { state, canView, navigate, roleLabel } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -124,6 +124,7 @@ export async function renderHome(root, query) {
   const category = query.get('category') || '';
   const q = (query.get('q') || '').trim();
   const tag = (query.get('tag') || '').trim();
+  const searchType = q && query.get('type') === 'users' ? 'users' : 'posts';
   const page = Math.max(1, Number.parseInt(query.get('page') || '1', 10) || 1);
   const isMobile = window.matchMedia('(max-width: 900px)').matches;
   const showHero = false;
@@ -163,12 +164,14 @@ export async function renderHome(root, query) {
 
   const stats = site.stats || {};
   const counts = stats.categories || {};
+  const users = Array.isArray(data.users) ? data.users : [];
   const buildHref = (next = {}) => {
     const params = new URLSearchParams();
-    const merged = { category, q, tag, ...next };
+    const merged = { category, q, tag, type: searchType, ...next };
     if (merged.category) params.set('category', merged.category);
     if (merged.q) params.set('q', merged.q);
     if (merged.tag) params.set('tag', merged.tag);
+    if (merged.q && merged.type === 'users') params.set('type', 'users');
     return `#/${params.toString() ? `?${params.toString()}` : ''}`;
   };
   const categoryRail = CATEGORIES.map((item) => {
@@ -179,14 +182,18 @@ export async function renderHome(root, query) {
   }).join('');
 
   const heading = q
-    ? `关于「${escapeHtml(q)}」的搜索结果`
+    ? searchType === 'users'
+      ? `关于「${escapeHtml(q)}」的用户`
+      : `关于「${escapeHtml(q)}」的搜索结果`
     : tag
       ? `# ${escapeHtml(tag)}`
       : category
         ? `${categoryName(category)} · 画廊`
         : '画作';
   const subheading = q
-    ? `共找到 ${data.total} 幅作品`
+    ? searchType === 'users'
+      ? `共找到 ${users.length} 位用户`
+      : `共找到 ${data.total} 幅作品`
     : tag
       ? `共 ${data.total} 幅作品使用这个标签`
       : category
@@ -206,10 +213,18 @@ export async function renderHome(root, query) {
             <form class="home-search-row" data-home-search role="search">
               <button class="home-search-refresh" type="button" data-gallery-refresh aria-label="刷新作品">${icon('refresh')}</button>
               <div class="home-search-field">
-                <input type="search" name="q" value="${escapeHtml(q)}" placeholder="搜索作品…" aria-label="搜索作品">
+                <input type="search" name="q" value="${escapeHtml(q)}" placeholder="搜索作品、作者…" aria-label="搜索作品或用户">
                 <button class="home-search-submit" type="submit" aria-label="搜索作品">${icon('search')}</button>
               </div>
             </form>
+            ${
+              q
+                ? `<div class="search-type-tabs">
+                    <a class="${searchType === 'posts' ? 'is-active' : ''}" href="${buildHref({ type: 'posts' })}">作品 <b>${data.total}</b></a>
+                    <a class="${searchType === 'users' ? 'is-active' : ''}" href="${buildHref({ type: 'users' })}">用户 <b>${users.length}</b></a>
+                  </div>`
+                : ''
+            }
             <div class="section-head ${q || tag || category ? 'is-results' : ''}" style="${showHero ? '' : 'margin-top:6px'}">
               <div>
                 <h2>${heading}</h2>
@@ -221,13 +236,28 @@ export async function renderHome(root, query) {
               </div>
             </div>
             ${
-              data.items.length
-                ? `<div class="gallery" data-gallery-list>${data.items.map((post, index) => galleryCard(post, index)).join('')}</div>${data.page < data.pages ? '<div class="gallery-sentinel" data-gallery-sentinel><span></span></div>' : ''}`
-                : emptyBlock(
-                    q ? '没有找到这样的画' : '画廊还是空的',
-                    q ? '换个词试试，或者去看最新作品。' : '第一幅画，往往从一个预备岛民的第七天开始。',
-                    `<a class="btn btn--ghost btn--small" href="#/">查看全部作品</a>`,
-                  )
+              searchType === 'users'
+                ? (users.length
+                    ? `<div class="search-user-list">${users
+                        .map(
+                          (user) => `<a class="search-user-card" href="#/u/${escapeHtml(user.id)}">
+                            ${avatarHtml(user, 'avatar--lg')}
+                            <span class="search-user-card__main">
+                              <strong>${escapeHtml(user.nickname)}</strong>
+                              <small>${escapeHtml(roleLabel(user.role))}</small>
+                              <span>${escapeHtml(user.bio || '这位岛民还没有写下简介。')}</span>
+                            </span>
+                          </a>`,
+                        )
+                        .join('')}</div>`
+                    : emptyBlock('没有找到这样的用户', '换个昵称关键词试试。', '<a class="btn btn--ghost btn--small" href="#/">回到首页</a>'))
+                : (data.items.length
+                    ? `<div class="gallery" data-gallery-list>${data.items.map((post, index) => galleryCard(post, index)).join('')}</div>${data.page < data.pages ? '<div class="gallery-sentinel" data-gallery-sentinel><span></span></div>' : ''}`
+                    : emptyBlock(
+                        q ? '没有找到这样的画' : '画廊还是空的',
+                        q ? '换个词试试，或者去看最新作品。' : '第一幅画，往往从一个预备岛民的第七天开始。',
+                        `<a class="btn btn--ghost btn--small" href="#/">查看全部作品</a>`,
+                      ))
             }
           </div>
           <aside class="home-side">

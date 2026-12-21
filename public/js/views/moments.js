@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, canFull } from '../store.js';
+import { state, canCommunity } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -43,7 +43,7 @@ function renderMoment(moment) {
 }
 
 export async function renderMoments(root) {
-  if (!canFull()) {
+  if (!canCommunity()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
