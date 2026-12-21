@@ -54,7 +54,7 @@ export async function renderProfile(root, id) {
             <h1 class="profile-hero__name">${escapeHtml(user.nickname)}</h1>
             ${roleBadge(user.role)}
           </div>
-          <p class="profile-hero__handle">@${escapeHtml(user.username || '')} <span class="faint">· 初屿号 ${escapeHtml(user.id)}</span></p>
+          ${own ? `<p class="profile-hero__handle">@${escapeHtml(user.username || '')} <span class="faint">· 初屿号 ${escapeHtml(user.id)}</span></p>` : ''}
           <p class="profile-hero__bio">${escapeHtml(user.bio || '这位岛民还没有写下简介。')}</p>
           <div class="profile-hero__meta">
             <button type="button" data-follow-list="following"><b>${stats.following || 0}</b><span>关注</span></button>
@@ -170,7 +170,7 @@ export async function renderProfile(root, id) {
                 .map(
                   (item) => `<a class="follow-list__item" href="#/u/${escapeHtml(item.id)}">
                     ${avatarHtml(item, 'avatar--sm')}
-                    <span><strong>${escapeHtml(item.nickname)}</strong><small>@${escapeHtml(item.username || '')} · ${escapeHtml(roleLabel(item.role))}</small></span>
+                    <span><strong>${escapeHtml(item.nickname)}</strong><small>${item.username ? `@${escapeHtml(item.username)} · ` : ''}${escapeHtml(roleLabel(item.role))}</small></span>
                   </a>`,
                 )
                 .join('')}</div>`

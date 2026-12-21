@@ -44,7 +44,7 @@ async function openVisibilityModal(post, onDone) {
         <div class="field visibility-users" data-work-visibility-users>
           <input class="input" type="search" placeholder="搜索要选择的人…" data-work-visibility-search>
           <div class="visibility-users__list">
-            ${users.map((user) => `<label class="visibility-user"><input type="checkbox" value="${escapeHtml(user.id)}" ${(post.visibility === 'whitelist' ? post.allowedUserIds : post.hiddenUserIds)?.includes(user.id) ? 'checked' : ''}><span>${escapeHtml(user.nickname)}</span><small>@${escapeHtml(user.username || '')}</small></label>`).join('')}
+            ${users.map((user) => `<label class="visibility-user"><input type="checkbox" value="${escapeHtml(user.id)}" ${(post.visibility === 'whitelist' ? post.allowedUserIds : post.hiddenUserIds)?.includes(user.id) ? 'checked' : ''}><span>${escapeHtml(user.nickname)}</span>${user.username ? `<small>@${escapeHtml(user.username)}</small>` : ''}</label>`).join('')}
           </div>
         </div>
         <div class="form-error" hidden></div>

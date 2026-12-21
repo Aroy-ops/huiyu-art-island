@@ -749,7 +749,7 @@ export async function renderStudio(root) {
       visibilityList.innerHTML = visibilityUsers
         .filter((user) => !needle || `${user.nickname} ${user.username || ''}`.toLowerCase().includes(needle))
         .map(
-          (user) => `<label class="visibility-user"><input type="checkbox" value="${escapeHtml(user.id)}"><span>${escapeHtml(user.nickname)}</span><small>@${escapeHtml(user.username || '')}</small></label>`,
+          (user) => `<label class="visibility-user"><input type="checkbox" value="${escapeHtml(user.id)}"><span>${escapeHtml(user.nickname)}</span>${user.username ? `<small>@${escapeHtml(user.username)}</small>` : ''}</label>`,
         )
         .join('') || '<p class="faint" style="font-size:10px">没有可选的人。</p>';
     };

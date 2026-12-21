@@ -185,7 +185,7 @@ export async function renderConversation(root, userId) {
         ${avatarHtml(other, 'avatar--sm')}
         <a class="conversation-person" href="#/u/${escapeHtml(other.id)}">
           <strong>${escapeHtml(other.nickname)}</strong>
-          <span>@${escapeHtml(other.username || '岛民')}</span>
+          <span>${other.username ? `@${escapeHtml(other.username)}` : '岛民'}</span>
         </a>
         <div class="conversation-bar__actions">
           <button class="icon-btn" type="button" data-conversation-refresh aria-label="刷新对话">${icon('refresh')}</button>
