@@ -1044,6 +1044,9 @@ function bindGlobal() {
     'touchstart',
     (event) => {
       if (!window.matchMedia('(max-width: 900px)').matches) return;
+      // 聊天大厅等全屏页面有各自的内部滚动区，不能被全局下拉刷新重新加载。
+      if (document.body.classList.contains('mobile-fullscreen')) return;
+      if (window.location.hash.startsWith('#/lobby')) return;
       if (event.touches.length !== 1 || window.scrollY > 0) return;
       if (event.target.closest('input, textarea, select, [contenteditable="true"], .modal, .dropdown')) return;
       pullStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };

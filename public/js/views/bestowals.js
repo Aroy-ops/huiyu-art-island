@@ -15,12 +15,14 @@ import {
   confirmDialog,
   promptDialog,
   fileToDataUrl,
+  fileToRawDataUrl,
   onboardingLockHtml,
 } from '../ui.js';
 
 const TYPES = [
   { key: 'article', label: '文章', hint: '写下经验、教程或一段认真整理的文字。' },
-  { key: 'video', label: '视频', hint: '贴一个可公开访问的视频链接。' },
+  { key: 'link', label: '链接', hint: '填写一个可以打开的外部链接（http/https）。' },
+  { key: 'video', label: '视频', hint: '直接上传 MP4 / WebM 视频，最大 50MB。' },
   { key: 'brush', label: '笔刷', hint: '贴一个笔刷下载链接，可附预览图。' },
   { key: 'app', label: '安装包', hint: '贴一个安装包下载链接（APK、压缩包或 App 安装地址）。' },
 ];
@@ -37,7 +39,7 @@ function bestowalLockHtml() {
     <div class="onboarding-lock">
       <span class="onboarding-lock__seal">${icon('lock')}</span>
       <h2>馈赠还锁着</h2>
-      <p>完成 2 天审核通过的打卡后解锁，可以上传文章、视频、笔刷和安装包。</p>
+      <p>完成 2 天审核通过的打卡后解锁，可以上传文章、链接、视频、笔刷和安装包。</p>
       <a class="btn btn--cinnabar" href="#/studio">去完成今日打卡 ${icon('arrow-right')}</a>
     </div>
   </div>`;
@@ -69,53 +71,131 @@ function bestowalCard(item) {
 
 function openUpload(onDone, existing = null) {
   const editing = Boolean(existing);
+  const existingVideo = editing && existing.type === 'video' ? existing.video || '' : '';
+  const legacyVideo = editing && existing.type === 'video' && !existing.video && Boolean(existing.url);
   openModal({
     title: editing ? '修改馈赠' : '上传馈赠',
-    subtitle: editing ? '修改后需要重新审核。' : '文章、视频、绘画笔刷或安装包。完成 2 天审核打卡后上传，所有馈赠都要审核后才会公开。',
+    subtitle: editing
+      ? '修改后需要重新审核。作品、打卡等数据不会受到影响。'
+      : '选一个类型，填入内容提交审核。通过后所有岛民都能看到。',
     wide: true,
     body: `
       <form class="wish-form bestowal-form" data-bestowal-form>
-        <div class="field">
-          <label>类型</label>
-          <div class="bestowal-type-choice">
-            ${TYPES.map((item) => `<label><input type="radio" name="type" value="${item.key}" ${item.key === (editing ? existing.type : 'article') ? 'checked' : ''}>${item.label}</label>`).join('')}
+        <div class="bestowal-form__section">
+          <div class="field">
+            <span class="field-label">类型 <span class="req">*</span></span>
+            <div class="bestowal-type-choice">
+              ${TYPES.map((item) => `<label><input type="radio" name="type" value="${item.key}" ${item.key === (editing ? existing.type : 'article') ? 'checked' : ''}><span>${item.label}</span></label>`).join('')}
+            </div>
+            <p class="field-hint" data-bestowal-type-hint></p>
+          </div>
+          <div class="field">
+            <label for="bestowal-title">标题 <span class="req">*</span></label>
+            <input class="input" id="bestowal-title" name="title" maxlength="100" value="${editing ? escapeHtml(existing.title) : ''}" placeholder="给这份馈赠起个名字" required>
+          </div>
+          <div class="field">
+            <label for="bestowal-desc">介绍 <span class="faint">（选填）</span></label>
+            <textarea class="textarea" id="bestowal-desc" name="description" maxlength="2000" rows="3" placeholder="简单说说这是什么、适合谁…">${editing ? escapeHtml(existing.description || '') : ''}</textarea>
           </div>
         </div>
-        <div class="field"><label for="bestowal-title">标题 <span class="req">*</span></label><input class="input" id="bestowal-title" name="title" maxlength="100" value="${editing ? escapeHtml(existing.title) : ''}" required></div>
-        <div class="field"><label for="bestowal-desc">介绍 <span class="faint">（选填）</span></label><textarea class="textarea" id="bestowal-desc" name="description" maxlength="2000">${editing ? escapeHtml(existing.description || '') : ''}</textarea></div>
-        <div class="field" data-field="body"><label for="bestowal-body">文章正文 <span class="req">*</span></label><textarea class="textarea" id="bestowal-body" name="body" maxlength="30000" rows="10">${editing ? escapeHtml(existing.body || '') : ''}</textarea></div>
-        <div class="field" data-field="url" hidden><label for="bestowal-url">公开链接 <span class="req">*</span></label><input class="input" id="bestowal-url" name="url" placeholder="https://…" type="url" value="${editing ? escapeHtml(existing.url || '') : ''}"><span class="field-hint">视频、笔刷或安装包需要可公开访问的链接。</span></div>
-        <div class="field"><label>封面 / 预览图 <span class="faint">（选填）</span></label><label class="upload-plus" title="上传封面"><span class="upload-plus__icon">${icon('plus')}</span><input type="file" name="cover" accept="image/jpeg,image/png,image/webp"><span class="upload-plus__name"></span></label></div>
+        <div class="bestowal-form__section">
+          <div class="field" data-field="body">
+            <label for="bestowal-body">文章正文 <span class="req">*</span></label>
+            <textarea class="textarea" id="bestowal-body" name="body" maxlength="30000" rows="8" placeholder="写下你想分享的内容…">${editing ? escapeHtml(existing.body || '') : ''}</textarea>
+          </div>
+          <div class="field" data-field="url" hidden>
+            <label for="bestowal-url" data-bestowal-url-label>跳转链接 <span class="req">*</span></label>
+            <input class="input" id="bestowal-url" name="url" placeholder="https://…" type="url" value="${editing ? escapeHtml(existing.url || '') : ''}">
+            <span class="field-hint" data-bestowal-url-hint></span>
+          </div>
+          <div class="field" data-field="video" hidden>
+            <label>上传视频 <span class="req">*</span></label>
+            <label class="bestowal-video-drop">
+              <span class="bestowal-video-drop__icon">${icon('upload')}</span>
+              <span class="bestowal-video-drop__main"><strong>选择视频文件</strong><small>MP4 / WebM，最大 50MB</small></span>
+              <input type="file" name="video" accept="video/mp4,video/webm">
+            </label>
+            <p class="bestowal-video-name" data-bestowal-video-name>${existingVideo ? `当前视频：${escapeHtml(existingVideo.split('/').pop())}` : legacyVideo ? '当前保留旧版视频链接，可选择新视频替换。' : ''}</p>
+            <p class="field-hint">直接上传视频文件，不需要填写公开链接。${existingVideo ? '重新选择会替换当前视频。' : ''}</p>
+          </div>
+        </div>
+        <div class="field bestowal-cover-field">
+          <label class="field-label">封面 / 预览图 <span class="faint">（选填）</span></label>
+          <label class="upload-plus bestowal-cover-upload" title="上传封面">
+            <span class="upload-plus__icon">${icon('plus')}</span>
+            <input type="file" name="cover" accept="image/jpeg,image/png,image/webp">
+            <span class="upload-plus__name">${editing && existing.cover ? '更换封面图片' : '选择封面图片'}</span>
+          </label>
+        </div>
         <div class="form-error" hidden></div>
-        <div class="form-actions"><button class="btn btn--cinnabar" type="submit">${editing ? '保存并重新审核' : '提交审核'}</button></div>
+        <div class="form-actions bestowal-form__actions">
+          <button class="btn btn--cinnabar" type="submit">${editing ? '保存并重新审核' : '提交审核'}</button>
+          <span class="field-hint">${editing ? '修改后会重新进入审核' : '所有馈赠审核通过后才会公开'}</span>
+        </div>
       </form>`,
     onMount(modal, close) {
       const form = modal.querySelector('[data-bestowal-form]');
+      const typeHint = form.querySelector('[data-bestowal-type-hint]');
+      const urlLabel = form.querySelector('[data-bestowal-url-label]');
+      const urlHint = form.querySelector('[data-bestowal-url-hint]');
+      const videoInput = form.querySelector('input[name="video"]');
+      const videoName = form.querySelector('[data-bestowal-video-name]');
+      const selectedType = () => form.querySelector('input[name="type"]:checked').value;
       const sync = () => {
-        const type = form.querySelector('input[name="type"]:checked').value;
+        const type = selectedType();
         form.querySelector('[data-field="body"]').hidden = type !== 'article';
-        form.querySelector('[data-field="url"]').hidden = type === 'article';
+        form.querySelector('[data-field="url"]').hidden = !['link', 'brush', 'app'].includes(type);
+        form.querySelector('[data-field="video"]').hidden = type !== 'video';
         form.body.required = type === 'article';
-        form.url.required = type !== 'article';
+        form.url.required = ['link', 'brush', 'app'].includes(type);
+        const hint = TYPES.find((item) => item.key === type)?.hint || '';
+        if (typeHint) typeHint.textContent = hint;
+        if (urlLabel) urlLabel.firstChild.textContent = type === 'link' ? '跳转链接 ' : type === 'brush' ? '笔刷下载链接 ' : type === 'app' ? '安装包下载链接 ' : '链接 ';
+        if (urlHint) {
+          urlHint.textContent = type === 'link'
+            ? '填写 http/https 链接，用户点击「打开链接」即可跳转。'
+            : type === 'brush'
+              ? '填写可直接下载笔刷的 http/https 链接。'
+              : '填写安装包下载地址（APK、压缩包或 App 安装地址）。';
+        }
+        const file = videoInput.files?.[0];
+        if (videoName && file) videoName.textContent = `已选择：${file.name}`;
+        else if (videoName && type === 'video' && !existingVideo && !legacyVideo) videoName.textContent = '';
       };
       form.querySelectorAll('input[name="type"]').forEach((radio) => radio.addEventListener('change', sync));
+      videoInput.addEventListener('change', sync);
       sync();
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
+        const type = selectedType();
+        const videoFile = videoInput.files?.[0] || null;
+        if (type === 'video' && !videoFile && !existingVideo && !legacyVideo) {
+          const box = form.querySelector('.form-error');
+          box.textContent = '请选择要上传的视频文件。';
+          box.hidden = false;
+          return;
+        }
+        if (videoFile && videoFile.size > 50 * 1024 * 1024) {
+          const box = form.querySelector('.form-error');
+          box.textContent = '视频不能超过 50MB。';
+          box.hidden = false;
+          return;
+        }
         const button = form.querySelector('button[type="submit"]');
         setBusy(button, true, '提交中…');
         try {
-          const type = form.querySelector('input[name="type"]:checked').value;
           const coverFile = form.cover.files[0];
           const cover = coverFile ? await fileToDataUrl(coverFile) : '';
+          const video = type === 'video' && videoFile ? await fileToRawDataUrl(videoFile) : '';
           const payload = {
             type,
             title: form.title.value.trim(),
             description: form.description.value.trim(),
             body: type === 'article' ? form.body.value.trim() : '',
-            url: type === 'article' ? '' : form.url.value.trim(),
+            url: ['link', 'brush', 'app'].includes(type) ? form.url.value.trim() : '',
             cover,
           };
+          if (video) payload.video = video;
           if (editing) {
             await api(`/api/bestowals/${encodeURIComponent(existing.id)}`, {
               method: 'PATCH',
@@ -161,10 +241,16 @@ export async function renderBestowalDetail(root, id) {
   }
   if (!root.isConnected) return;
   const item = data.bestowal;
+  const videoBlock =
+    item.type === 'video' && item.video
+      ? `<div class="bestowal-detail-video-wrap"><video class="bestowal-detail-video" src="${escapeHtml(item.video)}"${item.cover ? ` poster="${escapeHtml(item.cover)}"` : ''} controls playsinline preload="metadata"></video></div>`
+      : '';
   const action =
     item.type === 'article'
       ? ''
-      : `<a class="btn btn--cinnabar btn--small" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${item.type === 'video' ? '观看视频' : item.type === 'app' ? '下载安装包' : '下载笔刷'}</a>`;
+      : item.type === 'video' && item.video
+        ? `<a class="btn btn--ghost btn--small" href="${escapeHtml(item.video)}" target="_blank" rel="noopener noreferrer">新窗口打开视频</a>`
+        : `<a class="btn btn--cinnabar btn--small" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${item.type === 'video' ? '观看视频' : item.type === 'link' ? '打开链接' : item.type === 'app' ? '下载安装包' : '下载笔刷'}</a>`;
   root.innerHTML = `
     <div class="page container bestowal-detail-page">
       <a class="back-link" href="#/bestowals">${icon('arrow-left')}回到馈赠</a>
@@ -176,6 +262,7 @@ export async function renderBestowalDetail(root, id) {
       </div>
       ${item.cover ? `<div class="bestowal-detail-cover"><img src="${escapeHtml(item.cover)}" alt="${escapeHtml(item.title)}"></div>` : ''}
       ${item.description ? `<p class="bestowal-detail-desc">${escapeHtml(item.description)}</p>` : ''}
+      ${videoBlock}
       ${item.body ? `<article class="bestowal-article">${escapeHtml(item.body).replace(/\n/g, '<br>')}</article>` : ''}
       <div class="bestowal-detail-actions">
         ${action}
@@ -232,7 +319,7 @@ export async function renderBestowals(root) {
         <div>
           <span class="eyebrow">Bestowals</span>
           <h1>馈赠</h1>
-          <p>文章、视频、绘画笔刷或安装包。完成 2 天审核打卡后可以上传，每一份都要审核后才会公开。</p>
+          <p>文章、链接、视频、绘画笔刷或安装包。完成 2 天审核打卡后可以上传，每一份都要审核后才会公开。</p>
         </div>
         <div class="page-head__side"><button class="btn btn--cinnabar" type="button" data-new-bestowal>上传馈赠</button></div>
       </div>
