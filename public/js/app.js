@@ -58,7 +58,8 @@ if ('serviceWorker' in navigator) {
 function sectionLocked(path) {
   if (!state.me) return true;
   if (state.me.role === 'admin' || state.me.isNpc) return false;
-  if (path === '/lobby' || path === '/bestowals' || path === '/leaderboard' || path === '/messages' || path.startsWith('/messages/')) {
+  if (path === '/lobby') return false;
+  if (path === '/bestowals' || path === '/leaderboard' || path === '/messages' || path.startsWith('/messages/')) {
     if (state.onboarding && state.onboarding.pardoned) return false;
     return !state.onboarding || (state.onboarding.approved || 0) < 2;
   }

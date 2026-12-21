@@ -32,19 +32,6 @@ function markLobbyReadInUi() {
 }
 
 export async function renderLobby(root) {
-  const approved = state.onboarding ? state.onboarding.approved : 0;
-  const pardoned = Boolean(state.onboarding && state.onboarding.pardoned);
-  const canUseLobby =
-    state.me && (state.me.role === 'admin' || state.me.isNpc || pardoned || approved >= 2);
-  if (state.me && !canUseLobby) {
-    root.innerHTML = `<div class="page container container--narrow">${emptyBlock(
-      '聊天大厅还锁着',
-      `完成 2 天审核通过的打卡后解锁，你还差 ${2 - approved} 天。`,
-      '<a class="btn btn--ghost btn--small" href="#/studio">去打卡</a>',
-      'lobby',
-    )}</div>`;
-    return;
-  }
   root.innerHTML = `<div class="page container container--narrow">${loadingBlock('正在进入大厅…')}</div>`;
   let data;
   try {
