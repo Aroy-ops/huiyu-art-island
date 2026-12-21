@@ -171,7 +171,7 @@ export async function renderSettings(root) {
             }
             ${
               me.role === 'pending'
-                ? `<div class="rules-mini" style="margin-top:20px"><h4>${icon('palette')}七日淬炼</h4><ul><li>今天是你打卡的第 ${meData.summary ? Math.min(meData.summary.streak + (meData.summary.checkedToday ? 0 : 1), constants.checkinDays || 7) : 1} 天。</li><li>中断一天，连续记录归零。被驳回当天可以重新提交。</li></ul><div style="margin-top:12px"><a class="btn btn--ghost btn--small" href="#/studio">回到创作中心</a></div></div>`
+                ? `<div class="rules-mini" style="margin-top:20px"><h4>${icon('palette')}七日淬炼</h4><ul><li>今天是你打卡的第 ${meData.summary ? Math.min(meData.summary.streak + (meData.summary.checkedToday ? 0 : 1), constants.checkinDays || 7) : 1} 天。</li><li>打卡可以间断，不需要连续；已通过的天数会保留。被驳回当天可以重新提交。</li></ul><div style="margin-top:12px"><a class="btn btn--ghost btn--small" href="#/studio">回到创作中心</a></div></div>`
                 : ''
             }
           </section>

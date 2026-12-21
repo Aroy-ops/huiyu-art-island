@@ -114,13 +114,13 @@ function formalItem(item) {
         <div class="review-item__top">
           <div>
             <div class="review-item__title">${escapeHtml(item.user.nickname)} 的转正申请</div>
-            <div class="review-item__sub"><span>完成 ${item.checkins.length} 天连续打卡</span><span>·</span><span>${relativeTime(item.createdAt)}提交</span></div>
+<div class="review-item__sub"><span>累计通过 ${item.checkins.length} 天打卡</span><span>·</span><span>${relativeTime(item.createdAt)}提交</span></div>
           </div>
           <span class="role-badge role-badge--pending">待转正</span>
         </div>
         ${itemUser(item.user)}
         <div class="checklist">
-          <span>✓ 七日连续</span>
+<span>✓ 累计七日</span>
           <span>✓ 七幅全部通过</span>
           ${item.eligibility && item.eligibility.currentCheckinsEligible ? '<span>✓ 当前仍满足条件</span>' : '<span style="background:var(--red-bg);color:var(--cinnabar)">当前记录已不满足</span>'}
         </div>

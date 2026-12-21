@@ -16,20 +16,20 @@ export async function renderRules(root) {
       <div class="card card-pad" style="margin-bottom:22px">
         <div class="stamps" style="max-width:620px">${days}</div>
         <p class="muted" style="margin-top:18px;font-size:13px;line-height:1.9">
-          注册账号后，你会成为一名「预备岛民」。连续七天，每天上传一幅当天的绘画记录，
-          由屿主或审核员逐幅查看。七幅全部通过后，转正申请进入审核台，通过才算正式登岛。
+          注册账号后，你会成为一名「预备岛民」。每天上传一幅当天的绘画记录，
+          累计通过七天即可；打卡可以间断，不需要连续。由屿主或审核员逐幅查看，七幅全部通过后，转正申请进入审核台，通过才算正式登岛。
         </p>
       </div>
 
       <div class="stack">
         <section class="settings-section">
           <h3>一、七日打卡</h3>
-          <p>打卡看的是持续，不是完成度。草稿、练习、色稿都可以。</p>
+          <p>打卡看的是累计，不是完成度；也不需要连续打卡。草稿、练习、色稿都可以。</p>
           <ul class="rules-list">
             <li><b>每天 1 幅。</b>以站点时区（Asia/Shanghai）的自然日为准，过零点进入新的一天。</li>
-            <li><b>不能补交。</b>昨天忘了，就从今天重新数第 1 天。连续记录归零，但历史作品仍保留。</li>
+            <li><b>可以间断。</b>昨天忘了也没关系，已通过的天数会保留，之后继续累计即可。不能补交过去的日期。</li>
             <li><b>当天可重交。</b>如果某一幅被驳回，当天还可以重新提交一次；驳回不算通过。</li>
-            <li><b>自动转正申请。</b>连续七天的记录全部通过后，系统会自动把转正申请送入审核台。</li>
+            <li><b>自动转正申请。</b>累计七天的记录全部通过后，系统会自动把转正申请送入审核台。</li>
           </ul>
         </section>
 

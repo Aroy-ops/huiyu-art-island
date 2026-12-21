@@ -51,13 +51,13 @@ function todayPanel(summary) {
     action = '';
   } else if (summary.todayStatus === 'approved') {
     title = '今天的画通过了';
-    text = '这一笔已经留在屿上。明天再来，连续记录不要断。';
+    text = '这一笔已经留在屿上。明天再来，继续累计你的七天。';
     action = '';
   } else if (summary.todayStatus === 'rejected') {
     title = '今天的画被驳回了';
     text = summary.todayCheckin && summary.todayCheckin.reviewNote
       ? `原因：${summary.todayCheckin.reviewNote}。今天还可以重新提交一次。`
-      : '今天还可以重新提交一次，别让连续记录断在这里。';
+      : '今天还可以重新提交一次，别让今天的进度停在这里。';
     action = `<button class="btn btn--cinnabar btn--small" type="button" data-scroll-checkin>重新提交</button>`;
   } else if (!summary.canCheckin) {
     action = '';
@@ -164,7 +164,7 @@ function rulesMini() {
       <h4>${icon('book')}七日淬炼</h4>
       <ul>
         <li>每天只能提交 1 次，以站点时区的自然日为准。</li>
-        <li>中断一天，连续记录归零，从第 1 天重来。</li>
+            <li>打卡可以间断，不需要连续；已通过的天数会保留。</li>
         <li>被驳回不算通过，但当天可以重新提交。</li>
         <li>七幅全部通过后，转正申请自动进入审核台。</li>
       </ul>
@@ -209,7 +209,7 @@ function pendingView(me, summary, checkins) {
             <div>
               <span class="eyebrow">Ten-day ritual</span>
               <h2>七日淬炼</h2>
-              <p class="muted" style="font-size:12px;margin-top:4px">连续七天的绘画记录，由审核团队逐幅查看。</p>
+              <p class="muted" style="font-size:12px;margin-top:4px">累计七天通过审核的绘画记录，由审核团队逐幅查看；可以间断打卡。</p>
             </div>
             <div class="progress-number">${streak}<small> / ${summary.daysRequired} 天</small></div>
           </div>
@@ -300,7 +300,7 @@ function pendingView(me, summary, checkins) {
 
         <section class="card">
           <div class="card-head">
-            <div><h3>打卡记录</h3><p>共 ${checkins.length} 幅，连续记录会在这里累积。</p></div>
+              <div><h3>打卡记录</h3><p>共 ${checkins.length} 幅，通过审核的记录会在这里累积。</p></div>
           </div>
           <div class="card-body">${historyHtml(checkins)}</div>
         </section>
