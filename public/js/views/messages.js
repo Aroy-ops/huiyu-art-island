@@ -12,6 +12,9 @@ import {
   setBusy,
   confirmDialog,
   onboardingLockHtml,
+  lightbox,
+  fileToDataUrl,
+  fileToRawDataUrl,
 } from '../ui.js';
 import { openReportModal } from '../report.js';
 
@@ -164,11 +167,19 @@ export async function renderConversation(root, userId) {
           const grouped = message.fromId === lastFrom;
           lastDay = day;
           lastFrom = message.fromId;
+          const mediaHtml = message.video
+            ? `<video class="message-media message-media--video" src="${escapeHtml(message.video)}" controls playsinline preload="metadata"></video>`
+            : message.image
+              ? `<img class="message-media message-media--image" src="${escapeHtml(message.image)}" alt="私信图片" loading="lazy" data-message-lightbox="${escapeHtml(message.image)}">`
+              : '';
+          const messageText = message.content
+            ? `<div class="message-bubble__text">${escapeHtml(message.content)}</div>`
+            : '';
           return `${dayDivider}
             <div class="message-row ${message.mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}" data-message-id="${escapeHtml(message.id)}" data-message-mine="${message.mine ? '1' : '0'}" data-message-recalled="${message.recalled ? '1' : '0'}" data-message-time="${escapeHtml(message.createdAt)}">
               ${message.mine ? '' : avatarHtml(other, 'avatar--xs')}
               <div class="message-bubble-wrap">
-                <div class="message-bubble ${message.recalled ? 'message-bubble--recalled' : ''}">${message.recalled ? '消息已撤回' : escapeHtml(message.content)}</div>
+                <div class="message-bubble ${message.recalled ? 'message-bubble--recalled' : ''} ${message.image || message.video ? 'message-bubble--media' : ''}">${message.recalled ? '消息已撤回' : `${mediaHtml}${messageText}`}</div>
                 <div class="message-meta">
                   <time>${formatDate(message.createdAt, true)}</time>
                   ${message.mine && !message.recalled ? `<span>${message.readAt ? '已读' : '已送达'}</span>` : ''}
@@ -188,6 +199,11 @@ export async function renderConversation(root, userId) {
           <span>${other.username ? `@${escapeHtml(other.username)}` : '岛民'}</span>
         </a>
         <div class="conversation-bar__actions">
+          ${
+            state.me && state.me.role === 'admin' && other.role !== 'admin'
+              ? `<button class="icon-btn chat-unlock-btn ${data.adminChatUnlocked ? 'is-unlocked' : 'is-locked'}" type="button" data-toggle-admin-chat aria-label="${data.adminChatUnlocked ? '恢复与该用户的私信限制' : '解除与该用户的私信限制'}" title="${data.adminChatUnlocked ? '已解除聊天限制（点击恢复）' : '聊天有限制（点击解除）'}">${icon(data.adminChatUnlocked ? 'lock-open' : 'lock')}</button>`
+              : ''
+          }
           <button class="icon-btn" type="button" data-conversation-refresh aria-label="刷新对话">${icon('refresh')}</button>
           <button class="icon-btn" type="button" data-delete-conversation aria-label="删除全部消息" title="删除全部消息">${icon('trash')}</button>
           <button class="icon-btn" type="button" data-report-user aria-label="举报">${icon('alert')}</button>
@@ -217,8 +233,11 @@ export async function renderConversation(root, userId) {
       ${
         data.canSend
           ? `<form class="message-form conversation-composer" data-message-form>
-              <textarea class="textarea" name="content" maxlength="1000" rows="1" placeholder="写消息…" required></textarea>
+              <label class="composer-attach" title="发送图片" aria-label="发送图片">${icon('image')}<input type="file" name="image" accept="image/jpeg,image/png,image/webp" hidden></label>
+              <label class="composer-attach" title="发送视频" aria-label="发送视频">${icon('video')}<input type="file" name="video" accept="video/mp4,video/webm" hidden></label>
+              <textarea class="textarea" name="content" maxlength="1000" rows="1" placeholder="写消息…"></textarea>
               <button class="composer-send" type="submit" aria-label="发送">${icon('send')}</button>
+              <div class="composer-attachment" data-composer-attachment hidden></div>
               <div class="form-error" hidden></div>
             </form>`
           : ''
@@ -226,6 +245,23 @@ export async function renderConversation(root, userId) {
     </div>`;
 
   root.querySelector('[data-conversation-refresh]')?.addEventListener('click', () => renderConversation(root, other.id));
+  root.querySelectorAll('[data-message-lightbox]').forEach((node) => {
+    node.addEventListener('click', () => lightbox(node.dataset.messageLightbox, '私信图片'));
+  });
+  const chatUnlock = root.querySelector('[data-toggle-admin-chat]');
+  if (chatUnlock) {
+    chatUnlock.addEventListener('click', async () => {
+      chatUnlock.disabled = true;
+      try {
+        const result = await api(`/api/admin/users/${encodeURIComponent(other.id)}/chat-unlock`, { method: 'POST', body: {} });
+        toast(result.message || (result.unlocked ? '已解除聊天限制。' : '已恢复聊天限制。'), 'success');
+        await renderConversation(root, other.id);
+      } catch (error) {
+        toast(error.message, 'error');
+        chatUnlock.disabled = false;
+      }
+    });
+  }
   const report = root.querySelector('[data-report-user]');
   if (report) report.addEventListener('click', () => openReportModal({ type: 'user', id: other.id, title: other.nickname }));
 
@@ -369,6 +405,32 @@ export async function renderConversation(root, userId) {
 
   const form = root.querySelector('[data-message-form]');
   if (form) {
+    const imageInput = form.querySelector('input[name="image"]');
+    const videoInput = form.querySelector('input[name="video"]');
+    const attachment = form.querySelector('[data-composer-attachment]');
+    const updateAttachment = () => {
+      const file = imageInput.files?.[0] || videoInput.files?.[0];
+      attachment.hidden = !file;
+      if (!file) {
+        attachment.innerHTML = '';
+        return;
+      }
+      attachment.innerHTML = `<span class="composer-attachment__icon">${icon(file.type.startsWith('video/') ? 'video' : 'image')}</span><span class="composer-attachment__name">${escapeHtml(file.name)}</span><button type="button" data-clear-attachment aria-label="移除附件" title="移除附件">${icon('close')}</button>`;
+    };
+    imageInput.addEventListener('change', () => {
+      if (imageInput.files?.[0]) videoInput.value = '';
+      updateAttachment();
+    });
+    videoInput.addEventListener('change', () => {
+      if (videoInput.files?.[0]) imageInput.value = '';
+      updateAttachment();
+    });
+    attachment.addEventListener('click', (event) => {
+      if (!event.target.closest('[data-clear-attachment]')) return;
+      imageInput.value = '';
+      videoInput.value = '';
+      updateAttachment();
+    });
     const growMessageInput = () => {
       form.content.style.height = 'auto';
       form.content.style.height = `${form.content.scrollHeight}px`;
@@ -384,16 +446,27 @@ export async function renderConversation(root, userId) {
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const content = form.content.value.trim();
-      if (!content) return;
+      const imageFile = imageInput.files?.[0] || null;
+      const videoFile = videoInput.files?.[0] || null;
+      if (!content && !imageFile && !videoFile) return;
+      const errorBox = form.querySelector('.form-error');
+      errorBox.hidden = true;
+      if (videoFile && videoFile.size > 50 * 1024 * 1024) {
+        errorBox.textContent = '视频不能超过 50MB。';
+        errorBox.hidden = false;
+        return;
+      }
       const button = form.querySelector('button[type="submit"]');
       setBusy(button, true, '发送中…');
       try {
-        await api('/api/messages', { method: 'POST', body: { toUserId: other.id, content } });
+        const body = { toUserId: other.id, content };
+        if (imageFile) body.image = await fileToDataUrl(imageFile);
+        if (videoFile) body.video = await fileToRawDataUrl(videoFile);
+        await api('/api/messages', { method: 'POST', body });
         await renderConversation(root, other.id);
       } catch (error) {
-        const box = form.querySelector('.form-error');
-        box.textContent = error.message;
-        box.hidden = false;
+        errorBox.textContent = error.message;
+        errorBox.hidden = false;
         setBusy(button, false);
       }
     });

@@ -18321,3 +18321,196 @@ body[data-route="lobby"] {
     font-size: 12px;
   }
 }
+
+/* 私信图片、视频与屿主聊天限制开关 */
+.message-form.conversation-composer {
+  flex-wrap: wrap;
+}
+
+.composer-attach {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 38px;
+  border-radius: 9px;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.composer-attach:hover {
+  color: var(--ochre);
+  background: rgba(231, 199, 106, 0.08);
+}
+
+.composer-attach .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.composer-attachment {
+  display: flex;
+  align-items: center;
+  flex: 0 0 100%;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 8px 2px;
+  color: var(--ink-faint);
+  font-size: 10px;
+}
+
+.composer-attachment[hidden] {
+  display: none !important;
+}
+
+.composer-attachment__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--ochre);
+}
+
+.composer-attachment__icon .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.composer-attachment__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-attachment button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(241, 233, 218, 0.08);
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.composer-attachment button .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.chat-unlock-btn.is-unlocked {
+  border-color: rgba(231, 199, 106, 0.45);
+  background: rgba(231, 199, 106, 0.12);
+  color: var(--ochre);
+}
+
+.chat-unlock-btn.is-locked {
+  color: var(--ink-faint);
+}
+
+.message-bubble--media {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.message-bubble--media .message-bubble__text {
+  padding: 5px 8px 2px;
+}
+
+.message-media {
+  display: block;
+  max-width: 100%;
+  border-radius: 9px;
+}
+
+.message-media--image {
+  width: auto;
+  max-width: min(70vw, 320px);
+  max-height: 360px;
+  object-fit: contain;
+  background: #000;
+  cursor: zoom-in;
+}
+
+.message-media--video {
+  width: min(70vw, 320px);
+  max-width: 100%;
+  max-height: 360px;
+  background: #000;
+}
+
+/* 私信输入栏：图片、视频、输入框、发送保持在同一行 */
+.message-form.conversation-composer {
+  display: grid;
+  grid-template-columns: 30px 30px minmax(0, 1fr) 38px;
+  align-items: end;
+  gap: 7px;
+}
+
+.message-form.conversation-composer .composer-attach {
+  width: 30px;
+  height: 38px;
+}
+
+.message-form.conversation-composer .textarea {
+  width: auto;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.message-form.conversation-composer .composer-send {
+  width: 38px;
+  height: 38px;
+}
+
+.message-form.conversation-composer .composer-attachment,
+.message-form.conversation-composer .form-error {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.message-form.conversation-composer .composer-attachment[hidden],
+.message-form.conversation-composer .form-error[hidden] {
+  display: none !important;
+}
+
+/* 私信消息列表：隐藏原生滚动条，图片消息不再挤出色侧栏 */
+.conversation-page .message-list {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.conversation-page .message-list::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.conversation-page .message-bubble-wrap {
+  min-width: 0;
+}
+
+.conversation-page .message-bubble--media {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.conversation-page .message-media {
+  width: 100%;
+  max-width: min(70vw, 320px);
+  max-height: 360px;
+}
+
+.conversation-page .message-media--image {
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
