@@ -478,8 +478,9 @@ export function onboardingLockHtml(info, { title = '继续完成打卡后解锁'
   const approved = info ? info.approved || 0 : 0;
   const progress = guest ? null : info;
   const steps = [
-    { days: 2, label: '看作品 / 点赞评论 / 发布 / 私信 / 排行 / 馈赠', done: progress && progress.canView && progress.canLike && progress.canComment && progress.canPublish && progress.canMessage, remain: progress ? Math.max(0, 2 - approved) : 2 },
-    { days: 4, label: '教学 / 活动 / 标签 / 动态 / 人物 / 许愿', done: progress && progress.canCommunity && progress.canWish, remain: progress ? Math.max(0, 4 - approved) : 4 },
+    { days: 1, label: '看作品 / 排行', done: progress && progress.canView, remain: progress ? Math.max(0, 1 - approved) : 1 },
+    { days: 2, label: '点赞评论 / 发布作品 / 上传馈赠 / 私信', done: progress && progress.canLike && progress.canComment && progress.canPublish && progress.canMessage, remain: progress ? Math.max(0, 2 - approved) : 2 },
+    { days: 4, label: '教学 / 活动 / 标签 / 动态 / 人物', done: progress && progress.canCommunity, remain: progress ? Math.max(0, 4 - approved) : 4 },
     { days: 7, label: '全部板块', done: progress && progress.canFull, remain: progress ? progress.fullRemaining : 7 },
   ];
   return `
@@ -489,8 +490,8 @@ export function onboardingLockHtml(info, { title = '继续完成打卡后解锁'
       <p>${escapeHtml(
         message ||
           (guest
-            ? '登录后即可进入聊天大厅。满 2 天可以看作品、点赞评论、发布作品、进入排行榜、馈赠和私信；满 4 天解锁教学、活动、标签、动态、人物和许愿；满 7 天解锁全部板块。'
-            : `你已通过 ${approved} 天打卡。登录后即可进入聊天大厅。满 2 天可以看作品、点赞评论、发布作品、进入排行榜、馈赠和私信；满 4 天解锁教学、活动、标签、动态、人物和许愿；满 7 天解锁全部板块。`),
+            ? '登录后即可进入聊天大厅、查看馈赠和愿望池，也可以许愿、送恩赐和参与抽选。通过第 1 天打卡后可以看作品和排行；第 2 天可以点赞评论、发布作品、上传馈赠和私信；第 4 天解锁教学、活动、标签、动态、人物；第 7 天解锁全部板块。'
+            : `你已通过 ${approved} 天打卡。登录后即可进入聊天大厅、查看馈赠和愿望池，也可以许愿、送恩赐和参与抽选。通过第 1 天打卡后可以看作品和排行；第 2 天可以点赞评论、发布作品、上传馈赠和私信；第 4 天解锁教学、活动、标签、动态、人物；第 7 天解锁全部板块。`),
       )}</p>
       <div class="unlock-steps">
         ${steps

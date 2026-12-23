@@ -57,13 +57,16 @@ if ('serviceWorker' in navigator) {
   }
 }
 
+function isOneDaySection(path) {
+  return path === '/leaderboard';
+}
+
 function isTwoDaySection(path) {
-  return path === '/bestowals' || path === '/leaderboard' || path === '/messages' || path.startsWith('/messages/');
+  return path === '/messages' || path.startsWith('/messages/');
 }
 
 function isFourDaySection(path) {
   return (
-    path === '/wishes' ||
     path === '/teaching' ||
     path === '/moments' ||
     path === '/events' ||
@@ -79,6 +82,11 @@ function sectionLocked(path) {
   if (!state.me) return true;
   if (state.me.role === 'admin' || state.me.isNpc) return false;
   if (path === '/lobby') return false;
+  if (path === '/wishes' || path === '/bestowals' || path.startsWith('/bestowals/')) return false;
+  if (isOneDaySection(path)) {
+    if (state.onboarding && state.onboarding.pardoned) return false;
+    return !state.onboarding || (state.onboarding.approved || 0) < 1;
+  }
   if (isTwoDaySection(path)) {
     if (state.onboarding && state.onboarding.pardoned) return false;
     return !state.onboarding || (state.onboarding.approved || 0) < 2;
@@ -92,7 +100,7 @@ function sectionLocked(path) {
 
 function navLock(path) {
   if (!sectionLocked(path)) return '';
-  const day = isFourDaySection(path) ? 4 : isTwoDaySection(path) ? 2 : 7;
+  const day = isFourDaySection(path) ? 4 : isTwoDaySection(path) ? 2 : isOneDaySection(path) ? 1 : 7;
   return `<span class="nav-lock" title="第 ${day} 天解锁">${icon('lock')}</span>`;
 }
 

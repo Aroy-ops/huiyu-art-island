@@ -223,10 +223,6 @@ export async function renderBestowalDetail(root, id) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: true })}</div>`;
     return;
   }
-  if (!canUseBestowals()) {
-    root.innerHTML = bestowalLockHtml();
-    return;
-  }
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开馈赠…')}</div>`;
   let data;
   let commentData = { comments: [], total: 0, sort: 'hot' };
@@ -298,10 +294,6 @@ export async function renderBestowals(root) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: true })}</div>`;
     return;
   }
-  if (!canUseBestowals()) {
-    root.innerHTML = bestowalLockHtml();
-    return;
-  }
   root.innerHTML = `<div class="page container">${loadingBlock('正在整理馈赠…')}</div>`;
   let data;
   try {
@@ -319,9 +311,9 @@ export async function renderBestowals(root) {
         <div>
           <span class="eyebrow">Bestowals</span>
           <h1>馈赠</h1>
-          <p>文章、链接、视频、绘画笔刷或安装包。完成 2 天审核打卡后可以上传，每一份都要审核后才会公开。</p>
+          <p>文章、链接、视频、绘画笔刷或安装包。无需打卡即可查看；完成 2 天审核打卡后可以上传，每一份都要审核后才会公开。</p>
         </div>
-        <div class="page-head__side"><button class="btn btn--cinnabar" type="button" data-new-bestowal>上传馈赠</button></div>
+        <div class="page-head__side">${data.canUpload ? '<button class="btn btn--cinnabar" type="button" data-new-bestowal>上传馈赠</button>' : '<span class="faint" style="font-size:11px">完成 2 天打卡后可以上传</span>'}</div>
       </div>
       ${data.canReview ? `<div class="section-head" style="margin:8px 0 12px"><div><h2>待审核 · ${pending.length}</h2><p>通过后会出现在馈赠列表；驳回会通知上传者。</p></div></div><div class="bestowal-pending">${pending.length ? pending.map((item) => `<div class="bestowal-pending-row">${bestowalCard(item)}<div class="bestowal-pending-actions"><button class="btn btn--cinnabar btn--small" type="button" data-bestowal-review="${item.id}" data-decision="approve">通过</button><button class="btn btn--danger btn--small" type="button" data-bestowal-review="${item.id}" data-decision="reject">驳回</button></div></div>`).join('') : '<p class="faint" style="font-size:11px">没有待审核的馈赠。</p>'}</div>` : ''}
       ${mine.length ? `<div class="section-head" style="margin:8px 0 12px"><div><h2>我的馈赠</h2><p>待审核或被驳回的内容，可以点开修改。</p></div></div><div class="bestowal-list">${mine.map(bestowalCard).join('')}</div>` : ''}

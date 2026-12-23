@@ -221,7 +221,7 @@ function drawingCard(drawing) {
       : isOpen
         ? canAct
           ? `<button class="btn btn--cinnabar btn--small" type="button" data-drawing-join="${escapeHtml(drawing.id)}" ${drawing.canJoin ? '' : 'disabled'}>参与抽选</button>`
-          : '<span class="faint drawing-hint">完成 7 天打卡后可参与</span>'
+        : '<span class="faint drawing-hint">登录后可以参与</span>'
         : '';
   return `
     <article class="drawing-card ${drawing.youWon ? 'is-winner' : ''}" data-drawing-card="${escapeHtml(drawing.id)}">
@@ -416,7 +416,7 @@ export async function renderWishes(root, query = new URLSearchParams()) {
   const managementView = branch === 'drawn' && ['pending', 'won', 'posted'].includes(requestedView)
     ? requestedView
     : 'pending';
-  if (!canWish()) {
+  if (!state.me) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
     return;
   }
@@ -461,7 +461,7 @@ export async function renderWishes(root, query = new URLSearchParams()) {
           ${tab === 'wishes'
             ? canWish()
               ? `<button class="btn btn--cinnabar" type="button" data-new-wish>写下愿望</button>`
-              : `<span class="faint" style="font-size:11px">完成 4 天打卡后可以许愿</span>`
+              : `<span class="faint" style="font-size:11px">登录后可以许愿</span>`
             : canWish()
               ? `<button class="btn btn--cinnabar" type="button" data-new-drawing>发布抽选</button>`
               : ''}
@@ -481,7 +481,7 @@ export async function renderWishes(root, query = new URLSearchParams()) {
               ? data.wishes.map(wishCard).join('')
               : emptyBlock(
                   '愿望池还是空的',
-                  canWish() ? '写下第一个愿望吧。' : '完成 4 天打卡后，可以在这里许愿。',
+                  canWish() ? '写下第一个愿望吧。' : '登录后，可以在这里许愿。',
                   '',
                   'wishes',
                 )
