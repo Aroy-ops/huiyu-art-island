@@ -18886,3 +18886,22 @@ body[data-route="banned"] #app {
 .unlock-roadmap__steps {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 }
+
+/* 电脑端私信恢复正常页面滚动；固定栏、内部滚动等沉浸式行为只在手机保留 */
+@media (min-width: 901px) {
+  .conversation-bar {
+    position: static;
+    top: auto;
+  }
+
+  .conversation-page .message-list {
+    min-height: 0;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .message-form.conversation-composer {
+    position: static;
+    bottom: auto;
+  }
+}
