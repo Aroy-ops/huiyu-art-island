@@ -53,7 +53,7 @@ export async function renderRules(root) {
           <p>审核团队不是头衔，是一份需要持续在场的工作。</p>
           <ul class="rules-list">
             <li><b>申请条件。</b>正式岛民在不同 ${state.site ? state.site.constants.moderatorWorks : 30} 天发布过作品后，可以在创作中心申请。</li>
-            <li><b>屿主确认。</b>申请会进入审核台，由屿主决定是否加入审核团队；屿主也可以直接任命或直接撤销审核员。</li>
+          <li><b>屿主确认。</b>申请会进入审核台，由屿主决定是否加入审核团队；屿主也可以直接任命或直接撤销审核员。封臣提名的审核员必须由宰相或屿主批准后才能上任。</li>
             <li><b>可以审核什么。</b>打卡记录、作品、举报、活动与转正申请；审核员申请与账号封禁只由屿主处理。</li>
             <li><b>监督审核。</b>审核员可以对其他审核员发起监督审核，所有在职审核员投票，超过 80% 同意时撤销其身份。</li>
             <li><b>闲置失效。</b>超过 ${state.site ? state.site.constants.moderatorInactiveDays : 30} 天未登录，审核员资格自动失效，降为正式岛民。</li>

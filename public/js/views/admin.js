@@ -23,6 +23,7 @@ import {
 const TABS = [
   { key: 'users', label: '岛民管理' },
   { key: 'bans', label: '封号管理' },
+  { key: 'appointments', label: '审核员任命' },
   { key: 'posts', label: '作品管理' },
   { key: 'settings', label: '安全设置' },
   { key: 'characters', label: '角色台词' },
@@ -775,6 +776,97 @@ function bindBans(root) {
   });
 }
 
+function appointmentStatusLabel(status) {
+  return status === 'pending' ? '待审批' : status === 'approved' ? '已通过' : '已驳回';
+}
+
+function appointmentCard(item) {
+  const user = item.user;
+  const nominator = item.nominator;
+  return `<div class="ban-appeal-card moderator-appointment-card">
+    <div class="ban-appeal-card__head">
+      ${user ? avatarHtml(user, 'avatar--sm') : ''}
+      <div class="ban-appeal-card__user">
+        <strong>${escapeHtml(user ? user.nickname : '已注销用户')}</strong>
+        <span>${escapeHtml(user ? roleLabel(user.role) : '')} · ${relativeTime(item.createdAt)}提交</span>
+      </div>
+      <span class="status-chip ${item.status === 'pending' ? 'status-chip--pending' : item.status === 'approved' ? 'status-chip--approved' : 'status-chip--rejected'}">${appointmentStatusLabel(item.status)}</span>
+    </div>
+    <p class="ban-appeal-card__reason">提名封臣：${escapeHtml(nominator ? nominator.nickname : item.nominatedByName || '封臣')}${nominator ? ` · ${escapeHtml(roleLabel(nominator.role))}` : ''}</p>
+    ${item.reviewNote ? `<small class="ban-appeal-card__note">审批说明：${escapeHtml(item.reviewNote)}${item.reviewerName ? ` · ${escapeHtml(item.reviewerName)}` : ''}</small>` : ''}
+    ${item.status === 'pending' ? `<div class="cell-actions ban-appeal-card__actions">
+      <button class="btn btn--cinnabar btn--small" type="button" data-appointment-decision="approve" data-id="${escapeHtml(item.id)}">通过任命</button>
+      <button class="btn btn--ghost btn--small" type="button" data-appointment-decision="reject" data-id="${escapeHtml(item.id)}">驳回</button>
+    </div>` : ''}
+  </div>`;
+}
+
+function appointmentsPage(data) {
+  const items = Array.isArray(data.items) ? data.items : [];
+  const pending = items.filter((item) => item.status === 'pending');
+  const history = items.filter((item) => item.status !== 'pending').slice(0, 20);
+  return `
+    <div class="admin-stats">
+      <div class="admin-stat"><b>${pending.length}</b><span>待审批任命</span></div>
+      <div class="admin-stat"><b>${items.length}</b><span>全部任命申请</span></div>
+    </div>
+    <section class="ban-management-section">
+      <div class="section-head"><div><h2>待审批的审核员任命</h2><p>封臣提名后，需要宰相或屿主通过，才会正式成为审核员。</p></div></div>
+      ${pending.length ? pending.map(appointmentCard).join('') : `<p class="ban-management-empty">${icon('shield')} 目前没有待审批的审核员任命。</p>`}
+    </section>
+    ${
+      history.length
+        ? `<section class="ban-management-history"><div class="section-head"><div><h2>审批记录</h2><p>最近 20 条已处理的审核员任命。</p></div></div>${history.map(appointmentCard).join('')}</section>`
+        : ''
+    }`;
+}
+
+function bindAppointments(root) {
+  root.querySelectorAll('[data-appointment-decision]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const id = button.dataset.id;
+      const decision = button.dataset.appointmentDecision;
+      button.disabled = true;
+      try {
+        let note = '';
+        if (decision === 'approve') {
+          const ok = await confirmDialog({
+            title: '通过这份审核员任命？',
+            message: '通过后对方会立即成为审核员，可以进入审核台。',
+            confirmText: '通过任命',
+          });
+          if (!ok) {
+            button.disabled = false;
+            return;
+          }
+        } else {
+          note = await promptDialog({
+            title: '驳回审核员任命',
+            message: '请填写驳回说明，提名的封臣会收到通知。',
+            label: '驳回说明',
+            placeholder: '请填写原因…',
+            required: true,
+            confirmText: '驳回',
+          });
+          if (!note) {
+            button.disabled = false;
+            return;
+          }
+        }
+        const result = await api(`/api/admin/moderator-appointments/${encodeURIComponent(id)}/decide`, {
+          method: 'POST',
+          body: { decision, note },
+        });
+        toast(result.message || (decision === 'approve' ? '审核员任命已通过。' : '审核员任命已驳回。'), 'success');
+        await renderAdmin(root, new URLSearchParams('tab=appointments'));
+      } catch (error) {
+        toast(error.message, 'error');
+        button.disabled = false;
+      }
+    });
+  });
+}
+
 export async function renderAdmin(root, query) {
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开管理档案…')}</div>`;
   const isOwner = Boolean(state.me && state.me.role === 'admin');
@@ -782,7 +874,7 @@ export async function renderAdmin(root, query) {
   const visibleTabs = TABS.filter((item) => {
     if (['settings', 'characters', 'npcs', 'appearance'].includes(item.key)) return isOwner;
     if (item.key === 'announcement') return isOwner || isChancellor;
-    if (item.key === 'bans') return isOwner || isChancellor;
+    if (item.key === 'bans' || item.key === 'appointments') return isOwner || isChancellor;
     return true;
   });
   let tab = query.get('tab') || 'users';
@@ -810,6 +902,7 @@ export async function renderAdmin(root, query) {
     if (tab === 'appearance' && isOwner) requests.push(api('/api/appearance'));
     if (tab === 'announcement') requests.push(api('/api/announcements'));
     if (tab === 'bans') requests.push(api('/api/admin/bans'));
+    if (tab === 'appointments') requests.push(api('/api/admin/moderator-appointments'));
     if (tab === 'audit') requests.push(api('/api/admin/audit?pageSize=60'));
     const [users, extra] = await Promise.all(requests);
     if (!root.isConnected) return;
@@ -820,6 +913,7 @@ export async function renderAdmin(root, query) {
     const announcement = tab === 'announcement' ? extra : null;
     const audit = tab === 'audit' ? extra : null;
     const bans = tab === 'bans' ? extra : null;
+    const appointments = tab === 'appointments' ? extra : null;
     const posts = tab === 'posts' ? extra : null;
 
     root.innerHTML = `
@@ -846,7 +940,7 @@ export async function renderAdmin(root, query) {
         <div class="tabs">
           ${visibleTabs.map((item) => `<a class="tab ${tab === item.key ? 'is-active' : ''}" href="#/admin?tab=${item.key}">${item.label}</a>`).join('')}
         </div>
-        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'bans' ? bansPage(bans) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : tab === 'npcs' ? npcsPage(npcs) : tab === 'appearance' ? appearancePage(appearance) : tab === 'announcement' ? announcementPage(announcement) : auditPage(audit)}
+        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'bans' ? bansPage(bans) : tab === 'appointments' ? appointmentsPage(appointments) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : tab === 'npcs' ? npcsPage(npcs) : tab === 'appearance' ? appearancePage(appearance) : tab === 'announcement' ? announcementPage(announcement) : auditPage(audit)}
       </div>`;
 
     if (tab === 'users') bindUsers(root, query);
@@ -857,6 +951,7 @@ export async function renderAdmin(root, query) {
     if (tab === 'appearance') bindAppearance(root);
     if (tab === 'announcement') bindAnnouncement(root, announcement);
     if (tab === 'bans') bindBans(root);
+    if (tab === 'appointments') bindAppointments(root);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('管理档案打不开', error.message)}</div>`;
   }
@@ -925,7 +1020,7 @@ function bindUsers(root, query) {
         title: `给予「${name}」${labels[role]}职位？`,
         message:
           role === 'lord'
-            ? '封臣可以封禁账号、任命审核员，但不能处置屿主和其他封臣。'
+      ? '封臣可以封禁账号、提名审核员（需宰相或屿主批准），但不能处置屿主和其他封臣。'
             : role === 'teacher'
               ? '教师可以在教学区给学生的习作写评语和建议。'
               : '职位会立即生效，并写入操作日志。',
@@ -959,7 +1054,7 @@ function bindUsers(root, query) {
       if (action === 'make-lord') {
         const ok = await confirmDialog({
           title: `册封「${name}」为封臣？`,
-          message: '封臣可以封禁违规账号、任命审核员，但不能处置屿主和其他封臣。只有屿主可以册封或撤销封臣。',
+        message: '封臣可以封禁违规账号、提名审核员（需宰相或屿主批准），但不能处置屿主和其他封臣。只有屿主可以册封或撤销封臣。',
           confirmText: '确认册封',
         });
         if (!ok) return;
@@ -975,14 +1070,17 @@ function bindUsers(root, query) {
         await api(`/api/admin/users/${id}/role`, { method: 'POST', body: { role: 'member' } });
         toast('封臣身份已撤销。');
       } else if (action === 'promote') {
+        const byLord = state.me && state.me.role === 'lord';
         const ok = await confirmDialog({
-          title: `让「${name}」加入审核团队？`,
-          message: '对方将获得审核打卡、作品与转正申请的权限。手动任命不需要满足 30 天发布条件。',
-          confirmText: '确认任命',
+          title: byLord ? `提交「${name}」的审核员任命申请？` : `让「${name}」加入审核团队？`,
+          message: byLord
+            ? '申请会发送给宰相和屿主，只有他们通过后，对方才会正式成为审核员。'
+            : '对方将获得审核打卡、作品与转正申请的权限。手动任命不需要满足 30 天发布条件。',
+          confirmText: byLord ? '提交审批' : '确认任命',
         });
         if (!ok) return;
-        await api(`/api/admin/users/${id}/role`, { method: 'POST', body: { role: 'moderator' } });
-        toast('已加入审核团队。', 'success');
+        const result = await api(`/api/admin/users/${id}/role`, { method: 'POST', body: { role: 'moderator' } });
+        toast(result.message || (byLord ? '已提交审核员任命申请，等待宰相或屿主审批。' : '已加入审核团队。'), 'success');
       } else if (action === 'demote') {
         const ok = await confirmDialog({
           title: `将「${name}」转为正式岛民？`,

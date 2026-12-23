@@ -360,7 +360,7 @@ function moderatorCard(me, eligibility) {
             me.role === 'admin'
               ? '审核台对所有作品、打卡与转正申请开放。'
               : me.role === 'lord'
-                ? '你可以审核内容、封禁违规账号、任命审核员，但不能处置屿主和其他封臣。'
+      ? '你可以审核内容、封禁违规账号、提名审核员（需宰相或屿主批准），但不能处置屿主和其他封臣。'
                 : `审核台已为你开放。若超过 ${state.site ? state.site.constants.moderatorInactiveDays : 30} 天未登录，审核员资格会自动失效。`
           }</p>
         </div>
