@@ -103,7 +103,12 @@ export async function renderWorship(root) {
   if (figure) mountCharacter(figure, 'tyrant', characters);
   let clicks = 0;
   if (figure) {
-    figure.addEventListener('click', async () => {
+    let lastWorshipTrigger = 0;
+    const handleWorshipClick = async (event) => {
+      if (event.type === 'touchend' || event.type === 'keydown') event.preventDefault();
+      const now = Date.now();
+      if (now - lastWorshipTrigger < 320) return;
+      lastWorshipTrigger = now;
       if (isOwner) {
         toast('你是屿主本人。', 'info');
         return;
@@ -123,6 +128,11 @@ export async function renderWorship(root) {
         return;
       }
       navigate(`/messages/${encodeURIComponent(data.owner.id)}?worship=1`);
+    };
+    figure.addEventListener('click', handleWorshipClick);
+    figure.addEventListener('touchend', handleWorshipClick, { passive: false });
+    figure.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') handleWorshipClick(event);
     });
   }
 }

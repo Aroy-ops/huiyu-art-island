@@ -31,7 +31,7 @@ import { renderTeaching } from './views/teaching.js';
 import { renderJobs } from './views/jobs.js';
 import { renderBestowals, renderBestowalDetail } from './views/bestowals.js';
 import { renderExecutions } from './views/executions.js';
-import { renderWorship } from './views/worship.js';
+import { renderWorship } from './views/worship.js?v=20261223worshiptouch';
 import { renderOcs, renderOcDetail, renderOcEditor } from './views/ocs.js';
 import { renderMoments } from './views/moments.js';
 import { renderLobby } from './views/lobby.js';
