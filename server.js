@@ -13,6 +13,7 @@ const { sweepInactiveModerators, publicStats } = require('./lib/domain');
 const { nowIso } = require('./lib/time');
 const { releaseExpiredExecutions } = require('./lib/executions');
 const { settleDrawings } = require('./lib/drawings');
+const { cleanupUnstartedPending } = require('./lib/pending-cleanup');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -236,6 +237,7 @@ function maintenance() {
   try {
     const changedSessions = expireStaleSessions(store);
     const demoted = sweepInactiveModerators(store);
+    const purged = cleanupUnstartedPending(store);
     const now = Date.now();
     let codesChanged = false;
     for (const [phone, record] of Object.entries(store.db.codes)) {
@@ -244,14 +246,16 @@ function maintenance() {
         codesChanged = true;
       }
     }
-    if (changedSessions || codesChanged) store.save();
+    if (changedSessions || codesChanged || purged) store.save();
     if (demoted) console.log(`[维护] ${demoted} 个闲置审核员资格已失效。`);
+    if (purged) console.log(`[维护] ${purged} 个超过期限仍未开始打卡的预备岛民已自动清除。`);
   } catch (error) {
     console.error('[maintenance]', error);
   }
 }
 
 sweepInactiveModerators(store);
+cleanupUnstartedPending(store);
 expireStaleSessions(store);
 store.save();
 registerRoutes();
