@@ -314,7 +314,7 @@ function pendingView(me, summary, checkins) {
           <h4>${icon('shield')}关于审核</h4>
           <ul>
             <li>审核团队由满足条件的岛民组成，屿主保留最终决定。</li>
-            <li>所有作品与打卡都需要审核，没有例外。</li>
+            <li>普通岛民的作品和所有打卡都需要审核；屿主和宰相发布的作品、修改的馈赠免审直接公开。</li>
             <li>短时间多 IP 变动会触发账号封禁。</li>
           </ul>
         </div>
@@ -462,7 +462,7 @@ function postFormHtml(me) {
               <span>我确认：这不是 AI 融图或 AI 生图；作品为本人原创，或搬运已获得作者本人明确授权；我不会将站内画作截图外传。</span>
             </label>
             <div class="form-actions">
-              <button class="btn btn--cinnabar" type="submit">提交审核</button>
+              <button class="btn btn--cinnabar" type="submit">${me.role === 'admin' || me.role === 'chancellor' ? '发布作品' : '提交审核'}</button>
             </div>
           </div>
         </div>
@@ -801,7 +801,7 @@ export async function renderStudio(root) {
       setBusy(button, true, '正在提交…');
       try {
         const video = mediaType === 'video' ? await fileToRawDataUrl(videoFile) : '';
-        await api('/api/posts', {
+        const created = await api('/api/posts', {
           method: 'POST',
           body: {
             mediaType,
@@ -816,7 +816,7 @@ export async function renderStudio(root) {
             policyAgreed: true,
           },
         });
-        toast('作品已提交审核。', 'success');
+        toast(created.post && created.post.status === 'approved' ? '作品已发布并公开。' : '作品已提交审核。', 'success');
         await renderStudio(root);
       } catch (error) {
         showFormError(postForm, error.message);

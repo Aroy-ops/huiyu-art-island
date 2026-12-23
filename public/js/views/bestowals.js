@@ -71,13 +71,18 @@ function bestowalCard(item) {
 
 function openUpload(onDone, existing = null) {
   const editing = Boolean(existing);
+  const autoApproved = Boolean(state.me && ['admin', 'chancellor'].includes(state.me.role));
   const existingVideo = editing && existing.type === 'video' ? existing.video || '' : '';
   const legacyVideo = editing && existing.type === 'video' && !existing.video && Boolean(existing.url);
   openModal({
     title: editing ? '修改馈赠' : '上传馈赠',
     subtitle: editing
-      ? '修改后需要重新审核。作品、打卡等数据不会受到影响。'
-      : '选一个类型，填入内容提交审核。通过后所有岛民都能看到。',
+      ? autoApproved
+        ? '修改后立即公开，不需要重新审核。作品、打卡等数据不会受到影响。'
+        : '修改后需要重新审核。作品、打卡等数据不会受到影响。'
+      : autoApproved
+        ? '选一个类型，发布后立即公开，不需要审核。'
+        : '选一个类型，填入内容提交审核。通过后所有岛民都能看到。',
     wide: true,
     body: `
       <form class="wish-form bestowal-form" data-bestowal-form>
@@ -129,8 +134,8 @@ function openUpload(onDone, existing = null) {
         </div>
         <div class="form-error" hidden></div>
         <div class="form-actions bestowal-form__actions">
-          <button class="btn btn--cinnabar" type="submit">${editing ? '保存并重新审核' : '提交审核'}</button>
-          <span class="field-hint">${editing ? '修改后会重新进入审核' : '所有馈赠审核通过后才会公开'}</span>
+          <button class="btn btn--cinnabar" type="submit">${autoApproved ? (editing ? '保存并公开' : '发布馈赠') : editing ? '保存并重新审核' : '提交审核'}</button>
+          <span class="field-hint">${autoApproved ? (editing ? '修改后立即公开' : '发布后立即公开，不需要审核') : editing ? '修改后会重新进入审核' : '所有馈赠审核通过后才会公开'}</span>
         </div>
       </form>`,
     onMount(modal, close) {
@@ -205,7 +210,7 @@ function openUpload(onDone, existing = null) {
             await api('/api/bestowals', { method: 'POST', body: payload });
           }
           close();
-          toast('已提交审核，通过后会公开。', 'success');
+          toast(autoApproved ? '已发布并公开。' : '已提交审核，通过后会公开。', 'success');
           await onDone();
         } catch (error) {
           const box = form.querySelector('.form-error');
@@ -311,7 +316,7 @@ export async function renderBestowals(root) {
         <div>
           <span class="eyebrow">Bestowals</span>
           <h1>馈赠</h1>
-          <p>文章、链接、视频、绘画笔刷或安装包。无需打卡即可查看；完成 2 天审核打卡后可以上传，每一份都要审核后才会公开。</p>
+          <p>文章、链接、视频、绘画笔刷或安装包。无需打卡即可查看；完成 2 天审核打卡后可以上传。普通岛民的馈赠需要审核，屿主和宰相发布或修改的馈赠直接公开。</p>
         </div>
         <div class="page-head__side">${data.canUpload ? '<button class="btn btn--cinnabar" type="button" data-new-bestowal>上传馈赠</button>' : '<span class="faint" style="font-size:11px">完成 2 天打卡后可以上传</span>'}</div>
       </div>

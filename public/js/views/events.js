@@ -42,7 +42,7 @@ function applyEventModal(onCreated) {
       </div>`,
     footer: `
       <button class="btn btn--ghost btn--small" type="button" data-cancel>取消</button>
-      <button class="btn btn--cinnabar btn--small" type="button" data-submit>提交申请</button>`,
+      <button class="btn btn--cinnabar btn--small" type="button" data-submit>${state.me && ['admin', 'chancellor'].includes(state.me.role) ? '发布活动' : '提交申请'}</button>`,
     onMount(element, close) {
       initDropzone(element.querySelector('[data-dropzone]'));
       element.querySelector('[data-cancel]').addEventListener('click', close);
@@ -66,7 +66,7 @@ function applyEventModal(onCreated) {
             body: { title, description, startDate, endDate, cover },
           });
           close();
-          toast('活动申请已提交，等待审核。', 'success');
+          toast(result.event && result.event.status === 'approved' ? '活动已发布并公开。' : '活动申请已提交，等待审核。', 'success');
           onCreated(result.event);
         } catch (err) {
           error.textContent = err.message;
@@ -98,7 +98,7 @@ export async function renderEvents(root) {
         <div>
           <span class="eyebrow">Island happenings</span>
           <h1>活动</h1>
-          <p>画展、主题挑战、共同创作。活动由岛民申请，审核团队通过后开放。</p>
+          <p>画展、主题挑战、共同创作。普通岛民申请后由审核团队通过；屿主和宰相发布的活动直接公开。</p>
         </div>
         <div class="page-head__side">
           ${

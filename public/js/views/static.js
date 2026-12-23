@@ -35,7 +35,7 @@ export async function renderRules(root) {
 
         <section class="settings-section">
           <h3>二、作品与审核</h3>
-          <p>正式岛民可以发布同人、OC、艺术三类作品。所有作品先审后发。</p>
+          <p>正式岛民可以发布同人、OC、艺术三类作品。普通岛民的作品先审后发；屿主和宰相发布的作品直接公开。</p>
           <ul class="rules-list">
             <li><b>禁止 AI 融图与 AI 生图。</b>AI 融合、生成、扩图或把 AI 结果当手绘发布，都不被接受。审核与举报都会按此处理。</li>
             <li><b>过程提示。</b>手绘请直接拍纸，不要只发截图；板绘请同时拍到绘画过程和所用软件界面，否则审核会驳回。</li>
