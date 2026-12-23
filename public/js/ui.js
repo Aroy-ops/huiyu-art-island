@@ -67,6 +67,12 @@ export function roleBadge(role) {
   return `<span class="role-badge ${cls}">${escapeHtml(roleLabel(role))}</span>`;
 }
 
+export function roleBadges(user) {
+  if (!user) return '';
+  const roles = [...new Set([user.role, ...(Array.isArray(user.positions) ? user.positions : [])].filter(Boolean))];
+  return roles.map((role) => roleBadge(role)).join(' ');
+}
+
 export function statusChip(status) {
   const label = { approved: '已通过', pending: '待审核', rejected: '已驳回', archived: '已归档' }[status] || status;
   return `<span class="status-chip status-chip--${escapeHtml(status)}">${escapeHtml(label)}</span>`;

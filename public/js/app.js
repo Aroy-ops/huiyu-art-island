@@ -1,11 +1,12 @@
 import { api } from './api.js';
-import { state, setMe, navigate, parseLocation, refreshMe, canFull } from './store.js';
+import { state, setMe, navigate, parseLocation, refreshMe, canFull, hasAnyRole } from './store.js';
 import { applyAppearance } from './appearance.js';
 import {
   icon,
   escapeHtml,
   avatarHtml,
   roleBadge,
+  roleBadges,
   roleLabel,
   toast,
   formatDate,
@@ -135,11 +136,11 @@ function userMenuHtml() {
       <div class="dropdown" data-panel="user" hidden>
         <div class="dropdown-head">
           <strong>${escapeHtml(me.nickname)}</strong>
-          <span>${escapeHtml(roleLabel(me.role))}${me.username ? ` · @${escapeHtml(me.username)}` : ''}</span>
+    <span>${roleBadges(me)}${me.username ? ` · @${escapeHtml(me.username)}` : ''}</span>
         </div>
         <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
         ${me.role === 'pending' ? `<a class="dropdown-item" href="#/studio">${icon('clock')}七日打卡</a>` : ''}
-        ${['moderator', 'lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
+      ${hasAnyRole(me, ['moderator', 'lord', 'chancellor', 'admin']) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
         ${['lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
         ${me.role !== 'pending' || (state.onboarding && state.onboarding.canMessage)
           ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
@@ -234,7 +235,7 @@ function headerTemplate() {
               me
                 ? `
                   <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
-                  ${['moderator', 'lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
+    ${hasAnyRole(me, ['moderator', 'lord', 'chancellor', 'admin']) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
                   ${['lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
                   ${me.role !== 'pending' || (state.onboarding && state.onboarding.canMessage)
                     ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
@@ -316,7 +317,7 @@ function footerTemplate() {
             <div class="footer-col">
               <h4>岛民</h4>
               ${me ? `<a href="#/studio">创作中心</a>` : `<a href="#/login">登录</a>`}
-              ${me && ['moderator', 'lord', 'chancellor', 'admin'].includes(me.role) ? `<a href="#/review">审核台</a>` : `<a href="#/rules">审核团队</a>`}
+    ${me && hasAnyRole(me, ['moderator', 'lord', 'chancellor', 'admin']) ? `<a href="#/review">审核台</a>` : `<a href="#/rules">审核团队</a>`}
               ${me && ['lord', 'chancellor', 'admin'].includes(me.role) ? `<a href="#/admin">管理后台</a>` : `<a href="#/settings">账号设置</a>`}
             </div>
           </div>
@@ -803,7 +804,7 @@ async function routeView() {
   }
   if (pathname === '/review') {
     if (!requireLogin('/review')) return;
-    if (!state.me || !['moderator', 'lord', 'chancellor', 'admin'].includes(state.me.role)) {
+    if (!state.me || !hasAnyRole(state.me, ['moderator', 'lord', 'chancellor', 'admin'])) {
       root.innerHTML = `
         <div class="page container container--narrow">
           <div class="gallery-empty">

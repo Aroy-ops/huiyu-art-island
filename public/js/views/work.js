@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, navigate, canView, canLike, canFull, canComment, canMessage } from '../store.js';
+import { state, navigate, canView, canLike, canFull, canComment, canMessage, hasRole } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -225,7 +225,7 @@ export async function renderWork(root, id) {
   const { post, related } = data;
   const me = state.me;
   const canReview =
-    post.status === 'pending' && me && (me.role === 'admin' || me.role === 'moderator');
+    post.status === 'pending' && me && (me.role === 'admin' || hasRole(me, 'moderator'));
   const own = me && me.id === post.author.id;
   const isAdmin = me && me.role === 'admin';
   const canSeeStats = Boolean(own || isAdmin);

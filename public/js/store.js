@@ -106,7 +106,7 @@ export function canWish() {
 }
 
 export function isReviewer() {
-  return state.me && ['moderator', 'lord', 'admin'].includes(state.me.role);
+  return hasAnyRole(state.me, ['moderator', 'lord', 'admin']);
 }
 
 export function isAdmin() {
@@ -115,4 +115,12 @@ export function isAdmin() {
 
 export function roleLabel(role) {
   return { pending: '预备岛民', member: '岛民', moderator: '审核员', teacher: '教师', lord: '封臣', chancellor: '宰相', admin: '屿主' }[role] || '';
+}
+
+export function hasRole(user, role) {
+  return Boolean(user && (user.role === role || (Array.isArray(user.positions) && user.positions.includes(role))));
+}
+
+export function hasAnyRole(user, roles) {
+  return Boolean(user) && Array.isArray(roles) && roles.some((role) => hasRole(user, role));
 }

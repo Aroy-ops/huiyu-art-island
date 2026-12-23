@@ -1,10 +1,11 @@
 import { api } from '../api.js';
-import { state, navigate, refreshMe } from '../store.js';
+import { state, navigate, refreshMe, hasRole } from '../store.js';
 import {
   icon,
   escapeHtml,
   avatarHtml,
   roleBadge,
+  roleBadges,
   formatDate,
   toast,
   setBusy,
@@ -36,7 +37,7 @@ export async function renderSettings(root) {
           <h1>账号设置</h1>
           <p>换一个称呼，改一次密码。你的画和记录都不会因此消失。</p>
         </div>
-        <div class="page-head__side">${roleBadge(me.role)}</div>
+        <div class="page-head__side">${roleBadges(me)}</div>
       </div>
       <div class="settings-grid">
         <nav class="settings-nav" aria-label="设置分类">
@@ -159,13 +160,13 @@ export async function renderSettings(root) {
             <div class="audit-list">
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>账号（登录用）</time><span>@${escapeHtml(me.username || '')} <span class="faint">· 注册后不可更改</span></span></div>
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>昵称（展示名）</time><span>${escapeHtml(me.nickname)}</span></div>
-              <div class="audit-item" style="grid-template-columns:130px 1fr"><time>身份</time><span>${escapeHtml(me.role === 'admin' ? '屿主' : me.role === 'moderator' ? '审核员' : me.role === 'member' ? '正式岛民' : '预备岛民')}</span></div>
+              <div class="audit-item" style="grid-template-columns:130px 1fr"><time>地位与职位</time><span>${roleBadges(me)}</span></div>
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>注册时间</time><span>${formatDate(me.createdAt, true)}</span></div>
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>正式登岛</time><span>${me.formalAt ? formatDate(me.formalAt, true) : '还在七日淬炼中'}</span></div>
               <div class="audit-item" style="grid-template-columns:130px 1fr"><time>最近登录</time><span>${me.lastLoginAt ? formatDate(me.lastLoginAt, true) : '—'}</span></div>
             </div>
             ${
-              me.role === 'moderator'
+              hasRole(me, 'moderator')
                 ? `<div class="rules-mini" style="margin-top:20px"><h4>${icon('clock')}审核员闲置规则</h4><ul><li>超过 ${constants.moderatorInactiveDays || 30} 天没有登录，审核员资格会自动失效。</li><li>资格失效后降为正式岛民，作品与记录保留，满足条件可再次申请。</li></ul></div>`
                 : ''
             }

@@ -1,11 +1,12 @@
 import { api } from '../api.js';
-import { state, navigate, refreshMe } from '../store.js';
+import { state, navigate, refreshMe, hasRole } from '../store.js';
 import { applyAppearance } from '../appearance.js';
 import {
   icon,
   escapeHtml,
   avatarHtml,
   roleBadge,
+  roleBadges,
   roleLabel,
   statusChip,
   formatDate,
@@ -45,18 +46,24 @@ function userRow(user) {
     (isChancellor && user.role === 'chancellor') ||
     (isLord && ['lord', 'chancellor'].includes(user.role));
   if (!targetProtected) {
-    if (user.role === 'member') {
-      actions.push(`<button class="link-btn" type="button" data-action="promote" data-id="${user.id}">设为审核员</button>`);
+    const isModeratorPosition = hasRole(user, 'moderator');
+    const isTeacherPosition = hasRole(user, 'teacher');
+    if (isModeratorPosition) {
+      actions.push(`<button class="link-btn" type="button" data-position-toggle="moderator" data-enabled="false" data-id="${user.id}">撤销审核员</button>`);
+    } else if (user.status === 'active') {
+      actions.push(`<button class="link-btn" type="button" data-position-toggle="moderator" data-enabled="true" data-id="${user.id}">${isLord ? '提名审核员' : '任命审核员'}</button>`);
     }
-    if (user.role === 'moderator') {
-      actions.push(`<button class="link-btn" type="button" data-action="demote" data-id="${user.id}">撤销审核员</button>`);
+    if (isOwner) {
+      if (isTeacherPosition) {
+        actions.push(`<button class="link-btn" type="button" data-position-toggle="teacher" data-enabled="false" data-id="${user.id}">撤销教师</button>`);
+      } else if (user.status === 'active') {
+        actions.push(`<button class="link-btn" type="button" data-position-toggle="teacher" data-enabled="true" data-id="${user.id}">任命教师</button>`);
+      }
     }
     if (isOwner || isChancellor) {
-      actions.push(`<select class="select role-select" data-role-select="${user.id}" aria-label="给予职位">
-        <option value="">给予职位…</option>
+      actions.push(`<select class="select role-select" data-role-select="${user.id}" aria-label="调整地位">
+        <option value="">调整地位…</option>
         <option value="member" ${user.role === 'member' ? 'selected' : ''}>岛民</option>
-        <option value="moderator" ${user.role === 'moderator' ? 'selected' : ''}>审核员</option>
-        ${isOwner ? `<option value="teacher" ${user.role === 'teacher' ? 'selected' : ''}>教师</option>` : ''}
         <option value="lord" ${user.role === 'lord' ? 'selected' : ''}>封臣</option>
         ${isOwner ? `<option value="chancellor" ${user.role === 'chancellor' ? 'selected' : ''}>宰相</option>` : ''}
       </select>`);
@@ -90,7 +97,7 @@ function userRow(user) {
           <div><strong>${escapeHtml(user.nickname)}</strong><small>@${escapeHtml(user.username || '')}</small></div>
         </div>
       </td>
-      <td>${roleBadge(user.role)}${user.pardoned ? '<div class="faint" style="font-size:9.5px;margin-top:2px">已赦免七日打卡</div>' : ''}${user.moderatorDemotedReason ? `<div class="faint" style="font-size:9.5px;margin-top:2px">闲置降级</div>` : ''}</td>
+      <td>${roleBadges(user)}${user.pardoned ? '<div class="faint" style="font-size:9.5px;margin-top:2px">已赦免七日打卡</div>' : ''}${user.moderatorDemotedReason ? `<div class="faint" style="font-size:9.5px;margin-top:2px">闲置降级</div>` : ''}</td>
       <td>${user.status === 'banned' ? '<span class="status-chip status-chip--rejected">已封禁</span>' : '<span class="status-chip status-chip--approved">正常</span>'}</td>
       <td><span style="font-family:var(--font-latin)">${user.counts.approvedPosts}</span><span class="faint"> / ${user.counts.posts}</span></td>
       <td><span class="faint" style="font-size:10.5px">${escapeHtml(user.lastLoginLabel)}</span></td>
@@ -924,7 +931,7 @@ export async function renderAdmin(root, query) {
             <h1>管理后台</h1>
             <p></p>
           </div>
-          <div class="page-head__side">${roleBadge(state.me && state.me.role)}<div style="margin-top:8px"><a class="link-btn" href="#/review">进入审核台</a></div></div>
+          <div class="page-head__side">${roleBadges(state.me)}<div style="margin-top:8px"><a class="link-btn" href="#/review">进入审核台</a></div></div>
         </div>
         ${
           isOwner
@@ -1015,16 +1022,16 @@ function bindUsers(root, query) {
       if (!role) return;
       const row = select.closest('tr');
       const name = row ? row.querySelector('.user-cell strong').textContent : '该岛民';
-      const labels = { member: '岛民', moderator: '审核员', teacher: '教师', lord: '封臣', chancellor: '宰相' };
+      const labels = { member: '岛民', lord: '封臣', chancellor: '宰相' };
       const ok = await confirmDialog({
-        title: `给予「${name}」${labels[role]}职位？`,
+        title: `将「${name}」的地位调整为${labels[role]}？`,
         message:
           role === 'lord'
       ? '封臣可以封禁账号、提名审核员（需宰相或屿主批准），但不能处置屿主和其他封臣。'
-            : role === 'teacher'
-              ? '教师可以在教学区给学生的习作写评语和建议。'
-              : '职位会立即生效，并写入操作日志。',
-        confirmText: '确认给予',
+            : role === 'chancellor'
+              ? '宰相可以管理宰相以下的事务。'
+              : '只会调整地位，已有的教师、审核员职位会保留。',
+        confirmText: '确认调整',
       });
       if (!ok) {
         select.value = '';
@@ -1035,13 +1042,53 @@ function bindUsers(root, query) {
           method: 'POST',
           body: { role },
         });
-        toast(`已给予${labels[role]}职位。`, 'success');
+        toast(`已调整地位为${labels[role]}。`, 'success');
         await renderAdmin(root, query);
       } catch (error) {
         toast(error.message, 'error');
         select.value = '';
       }
     });
+  });
+  table.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-position-toggle]');
+    if (!button) return;
+    const id = button.dataset.id;
+    const position = button.dataset.positionToggle;
+    const enabled = button.dataset.enabled === 'true';
+    const row = button.closest('tr');
+    const name = row ? row.querySelector('.user-cell strong').textContent : '该岛民';
+    const positionLabel = position === 'moderator' ? '审核员' : '教师';
+    const byLord = state.me && state.me.role === 'lord';
+    const ok = await confirmDialog({
+      title: enabled
+        ? position === 'moderator' && byLord
+          ? `提交「${name}」的审核员任命申请？`
+          : `任命「${name}」为${positionLabel}？`
+        : `撤销「${name}」的${positionLabel}职位？`,
+      message: enabled
+        ? position === 'moderator' && byLord
+          ? '申请会发送给宰相和屿主，只有他们通过后，对方才会正式成为审核员。'
+          : position === 'moderator'
+            ? '只增加审核员职位，对方原有地位和其他职位都会保留。'
+            : '只增加教师职位，对方原有地位和其他职位都会保留。'
+        : `只会撤销${positionLabel}职位，对方的地位和其他职位都会保留。`,
+      confirmText: enabled ? (position === 'moderator' && byLord ? '提交审批' : '确认任命') : '确认撤销',
+      danger: !enabled,
+    });
+    if (!ok) return;
+    button.disabled = true;
+    try {
+      const result = await api(`/api/admin/users/${encodeURIComponent(id)}/positions`, {
+        method: 'POST',
+        body: { position, enabled },
+      });
+      toast(result.message || (enabled ? `已任命为${positionLabel}。` : `已撤销${positionLabel}职位。`), 'success');
+      await renderAdmin(root, query);
+    } catch (error) {
+      toast(error.message, 'error');
+      button.disabled = false;
+    }
   });
   table.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-action]');

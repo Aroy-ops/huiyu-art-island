@@ -1,11 +1,12 @@
 import { api } from '../api.js';
 import { loadCharacterLines, mountCharacter } from '../characters.js';
-import { state, navigate, refreshMe } from '../store.js';
+import { state, navigate, refreshMe, hasRole, hasAnyRole } from '../store.js';
 import {
   icon,
   escapeHtml,
   avatarHtml,
   roleBadge,
+  roleBadges,
   roleLabel,
   statusChip,
   formatDate,
@@ -149,7 +150,7 @@ function accountCard(me, extra = '') {
           ${avatarHtml(me, 'avatar--lg')}
           <div>
             <div class="name">${escapeHtml(me.nickname)}</div>
-            <div class="meta">${escapeHtml(roleLabel(me.role))}${me.username ? ` · @${escapeHtml(me.username)}` : ''}</div>
+            <div class="meta">${roleBadges(me)}${me.username ? ` · ${escapeHtml(me.username)}` : ''}</div>
             <div class="meta">${formatDate(me.createdAt)} 上岛</div>
           </div>
         </div>
@@ -350,16 +351,16 @@ function memberWorks(posts, { manage = true } = {}) {
 
 function moderatorCard(me, eligibility) {
   if (!eligibility) return '';
-  if (me.role === 'moderator' || me.role === 'lord' || me.role === 'admin') {
+  if (hasAnyRole(me, ['moderator', 'lord', 'admin'])) {
     return `
       <div class="apply-card">
         <span class="apply-card__icon">${icon('shield')}</span>
         <div class="apply-card__text">
-          <h3>${me.role === 'admin' ? '你是屿主' : me.role === 'lord' ? '你是封臣' : '你在审核团队'}</h3>
+          <h3>${hasRole(me, 'admin') ? '你是屿主' : hasRole(me, 'lord') ? '你是封臣' : '你在审核团队'}</h3>
           <p>${
-            me.role === 'admin'
+            hasRole(me, 'admin')
               ? '审核台对所有作品、打卡与转正申请开放。'
-              : me.role === 'lord'
+              : hasRole(me, 'lord')
       ? '你可以审核内容、封禁违规账号、提名审核员（需宰相或屿主批准），但不能处置屿主和其他封臣。'
                 : `审核台已为你开放。若超过 ${state.site ? state.site.constants.moderatorInactiveDays : 30} 天未登录，审核员资格会自动失效。`
           }</p>
@@ -403,7 +404,7 @@ function postFormHtml(me) {
   return `<section class="card" id="post-form">
     <div class="card-head">
       <div><h3>发布新作品</h3></div>
-      <span class="role-badge">${roleLabel(me.role)}</span>
+      <span class="role-badge">${roleBadges(me)}</span>
     </div>
     <div class="card-body">
       <form data-post-form novalidate>
@@ -482,7 +483,7 @@ function memberView(me, postsData, checkins, meData, favoritesData, eventsData) 
       <div><b>${approved}</b><span>已公开作品</span></div>
       <div><b>${pending}</b><span>待审核作品</span></div>
       <div><b>${eligibility ? eligibility.distinctDays : 0}</b><span>发布作品的不同天</span></div>
-      <div><b>${me.role === 'member' ? '岛民' : me.role === 'moderator' ? '审核员' : me.role === 'teacher' ? '教师' : me.role === 'lord' ? '封臣' : '屿主'}</b><span>当前身份</span></div>
+      <div><b>${roleBadges(me)}</b><span>当前地位与职位</span></div>
     </div>
     ${
       me.hideWorks
@@ -545,12 +546,12 @@ function memberView(me, postsData, checkins, meData, favoritesData, eventsData) 
         ${accountCard(me)}
         ${moderatorCard(me, eligibility)}
         ${
-          me.role === 'moderator' || me.role === 'admin'
+          hasRole(me, 'moderator') || hasRole(me, 'admin')
             ? `<a class="rules-mini" href="#/review?tab=oversight" style="display:block;text-decoration:none"><h4>${icon('shield')}审核员监督</h4><ul><li>对不合格的审核员发起监督投票，超过 80% 同意后撤销身份。</li><li>屿主也可以直接撤销审核员。</li></ul></a>`
             : ''
         }
         ${
-          me.role === 'moderator' || me.role === 'lord' || me.role === 'admin'
+          hasAnyRole(me, ['moderator', 'lord', 'admin'])
             ? `<div class="rules-mini"><h4>${icon('shield')}审核提醒</h4><ul><li>作品、打卡与转正申请都在审核台处理。</li><li>不能审核自己的作品。</li><li>驳回时请写清楚原因。</li></ul></div>`
             : `<div class="rules-mini"><h4>${icon('palette')}发布守则</h4><ul><li>只发布自己的作品；转载、描图、AI 直出请勿提交。</li><li>同人请尊重原作与角色。</li><li>作品会经过审核，审核意见只对作者和审核团队可见。</li></ul></div>`
         }
@@ -605,7 +606,7 @@ export async function renderStudio(root) {
           <p>${showRitual ? `你好，${escapeHtml(me.nickname)}。你已通过 ${approved} 天打卡，屿主以外的所有人都要完成 ${summary.daysRequired} 天。` : `你好，${escapeHtml(me.nickname)}。慢慢画，认真看。`}</p>
         </div>
         <div class="page-head__side">
-          ${roleBadge(me.role)}
+          ${roleBadges(me)}
           <div style="margin-top:8px"><a class="link-btn" href="#/settings">账号设置</a></div>
         </div>
       </div>
