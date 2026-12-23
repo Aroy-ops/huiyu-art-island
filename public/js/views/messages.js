@@ -153,6 +153,7 @@ export async function renderConversation(root, userId) {
   refreshMe().then(() => window.Huiyu?.refreshShell?.());
   let lastDay = '';
   let lastFrom = '';
+  let lastTimestamp = 0;
   const messagesHtml = data.messages.length
     ? data.messages
         .map((message) => {
@@ -165,8 +166,16 @@ export async function renderConversation(root, userId) {
               ? `<div class="message-day"><span>${escapeHtml(day)}</span></div>`
               : '';
           const grouped = message.fromId === lastFrom;
+          const timestamp = new Date(message.createdAt).getTime();
+          const showMessageTime = !lastTimestamp || timestamp - lastTimestamp >= 5 * 60 * 1000;
+          const timeLabel = new Date(message.createdAt).toLocaleTimeString('zh-CN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          });
           lastDay = day;
           lastFrom = message.fromId;
+          lastTimestamp = timestamp;
           const mediaHtml = message.video
             ? `<video class="message-media message-media--video" src="${escapeHtml(message.video)}" controls playsinline preload="metadata"></video>`
             : message.image
@@ -176,14 +185,12 @@ export async function renderConversation(root, userId) {
             ? `<div class="message-bubble__text">${escapeHtml(message.content)}</div>`
             : '';
           return `${dayDivider}
+            ${showMessageTime ? `<div class="message-time-divider"><span>${escapeHtml(timeLabel)}</span></div>` : ''}
             <div class="message-row ${message.mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}" data-message-id="${escapeHtml(message.id)}" data-message-mine="${message.mine ? '1' : '0'}" data-message-recalled="${message.recalled ? '1' : '0'}" data-message-time="${escapeHtml(message.createdAt)}">
-              ${message.mine ? '' : avatarHtml(other, 'avatar--xs')}
+              ${avatarHtml(message.mine ? state.me : other, 'avatar--xs')}
               <div class="message-bubble-wrap">
                 <div class="message-bubble ${message.recalled ? 'message-bubble--recalled' : ''} ${message.image || message.video ? 'message-bubble--media' : ''}">${message.recalled ? '消息已撤回' : `${mediaHtml}${messageText}`}</div>
-                <div class="message-meta">
-                  <time>${formatDate(message.createdAt, true)}</time>
-                  ${message.mine && !message.recalled ? `<span>${message.readAt ? '已读' : '已送达'}</span>` : ''}
-                </div>
+                ${message.mine && !message.recalled ? `<div class="message-meta"><span>${message.readAt ? '已读' : '已送达'}</span></div>` : ''}
               </div>
             </div>`;
         })

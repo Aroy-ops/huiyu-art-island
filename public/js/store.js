@@ -7,11 +7,13 @@ export const state = {
   unreadMessages: 0,
   lobbyUnread: 0,
   onboarding: null,
+  banInfo: null,
 };
 
 export function setMe(payload) {
   state.me = payload.user || null;
   state.onboarding = payload.onboarding || null;
+  state.banInfo = payload.banInfo || null;
   state.unread = Number.isFinite(payload.unread) ? payload.unread : state.unread;
   state.unreadMessages = Number.isFinite(payload.unreadMessages)
     ? payload.unreadMessages
@@ -33,6 +35,7 @@ export async function refreshMe() {
       state.unreadMessages = 0;
       state.lobbyUnread = 0;
       state.onboarding = null;
+      state.banInfo = null;
     }
     return null;
   }

@@ -9,6 +9,7 @@ import {
   roleLabel,
   statusChip,
   formatDate,
+  relativeTime,
   loadingBlock,
   emptyBlock,
   toast,
@@ -21,6 +22,7 @@ import {
 
 const TABS = [
   { key: 'users', label: '岛民管理' },
+  { key: 'bans', label: '封号管理' },
   { key: 'posts', label: '作品管理' },
   { key: 'settings', label: '安全设置' },
   { key: 'characters', label: '角色台词' },
@@ -59,7 +61,12 @@ function userRow(user) {
       </select>`);
     }
     if (user.status === 'banned') {
-      actions.push(`<button class="link-btn" type="button" data-action="unban" data-id="${user.id}">解封</button>`);
+      const ownerOrChancellorBan = ['admin', 'chancellor'].includes(user.banInfo && user.banInfo.byRole);
+      if (!(isLord && ownerOrChancellorBan)) {
+        actions.push(`<button class="link-btn" type="button" data-action="unban" data-id="${user.id}">解封</button>`);
+      } else {
+        actions.push('<span class="faint" style="font-size:10px">无权解封</span>');
+      }
     } else {
       actions.push(`<button class="link-btn link-btn--danger" type="button" data-action="ban" data-id="${user.id}">封禁</button>`);
     }
@@ -623,6 +630,151 @@ function bindAnnouncement(root, data) {
   });
 }
 
+function banRoleLabel(role) {
+  return role === 'system' ? '系统' : roleLabel(role);
+}
+
+function appealStatusLabel(status) {
+  return status === 'pending' ? '待审核' : status === 'approved' ? '已通过' : '已驳回';
+}
+
+function banAppealCard(appeal) {
+  const user = appeal.user;
+  return `<div class="ban-appeal-card">
+    <div class="ban-appeal-card__head">
+      ${user ? avatarHtml(user, 'avatar--sm') : ''}
+      <div class="ban-appeal-card__user">
+        <strong>${escapeHtml(user ? user.nickname : '已注销用户')}</strong>
+        <span>${escapeHtml(user ? roleLabel(user.role) : '')} · ${relativeTime(appeal.createdAt)}提交</span>
+      </div>
+      <span class="status-chip ${appeal.status === 'pending' ? 'status-chip--pending' : appeal.status === 'approved' ? 'status-chip--approved' : 'status-chip--rejected'}">${appealStatusLabel(appeal.status)}</span>
+    </div>
+    <p class="ban-appeal-card__reason">${escapeHtml(appeal.reason)}</p>
+    ${appeal.reviewNote ? `<small class="ban-appeal-card__note">审核说明：${escapeHtml(appeal.reviewNote)}${appeal.reviewedByName ? ` · ${escapeHtml(appeal.reviewedByName)}` : ''}</small>` : ''}
+    ${appeal.status === 'pending' ? `<div class="cell-actions ban-appeal-card__actions">
+      <button class="btn btn--cinnabar btn--small" type="button" data-appeal-decision="approve" data-id="${escapeHtml(appeal.id)}">撤销封号</button>
+      <button class="btn btn--ghost btn--small" type="button" data-appeal-decision="reject" data-id="${escapeHtml(appeal.id)}">驳回申诉</button>
+    </div>` : ''}
+  </div>`;
+}
+
+function bansPage(data) {
+  const bannedUsers = Array.isArray(data.bannedUsers) ? data.bannedUsers : [];
+  const appeals = Array.isArray(data.appeals) ? data.appeals : [];
+  const pending = appeals.filter((appeal) => appeal.status === 'pending');
+  const history = appeals.filter((appeal) => appeal.status !== 'pending').slice(0, 20);
+  return `
+    <div class="admin-stats">
+      <div class="admin-stat"><b>${bannedUsers.length}</b><span>封禁中的账号</span></div>
+      <div class="admin-stat"><b>${pending.length}</b><span>待审核申诉</span></div>
+      <div class="admin-stat"><b>${appeals.length}</b><span>申诉记录</span></div>
+    </div>
+    <div class="ban-management-grid">
+      <section class="ban-management-section">
+        <div class="section-head"><div><h2>待审核申诉</h2><p>用户提交后会通知屿主和宰相，通过后立即撤销封号。</p></div></div>
+        ${pending.length ? pending.map(banAppealCard).join('') : `<p class="ban-management-empty">${icon('shield')} 目前没有待审核的申诉。</p>`}
+      </section>
+      <section class="ban-management-section">
+        <div class="section-head"><div><h2>封禁中的账号</h2><p>可以查看是谁封的号，也可以直接解封。</p></div></div>
+        ${
+          bannedUsers.length
+            ? bannedUsers
+                .map(({ user, banInfo }) => `<div class="ban-user-card">
+                  ${avatarHtml(user, 'avatar--sm')}
+                  <div class="ban-user-card__main">
+                    <strong>${escapeHtml(user.nickname)}</strong>
+                    <span>${escapeHtml(roleLabel(user.role))}</span>
+                    <p>封禁原因：${escapeHtml(banInfo.reason || '未填写')}</p>
+                    <small>封禁人：${escapeHtml(banInfo.byName || '管理团队')}${banInfo.byRole ? ` · ${escapeHtml(banRoleLabel(banInfo.byRole))}` : ''}</small>
+                    <small>封禁时间：${formatDate(banInfo.at, true) || '—'}${banInfo.until ? ` · 到期：${formatDate(banInfo.until, true)}` : ''}</small>
+                  </div>
+                  <button class="btn btn--ghost btn--small" type="button" data-ban-unban="${escapeHtml(user.id)}">解封</button>
+                </div>`)
+                .join('')
+            : `<p class="ban-management-empty">${icon('shield')} 目前没有被封禁的账号。</p>`
+        }
+      </section>
+    </div>
+    ${
+      history.length
+        ? `<section class="ban-management-history">
+            <div class="section-head"><div><h2>申诉记录</h2><p>最近 20 条已处理的申诉。</p></div></div>
+            ${history.map(banAppealCard).join('')}
+          </section>`
+        : ''
+    }`;
+}
+
+function bindBans(root) {
+  root.querySelectorAll('[data-appeal-decision]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const id = button.dataset.id;
+      const decision = button.dataset.appealDecision;
+      button.disabled = true;
+      try {
+        if (decision === 'approve') {
+          const ok = await confirmDialog({
+            title: '撤销该账号的封号？',
+            message: '通过申诉后，账号会恢复正常使用，并通知对方。',
+            confirmText: '撤销封号',
+          });
+          if (!ok) {
+            button.disabled = false;
+            return;
+          }
+          await api(`/api/admin/appeals/${encodeURIComponent(id)}/decide`, {
+            method: 'POST',
+            body: { decision: 'approve', note: '' },
+          });
+          toast('已撤销封号并恢复账号。', 'success');
+        } else {
+          const note = await promptDialog({
+            title: '驳回申诉',
+            message: '对方会看到驳回说明。',
+            label: '驳回说明',
+            placeholder: '请填写原因…',
+            required: true,
+            confirmText: '驳回申诉',
+          });
+          if (!note) {
+            button.disabled = false;
+            return;
+          }
+          await api(`/api/admin/appeals/${encodeURIComponent(id)}/decide`, {
+            method: 'POST',
+            body: { decision: 'reject', note },
+          });
+          toast('已驳回申诉。', 'success');
+        }
+        await renderAdmin(root, new URLSearchParams('tab=bans'));
+      } catch (error) {
+        toast(error.message, 'error');
+        button.disabled = false;
+      }
+    });
+  });
+  root.querySelectorAll('[data-ban-unban]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const id = button.dataset.banUnban;
+      const ok = await confirmDialog({
+        title: '解除这个账号的封禁？',
+        message: '账号会恢复正常使用，IP 异常记录会清空。',
+        confirmText: '确认解封',
+      });
+      if (!ok) return;
+      button.disabled = true;
+      try {
+        await api(`/api/admin/users/${encodeURIComponent(id)}/unban`, { method: 'POST' });
+        toast('账号已恢复。', 'success');
+        await renderAdmin(root, new URLSearchParams('tab=bans'));
+      } catch (error) {
+        toast(error.message, 'error');
+        button.disabled = false;
+      }
+    });
+  });
+}
+
 export async function renderAdmin(root, query) {
   root.innerHTML = `<div class="page container">${loadingBlock('正在打开管理档案…')}</div>`;
   const isOwner = Boolean(state.me && state.me.role === 'admin');
@@ -630,6 +782,7 @@ export async function renderAdmin(root, query) {
   const visibleTabs = TABS.filter((item) => {
     if (['settings', 'characters', 'npcs', 'appearance'].includes(item.key)) return isOwner;
     if (item.key === 'announcement') return isOwner || isChancellor;
+    if (item.key === 'bans') return isOwner || isChancellor;
     return true;
   });
   let tab = query.get('tab') || 'users';
@@ -656,6 +809,7 @@ export async function renderAdmin(root, query) {
     if (tab === 'npcs' && isOwner) requests.push(api('/api/admin/npcs'));
     if (tab === 'appearance' && isOwner) requests.push(api('/api/appearance'));
     if (tab === 'announcement') requests.push(api('/api/announcements'));
+    if (tab === 'bans') requests.push(api('/api/admin/bans'));
     if (tab === 'audit') requests.push(api('/api/admin/audit?pageSize=60'));
     const [users, extra] = await Promise.all(requests);
     if (!root.isConnected) return;
@@ -665,6 +819,7 @@ export async function renderAdmin(root, query) {
     const appearance = tab === 'appearance' ? extra.appearance : null;
     const announcement = tab === 'announcement' ? extra : null;
     const audit = tab === 'audit' ? extra : null;
+    const bans = tab === 'bans' ? extra : null;
     const posts = tab === 'posts' ? extra : null;
 
     root.innerHTML = `
@@ -691,7 +846,7 @@ export async function renderAdmin(root, query) {
         <div class="tabs">
           ${visibleTabs.map((item) => `<a class="tab ${tab === item.key ? 'is-active' : ''}" href="#/admin?tab=${item.key}">${item.label}</a>`).join('')}
         </div>
-        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : tab === 'npcs' ? npcsPage(npcs) : tab === 'appearance' ? appearancePage(appearance) : tab === 'announcement' ? announcementPage(announcement) : auditPage(audit)}
+        ${tab === 'users' ? usersPage(users, query) : tab === 'posts' ? postsPage(posts, query) : tab === 'bans' ? bansPage(bans) : tab === 'settings' ? settingsPage(settings) : tab === 'characters' ? charactersPage(characters) : tab === 'npcs' ? npcsPage(npcs) : tab === 'appearance' ? appearancePage(appearance) : tab === 'announcement' ? announcementPage(announcement) : auditPage(audit)}
       </div>`;
 
     if (tab === 'users') bindUsers(root, query);
@@ -701,6 +856,7 @@ export async function renderAdmin(root, query) {
     if (tab === 'npcs') bindNpcs(root);
     if (tab === 'appearance') bindAppearance(root);
     if (tab === 'announcement') bindAnnouncement(root, announcement);
+    if (tab === 'bans') bindBans(root);
   } catch (error) {
     root.innerHTML = `<div class="page container">${emptyBlock('管理档案打不开', error.message)}</div>`;
   }
@@ -859,7 +1015,7 @@ function bindUsers(root, query) {
       } else if (action === 'ban') {
         const reason = await promptDialog({
           title: `封禁「${name}」`,
-          message: '账号将立即退出所有设备，无法登录。请写清楚封禁原因。',
+          message: '账号会立即退出当前设备。被封用户仍可登录查看封禁信息并提交申诉，但暂时无法使用社区功能。请写清楚封禁原因。',
           label: '封禁原因',
           placeholder: '例如：盗用他人作品，多次提醒无效。',
           required: true,

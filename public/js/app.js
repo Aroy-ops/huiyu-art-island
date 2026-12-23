@@ -36,6 +36,7 @@ import { renderMoments } from './views/moments.js';
 import { renderLobby } from './views/lobby.js';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
+import { renderBanned } from './views/banned.js';
 import { applyProtection } from './protection.js';
 
 // 清理之前体验过 PWA 时留下的旧 Service Worker 和缓存；
@@ -766,6 +767,13 @@ async function routeView() {
   renderFooter();
   root.innerHTML = '';
   window.scrollTo({ top: 0, behavior: 'auto' });
+  if (state.me && state.me.status === 'banned') {
+    document.body.classList.remove('mobile-immersive', 'mobile-fullscreen', 'shorts-mode');
+    document.body.dataset.route = 'banned';
+    setTitle('封号申诉');
+    await renderBanned(root);
+    return;
+  }
 
   if (pathname === '/') {
     setTitle('');
