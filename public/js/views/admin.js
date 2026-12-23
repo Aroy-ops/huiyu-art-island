@@ -258,6 +258,18 @@ function settingsPage(settings) {
         <p>超过这个天数没有登录，审核员资格自动失效，降为正式岛民。</p>
       </div>
       <div class="setting-row" style="grid-column:1/-1">
+        <label>未开始打卡的预备岛民清理</label>
+        <div class="switch-row">
+          <div><strong>自动清理从未开始打卡的预备岛民</strong><span>默认关闭。开启后，注册超过设定天数、从未提交过任何打卡的活跃预备岛民，会自动清除账号和用户数据。只要提交过任意一次打卡（待审核、已通过或被驳回）就永远不会被清理；被封禁账号不会自动清理。</span></div>
+          <label class="switch"><input type="checkbox" name="autoPurgeUnstartedPending" ${settings.autoPurgeUnstartedPending === true ? 'checked' : ''}><i></i></label>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label for="set-unstarted-pending">未开始打卡清理天数</label>
+        <input class="input" id="set-unstarted-pending" name="unstartedPendingDays" type="number" min="1" max="365" value="${settings.unstartedPendingDays || 30}">
+        <p>从注册时间开始计算，默认 30 天。只清理从未提交过打卡的活跃预备岛民。</p>
+      </div>
+      <div class="setting-row" style="grid-column:1/-1">
         <label>安全策略</label>
         <div>
           <div class="switch-row">
@@ -1240,6 +1252,8 @@ function bindSettings(root) {
         ipDistinctLimit: Number(form.ipDistinctLimit.value),
         ipAutoBan: Boolean(form.ipAutoBan.checked),
         moderatorInactiveDays: Number(form.moderatorInactiveDays.value),
+        autoPurgeUnstartedPending: Boolean(form.autoPurgeUnstartedPending.checked),
+        unstartedPendingDays: Number(form.unstartedPendingDays.value),
         exemptAdminFromIpBan: form.exemptAdminFromIpBan.checked,
         reviewersCanReviewCheckins: form.reviewersCanReviewCheckins.checked,
         registrationOpen: form.registrationOpen.checked,
