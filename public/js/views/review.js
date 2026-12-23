@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state } from '../store.js';
+import { state, hasRole, hasAnyRole } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -321,14 +321,20 @@ export async function renderReview(root, query) {
   }
   if (!root.isConnected) return;
 
-  const isAdmin = state.me && state.me.role === 'admin';
+  const isAdmin = hasRole(state.me, 'admin');
+  const canReviewOther = hasAnyRole(state.me, ['admin', 'lord', 'chancellor']);
   const availableTabs = TAB_META.filter(
-    (tab) =>
-      (tab.key !== 'moderators' || isAdmin) &&
-      (tab.key !== 'oversight' || !state.me || state.me.role !== 'lord'),
+    (tab) => {
+      if (tab.key === 'posts') return true;
+      if (tab.key === 'moderators') return isAdmin;
+      if (tab.key === 'oversight') {
+        return isAdmin || (hasRole(state.me, 'moderator') && canReviewOther);
+      }
+      return canReviewOther;
+    },
   );
   let tab = query.get('tab') || 'checkins';
-  if (!availableTabs.some((item) => item.key === tab)) tab = 'checkins';
+  if (!availableTabs.some((item) => item.key === tab)) tab = availableTabs[0]?.key || 'posts';
   const items = data[tab] || [];
   const counts = data.counts || {};
   const emptyLabel = { checkins: '打卡记录', formal: '转正申请', posts: '作品', reports: '举报', events: '活动申请', oversight: '监督审核', moderators: '审核员申请' }[tab] || '内容';
@@ -343,11 +349,11 @@ export async function renderReview(root, query) {
         </div>
         <div class="page-head__side">
           <div class="review-summary">
-            <div class="summary-pill"><b>${counts.checkins || 0}</b><span>待审打卡</span></div>
+            ${canReviewOther ? `<div class="summary-pill"><b>${counts.checkins || 0}</b><span>待审打卡</span></div>` : ''}
             <div class="summary-pill"><b>${counts.posts || 0}</b><span>待审作品</span></div>
-            <div class="summary-pill"><b>${counts.reports || 0}</b><span>待处理举报</span></div>
+            ${canReviewOther ? `<div class="summary-pill"><b>${counts.reports || 0}</b><span>待处理举报</span></div>
             <div class="summary-pill"><b>${counts.events || 0}</b><span>活动申请</span></div>
-            <div class="summary-pill"><b>${counts.formal || 0}</b><span>待转正</span></div>
+            <div class="summary-pill"><b>${counts.formal || 0}</b><span>待转正</span></div>` : ''}
           </div>
         </div>
       </div>

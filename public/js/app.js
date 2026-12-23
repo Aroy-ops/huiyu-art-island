@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { state, setMe, navigate, parseLocation, refreshMe, canFull, hasAnyRole } from './store.js';
+import { state, setMe, navigate, parseLocation, refreshMe, canFull, hasAnyRole, hasRole } from './store.js';
 import { applyAppearance } from './appearance.js';
 import {
   icon,
@@ -109,10 +109,46 @@ function lobbyUnreadDot() {
   return '<span class="unread-dot lobby-unread-dot" data-lobby-unread-dot aria-label="大厅有新消息"></span>';
 }
 
+function hasReviewBoardAccess() {
+  if (!state.me || state.me.status !== 'active') return false;
+  return hasAnyRole(state.me, ['moderator', 'lord', 'chancellor', 'admin']);
+}
+
+function reviewPendingTotal() {
+  const review = state.review || {};
+  return ['checkins', 'posts', 'formal', 'moderators', 'reports', 'events', 'bestowals', 'jobs']
+    .reduce((total, key) => total + (Number(review[key]) || 0), 0);
+}
+
+function reviewUnreadDot() {
+  if (!hasReviewBoardAccess()) return '';
+  const visible = reviewPendingTotal() > 0;
+  return `<span class="unread-dot review-unread-dot" data-review-dot style="${visible ? '' : 'display:none'}" aria-label="有新的审核消息"></span>`;
+}
+
+function updateReviewDots() {
+  const visible = hasReviewBoardAccess() && reviewPendingTotal() > 0;
+  document.querySelectorAll('[data-review-dot]').forEach((dot) => {
+    dot.style.display = visible ? '' : 'none';
+  });
+}
+
+async function refreshReviewCount() {
+  if (!hasReviewBoardAccess()) return;
+  try {
+    const data = await api('/api/review/summary');
+    state.review = data.summary || null;
+    updateReviewDots();
+  } catch {
+    /* 没有审核台权限时保持安静 */
+  }
+}
+
 function navHtml() {
   const { pathname } = parseLocation();
   return `
     <a class="nav-link ${pathname === '/' ? 'is-active' : ''}" href="#/">探索</a>
+    ${hasReviewBoardAccess() ? `<a class="nav-link ${pathname === '/review' ? 'is-active' : ''}" href="#/review">审核台${reviewUnreadDot()}</a>` : ''}
     <a class="nav-link ${pathname === '/events' || pathname.startsWith('/events/') ? 'is-active' : ''}" href="#/events">活动${navLock('/events')}</a>
     <a class="nav-link ${pathname === '/tags' || pathname.startsWith('/tag/') ? 'is-active' : ''}" href="#/tags">标签${navLock('/tags')}</a>
     <details class="nav-more">
@@ -148,7 +184,7 @@ function userMenuHtml() {
         </div>
         <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
         ${me.role === 'pending' ? `<a class="dropdown-item" href="#/studio">${icon('clock')}七日打卡</a>` : ''}
-      ${hasAnyRole(me, ['moderator', 'lord', 'chancellor', 'admin']) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
+      ${hasReviewBoardAccess() ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台${reviewUnreadDot()}</a>` : ''}
         ${['lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
         ${me.role !== 'pending' || (state.onboarding && state.onboarding.canMessage)
           ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
@@ -227,6 +263,7 @@ function headerTemplate() {
               <input class="input" type="search" name="q" placeholder="搜索作品、作者、标签…" value="${escapeHtml(new URLSearchParams(window.location.hash.split('?')[1] || '').get('q') || '')}">
             </form>
             <a class="dropdown-item" href="#/">${icon('home')}探索</a>
+            ${hasReviewBoardAccess() ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台${reviewUnreadDot()}</a>` : ''}
             <a class="dropdown-item" href="#/events">${icon('spark')}活动${navLock('/events')}</a>
             <a class="dropdown-item" href="#/tags">${icon('book')}标签${navLock('/tags')}</a>
             <a class="dropdown-item" href="#/wishes">${icon('heart')}许愿与恩赐${navLock('/wishes')}</a>
@@ -243,7 +280,6 @@ function headerTemplate() {
               me
                 ? `
                   <a class="dropdown-item" href="#/studio">${icon('palette')}创作中心</a>
-    ${hasAnyRole(me, ['moderator', 'lord', 'chancellor', 'admin']) ? `<a class="dropdown-item" href="#/review">${icon('shield')}审核台</a>` : ''}
                   ${['lord', 'chancellor', 'admin'].includes(me.role) ? `<a class="dropdown-item" href="#/admin">${icon('settings')}管理后台</a>` : ''}
                   ${me.role !== 'pending' || (state.onboarding && state.onboarding.canMessage)
                     ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
@@ -268,6 +304,7 @@ function headerTemplate() {
     </header>
     <nav class="mobile-section-nav" aria-label="手机板块">
       <a class="${pathname === '/' ? 'is-active' : ''}" href="#/">画作</a>
+      ${hasReviewBoardAccess() ? `<a class="${pathname === '/review' ? 'is-active' : ''}" href="#/review">审核台${reviewUnreadDot()}</a>` : ''}
       <a class="${pathname === '/leaderboard' ? 'is-active' : ''}" href="#/leaderboard">排行${navLock('/leaderboard')}</a>
       <a class="${pathname === '/ocs' ? 'is-active' : ''}" href="#/ocs">人物${navLock('/ocs')}</a>
       <a class="${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿${navLock('/wishes')}</a>
@@ -325,7 +362,7 @@ function footerTemplate() {
             <div class="footer-col">
               <h4>岛民</h4>
               ${me ? `<a href="#/studio">创作中心</a>` : `<a href="#/login">登录</a>`}
-    ${me && hasAnyRole(me, ['moderator', 'lord', 'chancellor', 'admin']) ? `<a href="#/review">审核台</a>` : `<a href="#/rules">审核团队</a>`}
+    ${me && hasReviewBoardAccess() ? `<a href="#/review">审核台${reviewUnreadDot()}</a>` : ''}
               ${me && ['lord', 'chancellor', 'admin'].includes(me.role) ? `<a href="#/admin">管理后台</a>` : `<a href="#/settings">账号设置</a>`}
             </div>
           </div>
@@ -824,10 +861,6 @@ async function routeView() {
         </div>`;
       return;
     }
-    if (!canFull()) {
-      root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
-      return;
-    }
     setTitle('审核台');
     await renderReview(root, query);
     return;
@@ -1026,6 +1059,8 @@ async function safeRoute() {
   } catch (error) {
     console.error(error);
     if (root) renderError(root, error);
+  } finally {
+    refreshReviewCount();
   }
 }
 
@@ -1164,7 +1199,9 @@ async function boot() {
   safeRoute();
   startOwnerReviewAlerts();
   refreshLobbyUnread();
+  refreshReviewCount();
   window.setInterval(refreshLobbyUnread, 15000);
+  window.setInterval(refreshReviewCount, 15000);
   window.setTimeout(maybeShowAnnouncement, 700);
 }
 
