@@ -135,7 +135,7 @@ export async function renderMessages(root, query = new URLSearchParams()) {
   });
 }
 
-export async function renderConversation(root, userId) {
+export async function renderConversation(root, userId, query = new URLSearchParams()) {
   root.innerHTML = `<div class="page container">${loadingBlock('正在展开信件…')}</div>`;
   let data;
   try {
@@ -150,6 +150,20 @@ export async function renderConversation(root, userId) {
   }
   if (!root.isConnected) return;
   const other = data.other;
+  let worshipMode = query.get('worship') === '1' && other.role === 'admin';
+  let worshipInfo = null;
+  if (worshipMode && !data.canSend) {
+    try {
+      const info = await api('/api/worship');
+      if (info.owner && info.owner.id === other.id) worshipInfo = info;
+      else worshipMode = false;
+    } catch {
+      worshipMode = false;
+    }
+    if (!root.isConnected) return;
+  }
+  const useWorshipSend = Boolean(worshipMode && !data.canSend && worshipInfo);
+  const canCompose = Boolean(data.canSend || (useWorshipSend && worshipInfo.canMessage && !data.blocked));
   refreshMe().then(() => window.Huiyu?.refreshShell?.());
   let lastDay = '';
   let lastFrom = '';
@@ -199,7 +213,7 @@ export async function renderConversation(root, userId) {
   root.innerHTML = `
     <div class="page container container--narrow conversation-page">
       <header class="conversation-bar">
-        <a class="conversation-back" href="#/messages" aria-label="回到消息">${icon('arrow-left')}</a>
+        <a class="conversation-back" href="${worshipMode ? '#/worship' : '#/messages'}" aria-label="${worshipMode ? '返回朝拜' : '回到消息'}" title="${worshipMode ? '返回朝拜' : '回到消息'}">${icon('arrow-left')}</a>
         ${avatarHtml(other, 'avatar--sm')}
         <a class="conversation-person" href="#/u/${escapeHtml(other.id)}">
           <strong>${escapeHtml(other.nickname)}</strong>
@@ -228,6 +242,12 @@ export async function renderConversation(root, userId) {
       ${
         data.blocked
           ? `<div class="status-banner status-banner--rejected">${icon('shield')}<div><strong>你们之间存在拉黑关系</strong><span class="muted">私信已关闭。需要恢复交流时，请到对方主页解除拉黑。</span></div></div>`
+          : useWorshipSend
+            ? worshipInfo.canMessage
+              ? `<div class="status-banner">${icon('shield')}<div><strong>正在朝拜屿主</strong><span class="muted">今天还可以递 ${Math.max(0, 3 - (worshipInfo.usedCount || 0))} 次话。发送内容会进入与屿主的私信。<a href="#/worship">返回朝拜</a></span></div></div>`
+              : `<div class="status-banner status-banner--rejected">${icon('shield')}<div><strong>今天已经递满 3 次话</strong><span class="muted">明天再来，或先 <a href="#/worship">返回朝拜</a> 查看。</span></div></div>`
+            : worshipMode && data.canSend
+              ? `<div class="status-banner">${icon('shield')}<div><strong>正在与屿主对话</strong><span class="muted"><a href="#/worship">返回朝拜</a></span></div></div>`
           : !data.canSend
             ? other.role === 'admin' && !['lord', 'chancellor', 'admin'].includes(state.me && state.me.role)
               ? `<div class="status-banner">${icon('shield')}<div><strong>不能直接私信屿主</strong><span class="muted">普通岛民只能通过 <a href="#/worship">朝拜</a> 向屿主递话。</span></div></div>`
@@ -238,11 +258,11 @@ export async function renderConversation(root, userId) {
         ${messagesHtml}
       </div>
       ${
-        data.canSend
+        canCompose
           ? `<form class="message-form conversation-composer" data-message-form>
               <label class="composer-attach" title="发送图片" aria-label="发送图片">${icon('image')}<input type="file" name="image" accept="image/jpeg,image/png,image/webp" hidden></label>
               <label class="composer-attach" title="发送视频" aria-label="发送视频">${icon('video')}<input type="file" name="video" accept="video/mp4,video/webm" hidden></label>
-              <textarea class="textarea" name="content" maxlength="1000" rows="1" placeholder="写消息…"></textarea>
+              <textarea class="textarea" name="content" maxlength="1000" rows="1" placeholder="${useWorshipSend ? '写下想对屿主说的话…' : '写消息…'}"></textarea>
               <button class="composer-send" type="submit" aria-label="发送">${icon('send')}</button>
               <div class="composer-attachment" data-composer-attachment hidden></div>
               <div class="form-error" hidden></div>
@@ -251,7 +271,7 @@ export async function renderConversation(root, userId) {
       }
     </div>`;
 
-  root.querySelector('[data-conversation-refresh]')?.addEventListener('click', () => renderConversation(root, other.id));
+  root.querySelector('[data-conversation-refresh]')?.addEventListener('click', () => renderConversation(root, other.id, new URLSearchParams(worshipMode ? 'worship=1' : '')));
   root.querySelectorAll('[data-message-lightbox]').forEach((node) => {
     node.addEventListener('click', () => lightbox(node.dataset.messageLightbox, '私信图片'));
   });
@@ -262,7 +282,7 @@ export async function renderConversation(root, userId) {
       try {
         const result = await api(`/api/admin/users/${encodeURIComponent(other.id)}/chat-unlock`, { method: 'POST', body: {} });
         toast(result.message || (result.unlocked ? '已解除聊天限制。' : '已恢复聊天限制。'), 'success');
-        await renderConversation(root, other.id);
+        await renderConversation(root, other.id, new URLSearchParams(worshipMode ? 'worship=1' : ''));
       } catch (error) {
         toast(error.message, 'error');
         chatUnlock.disabled = false;
@@ -329,7 +349,7 @@ export async function renderConversation(root, userId) {
         await api(`/api/messages/${encodeURIComponent(id)}/recall`, { method: 'POST', body: {} });
         close();
         toast('消息已撤回。');
-        await renderConversation(root, other.id);
+        await renderConversation(root, other.id, new URLSearchParams(worshipMode ? 'worship=1' : ''));
       } catch (error) {
         toast(error.message, 'error');
         button.disabled = false;
@@ -342,7 +362,7 @@ export async function renderConversation(root, userId) {
         await api(`/api/messages/${encodeURIComponent(id)}`, { method: 'DELETE' });
         close();
         toast('这条消息已从你这边删除。');
-        await renderConversation(root, other.id);
+        await renderConversation(root, other.id, new URLSearchParams(worshipMode ? 'worship=1' : ''));
       } catch (error) {
         toast(error.message, 'error');
         button.disabled = false;
@@ -401,7 +421,7 @@ export async function renderConversation(root, userId) {
       await api(`/api/messages/thread/${encodeURIComponent(other.id)}`, { method: 'DELETE' });
       toast('已删除你这边的全部消息。');
       refreshMe().then(() => window.Huiyu?.refreshShell?.());
-      await renderConversation(root, other.id);
+      await renderConversation(root, other.id, new URLSearchParams(worshipMode ? 'worship=1' : ''));
     } catch (error) {
       toast(error.message, 'error');
     }
@@ -466,11 +486,11 @@ export async function renderConversation(root, userId) {
       const button = form.querySelector('button[type="submit"]');
       setBusy(button, true, '发送中…');
       try {
-        const body = { toUserId: other.id, content };
+        const body = useWorshipSend ? { content } : { toUserId: other.id, content };
         if (imageFile) body.image = await fileToDataUrl(imageFile);
         if (videoFile) body.video = await fileToRawDataUrl(videoFile);
-        await api('/api/messages', { method: 'POST', body });
-        await renderConversation(root, other.id);
+        await api(useWorshipSend ? '/api/worship/message' : '/api/messages', { method: 'POST', body });
+        await renderConversation(root, other.id, new URLSearchParams(worshipMode ? 'worship=1' : ''));
       } catch (error) {
         errorBox.textContent = error.message;
         errorBox.hidden = false;

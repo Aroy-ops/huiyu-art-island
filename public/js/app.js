@@ -14,7 +14,7 @@ import {
   onboardingLockHtml,
 } from './ui.js';
 import { renderHome } from './views/home.js';
-import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js';
+import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js?v=20261223logincache';
 import { renderWork } from './views/work.js';
 import { renderShorts } from './views/shorts.js';
 import { renderStudio } from './views/studio.js';
@@ -23,7 +23,7 @@ import { renderAdmin } from './views/admin.js';
 import { renderSettings } from './views/settings.js';
 import { renderNotifications } from './views/notifications.js';
 import { renderProfile } from './views/profile.js';
-import { renderMessages, renderConversation } from './views/messages.js';
+import { renderMessages, renderConversation } from './views/messages.js?v=20261223worship';
 import { renderTags, renderTag } from './views/tags.js';
 import { renderWishes } from './views/wishes.js';
 import { renderLeaderboard } from './views/leaderboard.js';
@@ -908,7 +908,7 @@ async function routeView() {
   if (pathname.startsWith('/messages/')) {
     if (!requireLogin(pathname)) return;
     setTitle('私信');
-    await renderConversation(root, decodeURIComponent(pathname.slice('/messages/'.length)));
+    await renderConversation(root, decodeURIComponent(pathname.slice('/messages/'.length)), query);
     return;
   }
   if (pathname === '/wishes') {

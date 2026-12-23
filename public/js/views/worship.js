@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, canFull } from '../store.js';
+import { state, canFull, navigate } from '../store.js';
 import { loadCharacterLines, mountCharacter } from '../characters.js';
 import {
   icon,
@@ -94,7 +94,7 @@ export async function renderWorship(root) {
                 ? '封臣与宰相可以无限递话。'
                 : data.usedToday
                   ? '今天的话已经递满了，明天再来。'
-                  : `今天还可以递 ${3 - (data.usedCount || 0)} 次。`
+                  : `今天还可以递 ${3 - (data.usedCount || 0)} 次。点击 5 次进入与屿主的私信。`
           }</p>
         </div>
       </section>
@@ -118,10 +118,11 @@ export async function renderWorship(root) {
         toast('今天的话已经递满了，明天再来。', 'error');
         return;
       }
-      openWorshipMessage(() => renderWorship(root), {
-        unlimited: data.unlimited,
-        remaining: data.unlimited ? 0 : 3 - (data.usedCount || 0),
-      });
+      if (!data.owner || !data.owner.id) {
+        toast('屿主账号不存在，暂时无法递话。', 'error');
+        return;
+      }
+      navigate(`/messages/${encodeURIComponent(data.owner.id)}?worship=1`);
     });
   }
 }
