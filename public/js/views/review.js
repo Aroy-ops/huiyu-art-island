@@ -425,8 +425,8 @@ export async function renderReview(root, query) {
           title: type === 'formal' ? '确认让 TA 转正？' : '确认加入审核团队？',
           message:
             type === 'formal'
-              ? '通过后，对方会成为正式岛民，可以发布作品。这个操作会记录在日志里。'
-              : '通过后，对方将可以审核作品、打卡与转正申请。请确认你了解 TA 的创作记录。',
+              ? '通过后，对方会成为正式岛民，解锁完整社区功能。这个操作会记录在日志里。'
+              : '通过后，对方将只能审核作品。请确认你了解 TA 的创作记录。',
           confirmText: '确认通过',
         });
         if (!ok) return;

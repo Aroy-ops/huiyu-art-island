@@ -14,12 +14,12 @@ import {
   onboardingLockHtml,
 } from './ui.js';
 import { renderHome } from './views/home.js';
-import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js?v=20261223logincache';
+import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js?v=20261224day1publish';
 import { renderWork } from './views/work.js';
 import { renderShorts } from './views/shorts.js';
-import { renderStudio } from './views/studio.js';
-import { renderReview } from './views/review.js';
-import { renderAdmin } from './views/admin.js';
+import { renderStudio } from './views/studio.js?v=20261224day1publish';
+import { renderReview } from './views/review.js?v=20261224day1publish';
+import { renderAdmin } from './views/admin.js?v=20261224day1publish';
 import { renderSettings } from './views/settings.js';
 import { renderNotifications } from './views/notifications.js';
 import { renderProfile } from './views/profile.js';
@@ -36,7 +36,7 @@ import { renderOcs, renderOcDetail, renderOcEditor } from './views/ocs.js';
 import { renderMoments } from './views/moments.js';
 import { renderLobby } from './views/lobby.js';
 import { renderEvents, renderEvent } from './views/events.js';
-import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js';
+import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js?v=20261224day1publish';
 import { renderBanned } from './views/banned.js';
 import { applyProtection } from './protection.js';
 

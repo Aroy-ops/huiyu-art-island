@@ -175,8 +175,8 @@ function rulesMini() {
 function unlockRoadmap(info) {
   if (!info) return '';
   const steps = [
-    { days: 1, label: '看作品 / 排行', done: info.canView },
-    { days: 2, label: '点赞评论 / 发布作品 / 上传馈赠 / 私信', done: info.canLike && info.canComment && info.canPublish && info.canMessage },
+    { days: 1, label: '看作品 / 排行 / 发布作品', done: info.canView && info.canPublish },
+    { days: 2, label: '点赞评论 / 上传馈赠 / 私信', done: info.canLike && info.canComment && info.canMessage },
     { days: 4, label: '教学 / 活动 / 标签 / 动态 / 人物', done: info.canCommunity },
     { days: 7, label: '全部板块', done: info.canFull },
   ];
@@ -195,11 +195,11 @@ function unlockRoadmap(info) {
           )
           .join('')}
       </div>
-      ${!info.canView ? '<p>聊天大厅登录即可进入，馈赠和愿望池也可以直接查看，并可以许愿、送恩赐和参与抽选。再完成 1 天审核通过的打卡，解锁看作品和排行榜。</p>' : !info.canPublish || !info.canLike || !info.canComment || !info.canMessage ? '<p>已解锁看作品和排行榜；再完成 1 天，解锁点赞评论、发布作品、上传馈赠和私信。</p>' : !info.canCommunity ? '<p>已可点赞评论、发布作品和私信；再完成 2 天，解锁教学、活动、标签、动态、人物。</p>' : !info.canFull ? '<p>已可进入第四天板块；再坚持几天，解锁全部板块。</p>' : '<p>所有功能已解锁。</p>'}
+      ${!info.canView ? '<p>聊天大厅登录即可进入，馈赠和愿望池也可以直接查看，并可以许愿、送恩赐和参与抽选。再完成 1 天审核通过的打卡，解锁看作品、排行榜和发布作品。</p>' : !info.canPublish || !info.canLike || !info.canComment || !info.canMessage ? '<p>已解锁看作品、排行榜和发布作品；再完成 1 天，解锁点赞评论、上传馈赠和私信。</p>' : !info.canCommunity ? '<p>已可发布作品、点赞评论和私信；再完成 2 天，解锁教学、活动、标签、动态、人物。</p>' : !info.canFull ? '<p>已可进入第四天板块；再坚持几天，解锁全部板块。</p>' : '<p>所有功能已解锁。</p>'}
     </div>`;
 }
 
-function pendingView(me, summary, checkins) {
+function pendingView(me, summary, checkins, postsData) {
   const streak = Math.min(summary.streak, summary.daysRequired);
   const formDay = summary.checkedToday ? streak : Math.min(summary.streak + 1, summary.daysRequired);
   const percent = Math.min(100, Math.round((summary.streak / summary.daysRequired) * 100));
@@ -233,6 +233,17 @@ function pendingView(me, summary, checkins) {
         ${unlockRoadmap(state.onboarding)}
 
         ${state.onboarding && state.onboarding.canPublish ? postFormHtml(me) : ''}
+
+        ${
+          postsData && postsData.posts && postsData.posts.length
+            ? `<section class="card">
+                <div class="card-head">
+                  <div><h3>我的作品</h3><p>${postsData.counts?.approved || 0} 幅已公开 · ${postsData.counts?.pending || 0} 幅待审核</p></div>
+                </div>
+                <div class="card-body">${memberWorks(postsData.posts)}</div>
+              </section>`
+            : ''
+        }
 
         ${applicationCard(summary.formalApplication)}
 
@@ -324,7 +335,7 @@ function pendingView(me, summary, checkins) {
 
 function memberWorks(posts, { manage = true } = {}) {
   if (!posts.length) {
-    return emptyBlock('还没有作品', '正式岛民的第一幅作品，会出现在这里，也会出现在画廊。');
+    return emptyBlock('还没有作品', '你的第一幅作品，会出现在这里，也会出现在画廊。');
   }
   return `
     <div class="works-grid">
@@ -613,7 +624,7 @@ export async function renderStudio(root) {
       </div>
       ${
         showRitual
-          ? pendingView(me, ritualSummary, checkins)
+          ? pendingView(me, ritualSummary, checkins, postsData)
           : memberView(me, postsData, checkins, meData, favoritesData, eventsData)
       }
     </div>`;
@@ -651,7 +662,7 @@ export async function renderStudio(root) {
   if (showRitual) {
     root.querySelectorAll('[data-dropzone]').forEach((dropzone) => initDropzone(dropzone));
     const form = root.querySelector('[data-checkin-form]');
-    // 第 2 天起页面还会出现“发布作品”的图片区，必须只取打卡表单自己的两个图片区。
+    // 解锁发布作品后页面还会出现“发布作品”的图片区，必须只取打卡表单自己的两个图片区。
     const dropzones = form ? form.querySelectorAll('[data-dropzone]') : [];
     if (form) {
       const mediumHint = form.querySelector('[data-medium-hint]');
