@@ -50,6 +50,70 @@ function releasedRow(item, canManage) {
     </div>`;
 }
 
+function executionSearchRow(item) {
+  const user = item.user;
+  const active = item.status === 'active';
+  return `
+    <div class="execution-search-result">
+      ${
+        user
+          ? `<a class="execution-search-result__avatar" href="#/u/${escapeHtml(user.id)}" aria-label="查看 ${escapeHtml(user.nickname)} 的主页">${avatarHtml(user, 'avatar--sm')}</a>`
+          : `<span class="execution-search-result__avatar">${avatarHtml({ nickname: '?', hue: 14 }, 'avatar--sm')}</span>`
+      }
+      <div class="execution-search-result__main">
+        <div class="execution-search-result__head">
+          ${
+            user
+              ? `<a class="execution-search-result__name" href="#/u/${escapeHtml(user.id)}">${escapeHtml(user.nickname)}</a>`
+              : '<strong class="execution-search-result__name">未知岛民</strong>'
+          }
+          <span class="execution-search-result__status ${active ? 'is-active' : ''}">${active ? '执行中' : '已解除'}</span>
+        </div>
+        <p class="execution-search-result__reason">${escapeHtml(item.reason)}</p>
+        <div class="execution-search-result__meta">
+          <span>处刑于 ${formatDate(item.executedAt, true)}</span>
+          <span>${active ? `解除于 ${formatDate(item.releaseAt, true)}` : `已解除 ${formatDate(item.releasedAt || item.releaseAt, true)}`}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+function executionSearchResultsHtml(data) {
+  const records = Array.isArray(data.records) ? data.records : [];
+  const users = Array.isArray(data.users) ? data.users : [];
+  return `
+    <div class="execution-search-results__head">
+      <div>
+        <span class="eyebrow">Search results</span>
+        <h2>“${escapeHtml(data.query)}”的搜索结果</h2>
+      </div>
+      <button class="link-btn" type="button" data-clear-search>返回全部记录</button>
+    </div>
+    ${
+      users.length
+        ? `<div class="execution-search-users-wrap">
+            <h3>被处刑的岛民 <span>${users.length}</span></h3>
+            <div class="execution-search-users">
+              ${users
+                .map(
+                  (user) =>
+                    `<a class="execution-search-user" href="#/u/${escapeHtml(user.id)}">${avatarHtml(user, 'avatar--sm')}<span>${escapeHtml(user.nickname)}</span></a>`,
+                )
+                .join('')}
+            </div>
+          </div>`
+        : ''
+    }
+    <div class="execution-search-records">
+      <h3>处刑记录 <span>${records.length}</span></h3>
+      ${
+        records.length
+          ? records.map(executionSearchRow).join('')
+          : `<p class="execution-search-empty">没有找到相关的处刑记录或岛民。</p>`
+      }
+    </div>`;
+}
+
 function openExecutionForm(data, onDone) {
   const options = data.candidates
     .map((user) => `<option value="${user.id}">${escapeHtml(user.nickname)} · @${escapeHtml(user.username || '')}</option>`)
@@ -125,7 +189,14 @@ export async function renderExecutions(root) {
           ${data.canManage ? `<button class="btn btn--cinnabar" type="button" data-new-execution>下达处刑</button>` : ''}
         </div>
       </div>
-      <div class="execution-layout">
+      <form class="execution-search" data-execution-search role="search">
+        <input class="input" type="search" name="q" maxlength="80" autocomplete="off" placeholder="搜索岛民、用户名、处刑原因…" aria-label="搜索处刑记录">
+        <button class="btn btn--ghost btn--small" type="submit">搜索</button>
+        <button class="icon-btn execution-search__clear" type="button" data-execution-search-clear aria-label="清空搜索" hidden>×</button>
+      </form>
+      <div class="execution-search-results" data-execution-search-results hidden></div>
+      <div data-executions-browse>
+        <div class="execution-layout">
         <div class="execution-grid">
           ${
             data.active.length
@@ -142,15 +213,80 @@ export async function renderExecutions(root) {
             <h2>刽子手</h2>
           </div>
         </aside>
-      </div>
+        </div>
       <div class="section-head" style="margin-top:34px"><div><h2>处刑记录</h2></div></div>
       <div class="execution-history">
         ${data.released.length ? data.released.map((item) => releasedRow(item, data.canManage)).join('') : '<p class="faint" style="font-size:11px">还没有已解除的处刑。</p>'}
+      </div>
       </div>
     </div>`;
 
   const executioner = root.querySelector('[data-character="executioner"]');
   if (executioner) mountCharacter(executioner, 'executioner', characters);
+
+  const searchForm = root.querySelector('[data-execution-search]');
+  const searchInput = searchForm?.querySelector('input[name="q"]');
+  const searchResults = root.querySelector('[data-execution-search-results]');
+  const searchClear = root.querySelector('[data-execution-search-clear]');
+  const searchBrowse = root.querySelector('[data-executions-browse]');
+  let searchTimer = null;
+  let searchRequestId = 0;
+  const resetExecutionSearch = (options = {}) => {
+    searchRequestId += 1;
+    clearTimeout(searchTimer);
+    if (searchInput) searchInput.value = '';
+    if (searchResults) {
+      searchResults.hidden = true;
+      searchResults.innerHTML = '';
+    }
+    if (searchClear) searchClear.hidden = true;
+    if (searchBrowse) searchBrowse.hidden = false;
+    if (options.focus) searchInput?.focus();
+  };
+  const runExecutionSearch = async (rawQuery) => {
+    const query = String(rawQuery || '').trim();
+    if (!query) {
+      resetExecutionSearch();
+      return;
+    }
+    const requestId = (searchRequestId += 1);
+    if (searchClear) searchClear.hidden = false;
+    try {
+      const result = await api(`/api/executions/search?q=${encodeURIComponent(query)}`);
+      if (requestId !== searchRequestId || !root.isConnected) return;
+      if (searchResults) {
+        searchResults.innerHTML = executionSearchResultsHtml(result);
+        searchResults.hidden = false;
+      }
+      if (searchBrowse) searchBrowse.hidden = true;
+    } catch (error) {
+      if (requestId !== searchRequestId || !root.isConnected) return;
+      if (searchResults) {
+        searchResults.innerHTML = `<p class="execution-search-empty">${escapeHtml(error.message)}</p>`;
+        searchResults.hidden = false;
+      }
+      if (searchBrowse) searchBrowse.hidden = false;
+    }
+  };
+  searchForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    clearTimeout(searchTimer);
+    runExecutionSearch(searchInput ? searchInput.value : '');
+  });
+  searchInput?.addEventListener('input', () => {
+    const query = searchInput.value.trim();
+    if (searchClear) searchClear.hidden = !query;
+    clearTimeout(searchTimer);
+    if (!query) {
+      resetExecutionSearch();
+      return;
+    }
+    searchTimer = setTimeout(() => runExecutionSearch(query), 300);
+  });
+  searchClear?.addEventListener('click', () => resetExecutionSearch({ focus: true }));
+  searchResults?.addEventListener('click', (event) => {
+    if (event.target.closest('[data-clear-search]')) resetExecutionSearch({ focus: true });
+  });
 
   root.querySelector('[data-new-execution]')?.addEventListener('click', () => openExecutionForm(data, () => renderExecutions(root)));
   root.querySelectorAll('[data-guillotine]').forEach((card) => {
