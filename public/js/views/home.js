@@ -75,9 +75,9 @@ function galleryCard(post, index) {
         <h3 class="gallery-card__title">${escapeHtml(post.title)}</h3>
         <div class="gallery-card__meta">
           ${avatarHtml(post.author, 'avatar--sm')}
-          <span>${escapeHtml(post.author.nickname)}</span>
+          <span class="gallery-card__author-name">${escapeHtml(post.author.nickname)}</span>
           <span class="dot"></span>
-          <span>${formatDate(post.createdAt)}</span>
+          <span class="gallery-card__date">${formatDate(post.createdAt)}</span>
         </div>
         ${post.description ? `<p class="gallery-card__excerpt">${escapeHtml(truncate(post.description, 70))}</p>` : ''}
       </div>

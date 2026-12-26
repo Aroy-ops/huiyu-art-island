@@ -28,7 +28,10 @@ function profileGrid(posts) {
             </div>
             <div class="work-tile__body">
               <div class="work-tile__title">${escapeHtml(post.title)}</div>
-              <div class="work-tile__meta"><span>${formatDate(post.createdAt)}</span></div>
+              <div class="work-tile__meta work-tile__meta--author">
+                ${avatarHtml(post.author, 'avatar--sm')}
+                <span class="work-tile__author-name">${escapeHtml(post.author.nickname)}</span>
+              </div>
             </div>
           </a>`,
       )

@@ -13,7 +13,7 @@ import {
   openAnnouncementDialog,
   onboardingLockHtml,
 } from './ui.js';
-import { renderHome } from './views/home.js';
+import { renderHome } from './views/home.js?v=20261226taupe';
 import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js?v=20261224day1publish';
 import { renderWork } from './views/work.js?v=20261226worknine2';
 import { renderShorts } from './views/shorts.js';
@@ -22,9 +22,9 @@ import { renderReview } from './views/review.js?v=20261224day1publish';
 import { renderAdmin } from './views/admin.js?v=20261226announce';
 import { renderSettings } from './views/settings.js';
 import { renderNotifications } from './views/notifications.js';
-import { renderProfile } from './views/profile.js?v=20261226worknine2';
+import { renderProfile } from './views/profile.js?v=20261226taupe';
 import { renderMessages, renderConversation } from './views/messages.js?v=20261226deletefx';
-import { renderTags, renderTag } from './views/tags.js';
+import { renderTags, renderTag } from './views/tags.js?v=20261226taupe';
 import { renderWishes } from './views/wishes.js';
 import { renderLeaderboard } from './views/leaderboard.js';
 import { renderTeaching } from './views/teaching.js';

@@ -9,6 +9,7 @@ import {
   openModal,
   setBusy,
   onboardingLockHtml,
+  avatarHtml,
 } from '../ui.js';
 
 function createTagModal(onCreated) {
@@ -147,7 +148,7 @@ export async function renderTag(root, name) {
                 (post) => `
                   <a class="gallery-card" href="#/work/${escapeHtml(post.id)}">
                     <div class="gallery-card__media"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy"></div>
-                    <div class="gallery-card__body"><h3 class="gallery-card__title">${escapeHtml(post.title)}</h3><div class="gallery-card__meta"><span>${escapeHtml(post.author.nickname)}</span></div></div>
+                    <div class="gallery-card__body"><h3 class="gallery-card__title">${escapeHtml(post.title)}</h3><div class="gallery-card__meta">${avatarHtml(post.author, 'avatar--sm')}<span class="gallery-card__author-name">${escapeHtml(post.author.nickname)}</span></div></div>
                   </a>`,
               )
               .join('')}</div>`
