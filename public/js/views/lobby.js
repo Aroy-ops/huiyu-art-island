@@ -37,7 +37,8 @@ export async function renderLobby(root) {
   try {
     data = await api('/api/lobby');
   } catch (error) {
-    root.innerHTML = `<div class="page container">${emptyBlock('大厅暂时打不开', error.message)}</div>`;
+    root.innerHTML = `<div class="page container">${emptyBlock('大厅暂时打不开', error.message, '<button class="btn btn--ghost btn--small" type="button" data-lobby-retry>重新打开大厅</button>')}</div>`;
+    root.querySelector('[data-lobby-retry]')?.addEventListener('click', () => renderLobby(root));
     return;
   }
   if (!root.isConnected) return;
@@ -72,6 +73,7 @@ export async function renderLobby(root) {
   let pressTimer = null;
   let pressStart = null;
   let pressId = null;
+  let timer = null;
   const clearPress = () => {
     if (pressTimer) window.clearTimeout(pressTimer);
     pressTimer = null;
@@ -88,6 +90,10 @@ export async function renderLobby(root) {
   document.addEventListener('pointercancel', onPointerUp);
   const cleanup = () => {
     clearPress();
+    if (timer) {
+      window.clearInterval(timer);
+      timer = null;
+    }
     document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerup', onPointerUp);
     document.removeEventListener('pointercancel', onPointerUp);
@@ -191,30 +197,33 @@ export async function renderLobby(root) {
   });
 
   let refreshing = false;
-  const timer = window.setInterval(async () => {
-    if (!root.isConnected || refreshing) {
-      window.clearInterval(timer);
+  timer = window.setInterval(async () => {
+    if (!root.isConnected || !messages || !messages.isConnected) {
       cleanup();
       return;
     }
+    if (refreshing) return;
     if (document.hidden) return;
     refreshing = true;
     try {
       const nearBottom =
         !messages || messages.scrollHeight - messages.scrollTop - messages.clientHeight < 80;
       const next = await api('/api/lobby');
-      currentMessages = next.messages || [];
+      const nextMessages = Array.isArray(next.messages) ? next.messages : [];
+      const signature = (list) => list.map((item) => `${item.id}:${item.content || ''}:${item.image || ''}`).join('|');
+      const changed = signature(currentMessages) !== signature(nextMessages);
+      currentMessages = nextMessages;
       markLobbyReadInUi();
       clearPress();
-      if (messages) {
-        messages.innerHTML = next.messages.length
-          ? next.messages.map(messageHtml).join('')
+      if (messages && changed) {
+        messages.innerHTML = nextMessages.length
+          ? nextMessages.map(messageHtml).join('')
           : emptyBlock('大厅还没有人说话', '说第一句话吧。', '', 'lobby');
         restoreDeleteTrigger();
         if (nearBottom) scrollBottom();
       }
     } catch {
-      window.clearInterval(timer);
+      /* 临时网络或服务器错误：保留当前大厅内容，下个轮询周期继续尝试。 */
     } finally {
       refreshing = false;
     }

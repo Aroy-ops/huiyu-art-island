@@ -34,7 +34,7 @@ import { renderExecutions } from './views/executions.js?v=20261226fastwebp';
 import { renderWorship } from './views/worship.js?v=20261226fastwebp';
 import { renderOcs, renderOcDetail, renderOcEditor } from './views/ocs.js?v=20261226deletefx';
 import { renderMoments, renderMomentDetail } from './views/moments.js?v=20261226worknine';
-import { renderLobby } from './views/lobby.js?v=20261226deletefx';
+import { renderLobby } from './views/lobby.js?v=20261226lobbyfix';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js?v=20261224day1publish';
 import { renderBanned } from './views/banned.js';
