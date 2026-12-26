@@ -111,11 +111,11 @@ function historyHtml(checkins) {
             <div class="history-item">
               <div class="history-thumbs">
                 <div class="history-thumb" data-lightbox="${escapeHtml(item.image)}" data-lightbox-alt="第 ${item.seq} 天">
-                  <img src="${escapeHtml(item.image)}" alt="第 ${item.seq} 天打卡" loading="lazy">
+                  <img src="${escapeHtml(item.thumb || item.image)}" alt="第 ${item.seq} 天打卡" loading="lazy" decoding="async">
                 </div>
                 ${
                   item.processImage
-                    ? `<div class="history-thumb history-thumb--process" data-lightbox="${escapeHtml(item.processImage)}" data-lightbox-alt="第 ${item.seq} 天过程图"><img src="${escapeHtml(item.processImage)}" alt="过程图" loading="lazy"><span>过程</span></div>`
+                    ? `<div class="history-thumb history-thumb--process" data-lightbox="${escapeHtml(item.processImage)}" data-lightbox-alt="第 ${item.seq} 天过程图"><img src="${escapeHtml(item.processThumb || item.processImage)}" alt="过程图" loading="lazy" decoding="async"><span>过程</span></div>`
                     : ''
                 }
                 ${item.processVideo ? `<div class="history-thumb history-thumb--process-video"><video src="${escapeHtml(item.processVideo)}" controls playsinline preload="metadata"></video><span>过程视频</span></div>` : ''}
@@ -633,7 +633,7 @@ export async function renderStudio(root) {
   }
 
   if (showRitual) {
-    root.querySelectorAll('[data-dropzone]').forEach((dropzone) => initDropzone(dropzone));
+    root.querySelectorAll('[data-dropzone]').forEach((dropzone) => initDropzone(dropzone, { thumb: true, maxEdge: 1600, quality: 0.84 }));
     const form = root.querySelector('[data-checkin-form]');
     // 解锁发布作品后页面还会出现“发布作品”的图片区，必须只取打卡表单自己的两个图片区。
     const dropzones = form ? form.querySelectorAll('[data-dropzone]') : [];
@@ -658,6 +658,8 @@ export async function renderStudio(root) {
         const medium = form.querySelector('input[name="medium"]:checked').value;
         const image = getDropzoneValue(dropzones[0]);
         const processImage = getDropzoneValue(dropzones[1]);
+        const thumb = dropzones[0]?.dataset.thumb || '';
+        const processThumb = dropzones[1]?.dataset.thumb || '';
         const processVideoFile = form.querySelector('input[name="processVideo"]')?.files?.[0] || null;
         if (!image) {
           showFormError(form, '请先上传今天的绘画记录。');
@@ -674,7 +676,7 @@ export async function renderStudio(root) {
           const processVideo = processVideoFile ? await fileToRawDataUrl(processVideoFile) : '';
           const data = await api('/api/checkins', {
             method: 'POST',
-            body: { image, processImage, processVideo, medium, note: form.note.value.trim() },
+            body: { image, thumb, processImage, processThumb, processVideo, medium, note: form.note.value.trim() },
           });
           toast(data.message || '打卡已提交。', 'success');
           window.Huiyu?.refreshShell?.();

@@ -374,7 +374,7 @@ export function dropzoneMarkup({ label = '上传绘画记录', hint = 'JPG / PNG
     </div>`;
 }
 
-export function initDropzone(root, { onChange = null } = {}) {
+export function initDropzone(root, { onChange = null, thumb = false, maxEdge = 1800, quality = 0.88 } = {}) {
   if (!root || root.dataset.ready === '1') return;
   root.dataset.ready = '1';
   const input = root.querySelector('input[type="file"]');
@@ -391,8 +391,17 @@ export function initDropzone(root, { onChange = null } = {}) {
     if (!file) return;
     setBusy(true);
     try {
-      const dataUrl = await fileToDataUrl(file);
+      const dataUrl = await fileToDataUrl(file, { maxEdge, quality });
       root.dataset.value = dataUrl;
+      if (thumb) {
+        try {
+          root.dataset.thumb = await imageDataUrlToThumb(dataUrl);
+        } catch {
+          delete root.dataset.thumb;
+        }
+      } else {
+        delete root.dataset.thumb;
+      }
       previewImg.src = dataUrl;
       preview.hidden = false;
       root.classList.add('has-image');
@@ -550,7 +559,7 @@ export async function videoFileToCoverDataUrl(file, second = 1) {
   }
 }
 
-export async function fileToDataUrl(file) {
+export async function fileToDataUrl(file, { maxEdge = 1800, quality = 0.88 } = {}) {
   if (!file.type.startsWith('image/')) throw new Error('请选择图片文件。');
   if (file.size > 25 * 1024 * 1024) throw new Error('原图不能超过 25MB，请压缩后再上传。');
   if (file.size < 1.2 * 1024 * 1024 && file.size > 0) {
@@ -560,7 +569,7 @@ export async function fileToDataUrl(file) {
   const url = URL.createObjectURL(file);
   try {
     const image = await loadImage(url);
-    const max = 1800;
+    const max = maxEdge;
     const scale = Math.min(1, max / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height));
     const width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale));
     const height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale));
@@ -572,10 +581,27 @@ export async function fileToDataUrl(file) {
     context.fillRect(0, 0, width, height);
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, 0, 0, width, height);
-    return canvas.toDataURL('image/jpeg', 0.88);
+    return canvas.toDataURL('image/jpeg', quality);
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+export async function imageDataUrlToThumb(dataUrl, { maxEdge = 420, quality = 0.75 } = {}) {
+  const image = await loadImage(dataUrl);
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
+  const scale = Math.min(1, maxEdge / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) return dataUrl;
+  context.fillStyle = '#0c0c0f';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', quality);
 }
 
 function readAsDataUrl(file) {

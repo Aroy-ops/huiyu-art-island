@@ -17,7 +17,7 @@ import { renderHome } from './views/home.js?v=20261226fastwebp';
 import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js?v=20261226loginfix';
 import { renderWork } from './views/work.js?v=20261226worknine2';
 import { renderShorts } from './views/shorts.js';
-import { renderStudio } from './views/studio.js?v=20261226fastwebp';
+import { renderStudio } from './views/studio.js?v=20261226checkinthumb';
 import { renderReview } from './views/review.js?v=20261224day1publish';
 import { renderAdmin } from './views/admin.js?v=20261226announce';
 import { renderSettings } from './views/settings.js';
