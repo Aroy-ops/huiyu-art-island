@@ -3,6 +3,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const config = require('./lib/config');
 const { getStore } = require('./lib/store');
 const { registerRoutes } = require('./lib/routes');
@@ -45,6 +46,8 @@ const SECURITY_HEADERS = {
 };
 
 const store = getStore();
+const compressedStaticCache = new Map();
+const COMPRESSIBLE_EXTENSIONS = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.txt', '.xml', '.webmanifest']);
 
 function safeJoin(base, requestPath) {
   const decoded = decodeURIComponent(requestPath);
@@ -63,13 +66,17 @@ function serveFile(req, res, filePath, { immutable = false } = {}) {
   if (!stat.isFile()) return false;
   const ext = path.extname(filePath).toLowerCase();
   const type = MIME[ext] || 'application/octet-stream';
+  const hasVersionQuery = /[?&]v=[^&]+/.test(String(req.url || ''));
+  const cacheImmutable = immutable || (hasVersionQuery && ext !== '.html');
   const baseHeaders = {
     ...SECURITY_HEADERS,
     'Content-Type': type,
-    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'Cache-Control': cacheImmutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'Last-Modified': stat.mtime.toUTCString(),
     'Accept-Ranges': 'bytes',
   };
+  const canCompress = COMPRESSIBLE_EXTENSIONS.has(ext) && stat.size > 1024;
+  if (canCompress) baseHeaders.Vary = 'Accept-Encoding';
   const rangeHeader = req.headers.range;
   if (rangeHeader) {
     const match = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim());
@@ -103,6 +110,26 @@ function serveFile(req, res, filePath, { immutable = false } = {}) {
       return true;
     }
     fs.createReadStream(filePath, { start, end }).pipe(res);
+    return true;
+  }
+  if (canCompress && /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''))) {
+    const cacheKey = `${filePath}:${stat.mtimeMs}:${stat.size}`;
+    let compressed = compressedStaticCache.get(cacheKey);
+    if (!compressed) {
+      compressed = zlib.gzipSync(fs.readFileSync(filePath), { level: 6 });
+      if (compressedStaticCache.size >= 80) compressedStaticCache.clear();
+      compressedStaticCache.set(cacheKey, compressed);
+    }
+    res.writeHead(200, {
+      ...baseHeaders,
+      'Content-Encoding': 'gzip',
+      'Content-Length': compressed.length,
+    });
+    if (req.method === 'HEAD') {
+      res.end();
+      return true;
+    }
+    res.end(compressed);
     return true;
   }
   res.writeHead(200, { ...baseHeaders, 'Content-Length': stat.size });
