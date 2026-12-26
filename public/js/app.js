@@ -30,7 +30,7 @@ import { renderLeaderboard } from './views/leaderboard.js';
 import { renderTeaching } from './views/teaching.js';
 import { renderJobs } from './views/jobs.js';
 import { renderBestowals, renderBestowalDetail } from './views/bestowals.js?v=20261226deletefx';
-import { renderExecutions } from './views/executions.js?v=20261226execsearch';
+import { renderExecutions } from './views/executions.js?v=20261226guillotinefix2';
 import { renderWorship } from './views/worship.js?v=20261223worshiptouch';
 import { renderOcs, renderOcDetail, renderOcEditor } from './views/ocs.js?v=20261226deletefx';
 import { renderMoments, renderMomentDetail } from './views/moments.js?v=20261226worknine';

@@ -20640,3 +20640,15 @@ a.execution-search-result__name:hover {
     font-size: 16px;
   }
 }
+
+.execution-card.is-executing .guillotine__blade {
+  will-change: transform;
+}
+
+.execution-card.is-executing .guillotine__rope {
+  will-change: height;
+}
+
+.execution-card.is-executing .guillotine__head {
+  will-change: transform;
+}

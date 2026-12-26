@@ -290,12 +290,15 @@ export async function renderExecutions(root) {
 
   root.querySelector('[data-new-execution]')?.addEventListener('click', () => openExecutionForm(data, () => renderExecutions(root)));
   root.querySelectorAll('[data-guillotine]').forEach((card) => {
+    let animationTimer = null;
     card.addEventListener('click', () => {
-      card.classList.remove('is-executing');
-      // 强制重排，让连续点击也能重新播放
-      void card.offsetWidth;
+      // 动画进行中忽略重复点击，保证一次点击能完整播放。
+      if (card.classList.contains('is-executing')) return;
       card.classList.add('is-executing');
-      setTimeout(() => card.classList.remove('is-executing'), 1100);
+      animationTimer = window.setTimeout(() => {
+        card.classList.remove('is-executing');
+        animationTimer = null;
+      }, 1100);
     });
   });
   root.querySelectorAll('[data-delete-execution]').forEach((button) => {
