@@ -24,7 +24,7 @@ function profileGrid(posts) {
         (post) => `
           <a class="work-tile" href="${post.mediaType === 'video' ? '#/shorts/' : '#/work/'}${escapeHtml(post.id)}">
             <div class="work-tile__media" style="aspect-ratio:3/4">
-              <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy">
+              <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy" decoding="async">
             </div>
             <div class="work-tile__body">
               <div class="work-tile__title">${escapeHtml(post.title)}</div>

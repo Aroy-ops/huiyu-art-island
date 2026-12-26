@@ -6912,7 +6912,7 @@ body {
   padding: 86px 0 70px;
   background:
     linear-gradient(90deg, rgba(31, 31, 37, 0.98) 0%, rgba(31, 31, 37, 0.82) 46%, rgba(31, 31, 37, 0.2) 78%, rgba(31, 31, 37, 0.45) 100%),
-    url("/hero-lighthouse.png") right bottom / contain no-repeat,
+    url("/hero-lighthouse.webp?v=20261226webp") right bottom / contain no-repeat,
     radial-gradient(800px 560px at 78% 46%, rgba(194, 163, 110, 0.12), transparent 70%),
     #202127;
 }
@@ -7098,7 +7098,7 @@ body {
     padding: 58px 0 44px;
     background:
       linear-gradient(180deg, rgba(31, 31, 37, 0.96) 0%, rgba(31, 31, 37, 0.7) 60%, rgba(31, 31, 37, 0.96) 100%),
-      url("/hero-lighthouse.png") right bottom / 80% auto no-repeat,
+      url("/hero-lighthouse.webp?v=20261226webp") right bottom / 80% auto no-repeat,
       #202127;
   }
 
@@ -7157,7 +7157,7 @@ body {
   padding: 92px 0 76px;
   background:
     linear-gradient(90deg, #050506 0%, #050506 43%, rgba(5, 5, 6, 0.9) 58%, rgba(5, 5, 6, 0.18) 82%, rgba(5, 5, 6, 0.38) 100%),
-    url("/hero-lighthouse-outline.png") right bottom / 64% auto no-repeat,
+    url("/hero-lighthouse-outline.webp?v=20261226webp") right bottom / 64% auto no-repeat,
     radial-gradient(720px 520px at 82% 38%, rgba(207, 197, 179, 0.07), transparent 70%),
     #050506;
 }
@@ -7302,7 +7302,7 @@ body {
   .hero {
     background:
       linear-gradient(180deg, #050506 0%, rgba(5, 5, 6, 0.82) 55%, #050506 100%),
-      url("/hero-lighthouse-outline.png") right bottom / 92% auto no-repeat,
+      url("/hero-lighthouse-outline.webp?v=20261226webp") right bottom / 92% auto no-repeat,
       #050506;
   }
 }
@@ -7333,7 +7333,7 @@ body {
   bottom: 0;
   width: 64%;
   height: 100%;
-  background: url("/hero-lighthouse-silhouette.png") right bottom / contain no-repeat;
+  background: url("/hero-lighthouse-silhouette.webp?v=20261226webp") right bottom / contain no-repeat;
   opacity: 0.16;
   pointer-events: none;
   z-index: 0;
@@ -10016,7 +10016,7 @@ body {
 .hero::before {
   opacity: 0.16;
   filter: none;
-  background: url("/hero-lighthouse-silhouette.png") right bottom / contain no-repeat;
+  background: url("/hero-lighthouse-silhouette.webp?v=20261226webp") right bottom / contain no-repeat;
 }
 
 .hero::after {

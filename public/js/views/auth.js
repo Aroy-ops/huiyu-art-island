@@ -38,12 +38,12 @@ export async function renderLogin(root, query) {
           <form class="auth-form" data-login-form novalidate>
             <div class="field">
               <label for="login-username">账号</label>
-              <input class="input" id="login-username" name="username" type="text" autocomplete="username" placeholder="注册时的唯一账号" maxlength="64" required>
+              <input class="input" id="login-username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="注册时的唯一账号" maxlength="64" required>
             </div>
             <div class="field">
               <label for="login-password">密码</label>
               <div class="password-wrap">
-                <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="输入密码" required>
+                <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="输入密码" required>
                 <button class="password-toggle" type="button" data-password-toggle aria-label="显示密码" aria-pressed="false">${icon('eye')}</button>
               </div>
             </div>
@@ -69,7 +69,7 @@ export async function renderLogin(root, query) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     showFormError(form, '');
-    const username = form.username.value.trim().toLowerCase();
+    const username = form.username.value.trim().normalize('NFKC').toLowerCase();
     const password = form.password.value;
     if (!username) {
       showFormError(form, '请输入账号。');

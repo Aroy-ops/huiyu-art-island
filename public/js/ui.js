@@ -458,6 +458,98 @@ export function fileToRawDataUrl(file) {
   });
 }
 
+export async function videoFileToCoverDataUrl(file, second = 1) {
+  if (!file || !String(file.type || '').startsWith('video/')) return '';
+  const url = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.setAttribute('muted', '');
+  video.setAttribute('playsinline', '');
+  video.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+  document.body.appendChild(video);
+  try {
+    const dataUrl = await new Promise((resolve) => {
+      let settled = false;
+      let timer = null;
+      const finish = (value = '') => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      };
+      const capture = () => {
+        if (settled) return;
+        try {
+          const width = video.videoWidth;
+          const height = video.videoHeight;
+          if (!width || !height) return finish('');
+          const max = 1600;
+          const scale = Math.min(1, max / Math.max(width, height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(width * scale));
+          canvas.height = Math.max(1, Math.round(height * scale));
+          const context = canvas.getContext('2d');
+          if (!context) return finish('');
+          context.fillStyle = '#0c0c0f';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+          finish(canvas.toDataURL('image/jpeg', 0.86));
+        } catch {
+          finish('');
+        }
+      };
+      let started = false;
+      const seekAndCapture = () => {
+        if (settled || started) return;
+        started = true;
+        const duration = Number.isFinite(video.duration) ? video.duration : second;
+        const target = duration > second ? second : Math.max(0, duration / 2);
+        if (Math.abs(video.currentTime - target) < 0.04) {
+          requestAnimationFrame(capture);
+          return;
+        }
+        let captured = false;
+        video.addEventListener(
+          'seeked',
+          () => {
+            if (captured) return;
+            captured = true;
+            requestAnimationFrame(capture);
+          },
+          { once: true },
+        );
+        try {
+          video.currentTime = target;
+        } catch {
+          finish('');
+          return;
+        }
+        // 某些手机浏览器不会对本地视频触发 seeked，稍后直接截取当前帧。
+        window.setTimeout(() => {
+          if (!captured) {
+            captured = true;
+            capture();
+          }
+        }, 1800);
+      };
+      timer = window.setTimeout(() => finish(''), 8000);
+      video.addEventListener('loadeddata', seekAndCapture, { once: true });
+      video.addEventListener('error', () => finish(''), { once: true });
+      video.src = url;
+      video.load();
+      window.setTimeout(() => {
+        if (!settled && video.readyState >= 2) seekAndCapture();
+      }, 1200);
+    });
+    return dataUrl;
+  } finally {
+    video.remove();
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function fileToDataUrl(file) {
   if (!file.type.startsWith('image/')) throw new Error('请选择图片文件。');
   if (file.size > 25 * 1024 * 1024) throw new Error('原图不能超过 25MB，请压缩后再上传。');

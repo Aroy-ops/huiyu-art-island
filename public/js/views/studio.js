@@ -19,6 +19,7 @@ import {
   getDropzoneValue,
   fileToRawDataUrl,
   fileToDataUrl,
+  videoFileToCoverDataUrl,
   lightbox,
   loadingBlock,
   emptyBlock,
@@ -222,7 +223,7 @@ function pendingView(me, summary, checkins, postsData) {
 
         <section class="card guard-character-card">
           <div class="guard-scene" data-character="guard" data-total="${summary.total}">
-            <img src="/guard.png?v=4" alt="守卫">
+            <img src="/guard.webp?v=4" alt="守卫" loading="lazy" decoding="async">
           </div>
           <div class="guard-character-copy">
             <span class="eyebrow">The gatekeeper</span>
@@ -442,9 +443,10 @@ function postFormHtml(me) {
                 <label class="post-images-add" title="添加作品图片（最多 9 张）" aria-label="添加作品图片">${icon('plus')}<input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
                 <div class="moment-draft-images post-images-preview" data-post-images-preview hidden></div>
               </div>
+              <p class="field-hint" data-video-cover-hint hidden>不添加封面时，默认取视频第 1 秒作为封面。</p>
             </div>
             <div class="painter-scene" data-character="painter">
-              <img src="/painter.png?v=4" alt="作品管理员">
+              <img src="/painter.webp?v=4" alt="作品管理员" loading="lazy" decoding="async">
             </div>
           </div>
           <div class="checkin-aside">
@@ -741,6 +743,7 @@ export async function renderStudio(root) {
     const mediaRadios = postForm.querySelectorAll('input[name="mediaType"]');
     const imageZone = postForm.querySelector('[data-post-image-zone]');
     const imageLabel = postForm.querySelector('[data-post-image-label]');
+    const videoCoverHint = postForm.querySelector('[data-video-cover-hint]');
     const videoZone = postForm.querySelector('.post-video-upload');
     const videoInput = postForm.querySelector('input[name="video"]');
     const syncMedia = () => {
@@ -748,6 +751,7 @@ export async function renderStudio(root) {
       const hasVideo = Boolean(videoInput && videoInput.files && videoInput.files[0]);
       if (imageZone) imageZone.hidden = mediaType === 'video' && !hasVideo;
       if (imageLabel) imageLabel.textContent = mediaType === 'video' ? '视频封面（选填）' : '作品图片（最多 9 张）';
+      if (videoCoverHint) videoCoverHint.hidden = mediaType !== 'video';
       if (videoZone) videoZone.hidden = mediaType !== 'video';
       if (videoInput) videoInput.required = mediaType === 'video';
     };
@@ -825,6 +829,11 @@ export async function renderStudio(root) {
           image = images[0] || '';
         } else if (imageFiles.length) {
           image = await fileToDataUrl(imageFiles[0]);
+        } else if (mediaType === 'video') {
+          image = await videoFileToCoverDataUrl(videoFile, 1);
+          if (!image) {
+            throw new Error('暂时无法自动生成视频封面，请手动选择一张封面后再发布。');
+          }
         }
         const created = await api('/api/posts', {
           method: 'POST',

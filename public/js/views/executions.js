@@ -21,9 +21,9 @@ function guillotineHtml(item, canManage) {
     <article class="execution-card" data-guillotine>
       <div class="guillotine" aria-hidden="true">
         <div class="guillotine__head">${user ? avatarHtml(user, 'avatar--lg') : ''}</div>
-        <img class="guillotine__frame" src="/guillotine-frame.png" alt="">
+        <img class="guillotine__frame" src="/guillotine-frame.webp?v=20261226webp" alt="">
         <span class="guillotine__rope"></span>
-        <img class="guillotine__blade" src="/guillotine-blade.png" alt="">
+        <img class="guillotine__blade" src="/guillotine-blade.webp?v=20261226webp" alt="">
       </div>
       <div class="execution-info">
         <div class="execution-head">
@@ -206,7 +206,7 @@ export async function renderExecutions(root) {
         </div>
         <aside class="executioner-stage">
           <div class="executioner-figure" data-character="executioner">
-            <img src="/executioner.png?v=1" alt="刽子手">
+            <img src="/executioner.webp?v=1" alt="刽子手" loading="lazy" decoding="async">
           </div>
           <div class="executioner-caption">
             <span class="eyebrow">Executioner</span>

@@ -489,7 +489,7 @@ export async function renderWishes(root, query = new URLSearchParams()) {
         </section>
         <aside class="wish-aside">
           <figure class="wish-priest-outside" data-character="priest">
-            <img src="/priest.png?v=4" alt="神父">
+            <img src="/priest.webp?v=4" alt="神父" loading="lazy" decoding="async">
           </figure>
         </aside>
       </div>

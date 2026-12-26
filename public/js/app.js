@@ -13,25 +13,25 @@ import {
   openAnnouncementDialog,
   onboardingLockHtml,
 } from './ui.js';
-import { renderHome } from './views/home.js?v=20261226taupe';
-import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js?v=20261224day1publish';
+import { renderHome } from './views/home.js?v=20261226fastwebp';
+import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js?v=20261226loginfix';
 import { renderWork } from './views/work.js?v=20261226worknine2';
 import { renderShorts } from './views/shorts.js';
-import { renderStudio } from './views/studio.js?v=20261226worknine2';
+import { renderStudio } from './views/studio.js?v=20261226fastwebp';
 import { renderReview } from './views/review.js?v=20261224day1publish';
 import { renderAdmin } from './views/admin.js?v=20261226announce';
 import { renderSettings } from './views/settings.js';
 import { renderNotifications } from './views/notifications.js';
-import { renderProfile } from './views/profile.js?v=20261226taupe';
+import { renderProfile } from './views/profile.js?v=20261226fastwebp';
 import { renderMessages, renderConversation } from './views/messages.js?v=20261226deletefx';
-import { renderTags, renderTag } from './views/tags.js?v=20261226taupe';
-import { renderWishes } from './views/wishes.js';
+import { renderTags, renderTag } from './views/tags.js?v=20261226fastwebp';
+import { renderWishes } from './views/wishes.js?v=20261226fastwebp';
 import { renderLeaderboard } from './views/leaderboard.js';
 import { renderTeaching } from './views/teaching.js';
 import { renderJobs } from './views/jobs.js';
 import { renderBestowals, renderBestowalDetail } from './views/bestowals.js?v=20261226deletefx';
-import { renderExecutions } from './views/executions.js?v=20261226guillotinefix2';
-import { renderWorship } from './views/worship.js?v=20261223worshiptouch';
+import { renderExecutions } from './views/executions.js?v=20261226fastwebp';
+import { renderWorship } from './views/worship.js?v=20261226fastwebp';
 import { renderOcs, renderOcDetail, renderOcEditor } from './views/ocs.js?v=20261226deletefx';
 import { renderMoments, renderMomentDetail } from './views/moments.js?v=20261226worknine';
 import { renderLobby } from './views/lobby.js?v=20261226deletefx';
@@ -392,13 +392,11 @@ async function maybeShowAnnouncement() {
   }
   const announcement = data && data.announcement;
   if (!announcement) return null;
-  const localKey = `chuyu_announcement_${announcement.id}`;
-  if (!state.me) {
-    try {
-      if (localStorage.getItem(localKey)) return null;
-    } catch {
-      /* 无痕模式无法写入，本次仍然展示 */
-    }
+  const localKey = `chuyu_announcement_${announcement.id}_${state.me ? state.me.id : 'guest'}`;
+  try {
+    if (localStorage.getItem(localKey)) return null;
+  } catch {
+    /* 无痕模式无法读取，本次仍然展示 */
   }
   return openAnnouncementDialog({
     title: announcement.title,
@@ -406,13 +404,12 @@ async function maybeShowAnnouncement() {
     content: announcement.content,
     confirmText: '我已知晓',
     async onConfirm() {
-      if (!state.me) {
-        try {
-          localStorage.setItem(localKey, new Date().toISOString());
-        } catch {
-          /* ignore */
-        }
-      } else {
+      try {
+        localStorage.setItem(localKey, new Date().toISOString());
+      } catch {
+        /* ignore */
+      }
+      if (state.me) {
         try {
           await api(`/api/announcements/${encodeURIComponent(announcement.id)}/dismiss`, { method: 'POST' });
         } catch {

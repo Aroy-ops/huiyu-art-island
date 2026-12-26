@@ -67,7 +67,7 @@ function galleryCard(post, index) {
   return `
     <a class="gallery-card ${isVideo ? 'is-video' : ''}" href="${isVideo ? '#/shorts/' : '#/work/'}${escapeHtml(post.id)}" style="--i:${index}">
       <div class="gallery-card__media">
-        <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="${index < 4 ? 'eager' : 'lazy'}">
+        <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="${index < 4 ? 'eager' : 'lazy'}" decoding="async">
         ${isVideo ? '<span class="gallery-video-badge">▶</span>' : ''}
         <span class="gallery-card__cat">${categoryName(post.category)}</span>
       </div>
