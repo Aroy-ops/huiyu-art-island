@@ -183,6 +183,60 @@ function serveStatic(req, res, pathname) {
   return false;
 }
 
+
+function backupTarHeader(name, size, mtimeMs) {
+  const header = Buffer.alloc(512, 0);
+  const put = (value, offset, length) => {
+    const bytes = Buffer.from(String(value), 'utf8');
+    bytes.copy(header, offset, 0, Math.min(length, bytes.length));
+  };
+  put(name, 0, 100);
+  put('0000644\0', 100, 8);
+  put('0000000\0', 108, 8);
+  put('0000000\0', 116, 8);
+  put(size.toString(8).padStart(11, '0') + '\0', 124, 12);
+  put(Math.floor(mtimeMs / 1000).toString(8).padStart(11, '0') + '\0', 136, 12);
+  header.fill(32, 148, 156);
+  put('0', 156, 1);
+  put('ustar\0', 257, 6);
+  put('00', 263, 2);
+  let checksum = 0;
+  for (let i = 0; i < 512; i += 1) checksum += header[i];
+  put(checksum.toString(8).padStart(6, '0') + '\0 ', 148, 8);
+  return header;
+}
+
+async function writeBackupArchive(gzip) {
+  const files = [];
+  const walk = (dir, relative = '') => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.includes('.tmp-')) continue;
+      const full = path.join(dir, entry.name);
+      const rel = relative ? relative + '/' + entry.name : entry.name;
+      if (entry.isDirectory()) walk(full, rel);
+      else if (entry.isFile()) files.push({ full, rel });
+    }
+  };
+  walk(config.dataDir);
+  const write = (chunk) => new Promise((resolve) => {
+    if (gzip.write(chunk)) resolve();
+    else gzip.once('drain', resolve);
+  });
+  const zero = Buffer.alloc(512, 0);
+  for (const file of files) {
+    const stat = fs.statSync(file.full);
+    await write(backupTarHeader(file.rel, stat.size, stat.mtimeMs));
+    if (stat.size > 0) {
+      for await (const chunk of fs.createReadStream(file.full)) await write(chunk);
+    }
+    const padding = (512 - (stat.size % 512)) % 512;
+    if (padding) await write(zero.subarray(0, padding));
+  }
+  await write(zero);
+  await write(zero);
+  gzip.end();
+}
+
 function parseUrl(req) {
   try {
     return new URL(req.url, `http://${req.headers.host || 'localhost'}`);
@@ -202,6 +256,36 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/health') {
     sendJson(res, 200, { ok: true, time: nowIso(), stats: publicStats(store) });
+    return;
+  }
+
+  if (pathname === '/api/backup/export' && req.method === 'GET') {
+    const expectedToken = String(process.env.HUIYU_BACKUP_TOKEN || '');
+    const providedToken = String(url.searchParams.get('token') || '');
+    if (!expectedToken || !providedToken || providedToken !== expectedToken) {
+      sendJson(res, expectedToken ? 403 : 404, { ok: false, error: '备份口令无效。', code: 'backup_token' });
+      return;
+    }
+    if (!fs.existsSync(config.dataDir)) {
+      sendJson(res, 404, { ok: false, error: '数据目录不存在。', code: 'backup_no_dir' });
+      return;
+    }
+    res.writeHead(200, {
+      ...SECURITY_HEADERS,
+      'Content-Type': 'application/gzip',
+      'Content-Disposition': 'attachment; filename="huiyu-backup.tar.gz"',
+      'Cache-Control': 'no-store',
+    });
+    const gzip = zlib.createGzip({ level: 6 });
+    gzip.on('error', (error) => {
+      console.error('[backup]', error);
+      if (!res.writableEnded) res.destroy();
+    });
+    gzip.pipe(res);
+    writeBackupArchive(gzip).catch((error) => {
+      console.error('[backup]', error);
+      if (!res.writableEnded) res.destroy();
+    });
     return;
   }
 
@@ -281,18 +365,30 @@ function maintenance() {
   }
 }
 
-sweepInactiveModerators(store);
-cleanupUnstartedPending(store);
-expireStaleSessions(store);
-store.save();
+try {
+  sweepInactiveModerators(store);
+  cleanupUnstartedPending(store);
+  expireStaleSessions(store);
+  store.save();
+} catch (error) {
+  console.error('[startup] 数据保存失败，继续以应急模式启动：', error.code || error.message);
+}
 registerRoutes();
 
 setInterval(maintenance, 30 * 60 * 1000).unref();
 setInterval(() => {
-  if (releaseExpiredExecutions(store)) store.save();
+  try {
+    if (releaseExpiredExecutions(store)) store.save();
+  } catch (error) {
+    console.error('[maintenance] 处刑到期处理失败：', error.code || error.message);
+  }
 }, 60 * 1000).unref();
 setInterval(() => {
-  settleDrawings(store);
+  try {
+    settleDrawings(store);
+  } catch (error) {
+    console.error('[maintenance] 抽选结算失败：', error.code || error.message);
+  }
 }, 30 * 1000).unref();
 
 server.listen(config.port, config.host, () => {
