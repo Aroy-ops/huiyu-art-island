@@ -17,6 +17,25 @@ import {
 } from '../ui.js';
 import { openReportModal } from '../report.js';
 
+function profileGrid(posts) {
+  return `<div class="works-grid profile-grid">
+    ${posts
+      .map(
+        (post) => `
+          <a class="work-tile" href="${post.mediaType === 'video' ? '#/shorts/' : '#/work/'}${escapeHtml(post.id)}">
+            <div class="work-tile__media" style="aspect-ratio:3/4">
+              <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy">
+            </div>
+            <div class="work-tile__body">
+              <div class="work-tile__title">${escapeHtml(post.title)}</div>
+              <div class="work-tile__meta"><span>${formatDate(post.createdAt)}</span></div>
+            </div>
+          </a>`,
+      )
+      .join('')}
+  </div>`;
+}
+
 export async function renderProfile(root, id) {
   if (!canView()) {
     root.innerHTML = `<div class="page container container--narrow">${onboardingLockHtml(state.onboarding, { guest: !state.me })}</div>`;
@@ -38,6 +57,23 @@ export async function renderProfile(root, id) {
   const { user, posts, stats } = data;
   const own = state.me && state.me.id === user.id;
   const relationship = data.relationship || {};
+  const hashQuery = new URLSearchParams(window.location.hash.split('?')[1] || '');
+  const requestedProfileTab = ['liked', 'favorites'].includes(hashQuery.get('tab')) ? hashQuery.get('tab') : 'posts';
+  let likedPosts = [];
+  let favoritePosts = [];
+  if (own) {
+    try {
+      const [likedData, favoriteData] = await Promise.all([
+        api('/api/my/likes'),
+        api('/api/my/favorites'),
+      ]);
+      likedPosts = Array.isArray(likedData.posts) ? likedData.posts : [];
+      favoritePosts = Array.isArray(favoriteData.posts) ? favoriteData.posts : [];
+    } catch {
+      /* 个人页的作品仍然可以正常显示 */
+    }
+    if (!root.isConnected) return;
+  }
   document.title = `${user.nickname} · 初屿`;
 
   root.innerHTML = `
@@ -95,34 +131,57 @@ export async function renderProfile(root, id) {
           : ''
       }
 
-      <div class="section-head" style="margin-top:42px">
-        <div><h2>作品</h2><p>${data.worksHidden ? '作品已隐藏' : `${posts.length} 幅公开作品`}</p></div>
-      </div>
       ${
-        data.worksHidden
-          ? emptyBlock('这位创作者隐藏了作品', '作品暂时不公开，等创作者重新公开后再来看吧。')
-          : posts.length
-          ? `<div class="works-grid profile-grid">
-              ${posts
-                .map(
-                  (post) => `
-                    <a class="work-tile" href="${post.mediaType === 'video' ? '#/shorts/' : '#/work/'}${escapeHtml(post.id)}">
-                      <div class="work-tile__media" style="aspect-ratio:3/4">
-                        <img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy">
-                      </div>
-                      <div class="work-tile__body">
-                        <div class="work-tile__title">${escapeHtml(post.title)}</div>
-                        <div class="work-tile__meta"><span>${formatDate(post.createdAt)}</span></div>
-                      </div>
-                    </a>`,
-                )
-                .join('')}
+        own
+          ? `<div class="section-head" style="margin-top:42px">
+              <div><h2>我的板块</h2><p>发布的作品、我喜欢和收藏的画</p></div>
+            </div>
+            <div class="profile-shelf-tabs" role="tablist" aria-label="我的作品分类">
+              <button class="profile-shelf-tab ${requestedProfileTab === 'posts' ? 'is-active' : ''}" type="button" data-profile-tab="posts">发布的作品 <b>${posts.length}</b></button>
+              <button class="profile-shelf-tab ${requestedProfileTab === 'liked' ? 'is-active' : ''}" type="button" data-profile-tab="liked">我喜欢 <b>${likedPosts.length}</b></button>
+              <button class="profile-shelf-tab ${requestedProfileTab === 'favorites' ? 'is-active' : ''}" type="button" data-profile-tab="favorites">收藏 <b>${favoritePosts.length}</b></button>
+            </div>
+            <div class="profile-shelf-panel" data-profile-panel="posts" ${requestedProfileTab === 'posts' ? '' : 'hidden'}>
+              ${
+                data.worksHidden
+                  ? emptyBlock('这位创作者隐藏了作品', '作品暂时不公开，等创作者重新公开后再来看吧。')
+                  : posts.length
+                    ? profileGrid(posts)
+                    : emptyBlock('还没有公开作品', '去创作中心发布第一幅作品吧。')
+              }
+            </div>
+            <div class="profile-shelf-panel" data-profile-panel="liked" ${requestedProfileTab === 'liked' ? '' : 'hidden'}>
+              ${likedPosts.length ? profileGrid(likedPosts) : emptyBlock('还没有喜欢的作品', '在作品页点「喜欢」，喜欢的画会留在这里。')}
+            </div>
+            <div class="profile-shelf-panel" data-profile-panel="favorites" ${requestedProfileTab === 'favorites' ? '' : 'hidden'}>
+              ${favoritePosts.length ? profileGrid(favoritePosts) : emptyBlock('还没有收藏', '在作品页点「收藏」，喜欢的画会留在这里。')}
             </div>`
-          : emptyBlock('还没有公开作品', own ? '去创作中心发布第一幅作品吧。' : '这位创作者还在酝酿第一幅画。')
+          : `<div class="section-head" style="margin-top:42px">
+              <div><h2>作品</h2><p>${data.worksHidden ? '作品已隐藏' : `${posts.length} 幅公开作品`}</p></div>
+            </div>
+            ${
+              data.worksHidden
+                ? emptyBlock('这位创作者隐藏了作品', '作品暂时不公开，等创作者重新公开后再来看吧。')
+                : posts.length
+                  ? profileGrid(posts)
+                  : emptyBlock('还没有公开作品', '这位创作者还在酝酿第一幅画。')
+            }`
       }
     </div>`;
 
   const blockButton = root.querySelector('[data-block-user]');
+  root.querySelectorAll('[data-profile-tab]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const target = button.dataset.profileTab;
+      root.querySelectorAll('[data-profile-tab]').forEach((tab) => {
+        tab.classList.toggle('is-active', tab === button);
+      });
+      root.querySelectorAll('[data-profile-panel]').forEach((panel) => {
+        panel.hidden = panel.dataset.profilePanel !== target;
+      });
+    });
+  });
+
   if (blockButton) {
     blockButton.addEventListener('click', async () => {
       const blocked = relationship.blockedByMe;

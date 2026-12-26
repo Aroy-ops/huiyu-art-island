@@ -15,14 +15,14 @@ import {
 } from './ui.js';
 import { renderHome } from './views/home.js';
 import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js?v=20261224day1publish';
-import { renderWork } from './views/work.js?v=20261226workinfo2';
+import { renderWork } from './views/work.js?v=20261226worknine2';
 import { renderShorts } from './views/shorts.js';
-import { renderStudio } from './views/studio.js?v=20261224day1publish';
+import { renderStudio } from './views/studio.js?v=20261226worknine2';
 import { renderReview } from './views/review.js?v=20261224day1publish';
 import { renderAdmin } from './views/admin.js?v=20261226announce';
 import { renderSettings } from './views/settings.js';
 import { renderNotifications } from './views/notifications.js';
-import { renderProfile } from './views/profile.js';
+import { renderProfile } from './views/profile.js?v=20261226worknine2';
 import { renderMessages, renderConversation } from './views/messages.js?v=20261226deletefx';
 import { renderTags, renderTag } from './views/tags.js';
 import { renderWishes } from './views/wishes.js';
@@ -33,7 +33,7 @@ import { renderBestowals, renderBestowalDetail } from './views/bestowals.js?v=20
 import { renderExecutions } from './views/executions.js';
 import { renderWorship } from './views/worship.js?v=20261223worshiptouch';
 import { renderOcs, renderOcDetail, renderOcEditor } from './views/ocs.js?v=20261226deletefx';
-import { renderMoments } from './views/moments.js?v=20261226deletefx';
+import { renderMoments, renderMomentDetail } from './views/moments.js?v=20261226worknine';
 import { renderLobby } from './views/lobby.js?v=20261226deletefx';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js?v=20261224day1publish';
@@ -69,6 +69,7 @@ function isFourDaySection(path) {
   return (
     path === '/teaching' ||
     path === '/moments' ||
+    path.startsWith('/moments/') ||
     path === '/events' ||
     path.startsWith('/events/') ||
     path === '/tags' ||
@@ -190,7 +191,7 @@ function userMenuHtml() {
           ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
           : ''}
         ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
-          ? `<a class="dropdown-item" href="#/studio?tab=favorites">${icon('book')}我的收藏</a>`
+                ? `<a class="dropdown-item" href="#/u/${me.id}?tab=favorites">${icon('book')}我的收藏</a>`
           : ''}
         <a class="dropdown-item" href="#/notifications">${icon('bell')}通知${state.unread ? `（${state.unread}）` : ''}</a>
         <a class="dropdown-item" href="#/settings">${icon('user')}账号设置</a>
@@ -285,7 +286,7 @@ function headerTemplate() {
                     ? `<a class="dropdown-item" href="#/messages">${icon('send')}私信${state.unreadMessages ? `（${state.unreadMessages}）` : ''}</a>`
                     : ''}
                   ${me.role !== 'pending' || (state.onboarding && state.onboarding.canFull)
-                    ? `<a class="dropdown-item" href="#/studio?tab=favorites">${icon('book')}我的收藏</a>`
+                ? `<a class="dropdown-item" href="#/u/${me.id}?tab=favorites">${icon('book')}我的收藏</a>`
                     : ''}
                   <a class="dropdown-item" href="#/notifications">${icon('bell')}通知${state.unread ? `（${state.unread}）` : ''}</a>
                   <a class="dropdown-item" href="#/settings">${icon('user')}账号设置</a>
@@ -310,7 +311,7 @@ function headerTemplate() {
       <a class="${pathname === '/wishes' ? 'is-active' : ''}" href="#/wishes">许愿${navLock('/wishes')}</a>
       <a class="${pathname === '/teaching' ? 'is-active' : ''}" href="#/teaching">教学${navLock('/teaching')}</a>
       <a class="${pathname === '/bestowals' ? 'is-active' : ''}" href="#/bestowals">馈赠${navLock('/bestowals')}</a>
-      <a class="${pathname === '/moments' ? 'is-active' : ''}" href="#/moments">动态${navLock('/moments')}</a>
+    <a class="${pathname === '/moments' || pathname.startsWith('/moments/') ? 'is-active' : ''}" href="#/moments">动态${navLock('/moments')}</a>
       <a class="${pathname === '/lobby' ? 'is-active' : ''}" href="#/lobby" data-lobby-link>大厅${navLock('/lobby')}${lobbyUnreadDot()}</a>
       <a class="${pathname === '/events' ? 'is-active' : ''}" href="#/events">活动${navLock('/events')}</a>
       <a class="${pathname === '/tags' ? 'is-active' : ''}" href="#/tags">标签${navLock('/tags')}</a>
@@ -375,7 +376,7 @@ function footerTemplate() {
     </footer>
     <nav class="mobile-douyin-nav" aria-label="手机主导航">
       <a class="${pathname === '/' ? 'is-active' : ''}" href="#/">${icon('home')}<span>首页</span></a>
-      <a class="${pathname === '/moments' ? 'is-active' : ''}" href="#/moments">${icon('spark')}<span>动态</span>${navLock('/moments')}</a>
+      <a class="${pathname === '/moments' || pathname.startsWith('/moments/') ? 'is-active' : ''}" href="#/moments">${icon('spark')}<span>动态</span>${navLock('/moments')}</a>
       <a class="mobile-douyin-add" href="${me ? '#/studio' : '#/login'}" aria-label="发布作品">${icon('plus')}</a>
       <a class="${pathname === '/messages' || pathname.startsWith('/messages/') ? 'is-active' : ''}" href="${me ? '#/messages' : '#/login'}">${icon('send')}<span>消息</span>${navLock('/messages')}</a>
       <a class="${pathname === '/settings' || pathname.startsWith('/u/') ? 'is-active' : ''}" href="${me ? `#/u/${me.id}` : '#/login'}">${icon('user')}<span>我的</span></a>
@@ -790,6 +791,7 @@ async function routeView() {
   const immersive =
     mobile &&
     (pathname === '/moments' ||
+      pathname.startsWith('/moments/') ||
       pathname === '/messages' ||
       pathname.startsWith('/messages/') ||
       pathname === '/lobby' ||
@@ -983,7 +985,13 @@ async function routeView() {
   if (pathname === '/moments') {
     if (!requireLogin('/moments')) return;
     setTitle('动态');
-    await renderMoments(root);
+    await renderMoments(root, query);
+    return;
+  }
+  if (pathname.startsWith('/moments/')) {
+    if (!requireLogin(pathname)) return;
+    setTitle('动态详情');
+    await renderMomentDetail(root, decodeURIComponent(pathname.slice('/moments/'.length)), query);
     return;
   }
   if (pathname === '/lobby') {

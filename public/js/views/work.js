@@ -231,6 +231,7 @@ export async function renderWork(root, id) {
   const canSeeStats = Boolean(own || isAdmin);
   const likeAllowed = Boolean(me && canLike());
   const fullAllowed = Boolean(me && canFull());
+  const workImages = (Array.isArray(post.images) && post.images.length ? post.images : [post.image]).filter(Boolean);
   const relationship = data.relationship || null;
   const canFollowAuthor = Boolean(me && !own && canFull() && relationship && relationship.canFollow);
   const isFollowingAuthor = Boolean(relationship && relationship.isFollowing);
@@ -337,13 +338,13 @@ export async function renderWork(root, id) {
             ${avatarHtml(post.author, 'avatar--xs')}
             <span class="work-topbar__author-name">${escapeHtml(post.author.nickname)}</span>
           </a>
+        </div>
+        <div class="work-topbar__actions">
           ${followButton}
-          <div class="work-topbar__actions">
-            ${own ? `<button class="icon-btn" type="button" data-edit-visibility aria-label="可见范围" title="可见范围">${icon('eye')}</button>` : ''}
-            <button class="icon-btn work-review-btn ${post.status !== 'approved' || post.author.hideWorks ? 'has-alert' : ''}" type="button" data-review-info aria-label="审核信息" title="审核信息">
-              ${icon('shield')}
-            </button>
-          </div>
+          ${own ? `<button class="icon-btn" type="button" data-edit-visibility aria-label="可见范围" title="可见范围">${icon('eye')}</button>` : ''}
+          <button class="icon-btn work-review-btn ${post.status !== 'approved' || post.author.hideWorks ? 'has-alert' : ''}" type="button" data-review-info aria-label="审核信息" title="审核信息">
+            ${icon('shield')}
+          </button>
         </div>
       </div>
       <article class="work-main">
@@ -352,7 +353,16 @@ export async function renderWork(root, id) {
             post.mediaType === 'video' && post.video
               ? `<video class="work-video" src="${escapeHtml(post.video)}" controls playsinline preload="metadata"></video>
                  <a class="work-video-mode" href="#/shorts/${escapeHtml(post.id)}">进入短视频模式</a>`
-              : `<img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}">`
+              : `<div class="work-carousel" data-work-carousel>
+                  <img class="work-carousel__image" src="${escapeHtml(workImages[0] || '')}" alt="${escapeHtml(post.title)}" data-work-image>
+                  ${
+                    workImages.length > 1
+                      ? `<button class="work-carousel__arrow work-carousel__arrow--prev" type="button" data-work-image-prev aria-label="上一幅">‹</button>
+                         <button class="work-carousel__arrow work-carousel__arrow--next" type="button" data-work-image-next aria-label="下一幅">›</button>
+                         <div class="work-carousel__counter"><span data-work-image-current>1</span> / ${workImages.length}</div>`
+                      : ''
+                  }
+                </div>`
           }
         </div>
         <div class="work-under">
@@ -423,7 +433,60 @@ export async function renderWork(root, id) {
     </div>`;
 
   const canvas = root.querySelector('[data-zoom]');
-  if (canvas) canvas.addEventListener('click', () => lightbox(post.image, post.title));
+  let workImageIndex = 0;
+  const showWorkImage = (nextIndex) => {
+    if (workImages.length < 2) return;
+    workImageIndex = (nextIndex + workImages.length) % workImages.length;
+    const imageNode = root.querySelector('[data-work-image]');
+    if (imageNode) imageNode.src = workImages[workImageIndex];
+    const counter = root.querySelector('[data-work-image-current]');
+    if (counter) counter.textContent = String(workImageIndex + 1);
+  };
+  root.querySelector('[data-work-image-prev]')?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    showWorkImage(workImageIndex - 1);
+  });
+  root.querySelector('[data-work-image-next]')?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    showWorkImage(workImageIndex + 1);
+  });
+  if (canvas) {
+    let touchSwiped = false;
+    canvas.addEventListener('click', (event) => {
+      if (touchSwiped) return;
+      if (event.target.closest('[data-work-image-prev],[data-work-image-next]')) return;
+      lightbox(workImages[workImageIndex] || post.image, post.title);
+    });
+    let touchStartX = null;
+    let touchStartY = null;
+    canvas.addEventListener(
+      'touchstart',
+      (event) => {
+        if (event.touches.length !== 1) return;
+        touchStartX = event.touches[0].clientX;
+        touchStartY = event.touches[0].clientY;
+      },
+      { passive: true },
+    );
+    canvas.addEventListener(
+      'touchend',
+      (event) => {
+        if (touchStartX === null) return;
+        const dx = event.changedTouches[0].clientX - touchStartX;
+        const dy = event.changedTouches[0].clientY - touchStartY;
+        touchStartX = null;
+        touchStartY = null;
+        if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy)) return;
+        touchSwiped = true;
+        window.setTimeout(() => {
+          touchSwiped = false;
+        }, 350);
+        if (dx < 0) showWorkImage(workImageIndex + 1);
+        else showWorkImage(workImageIndex - 1);
+      },
+      { passive: true },
+    );
+  }
 
   root.querySelector('[data-edit-visibility]')?.addEventListener('click', () => {
     openVisibilityModal(post, () => renderWork(root, post.id));

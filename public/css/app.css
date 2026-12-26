@@ -19691,3 +19691,664 @@ body[data-route="banned"] #app {
     padding: 10px 12px;
   }
 }
+
+/* 动态页：关注的人的作品 */
+.moments-tabs {
+  margin-bottom: 18px;
+}
+
+.moments-following .section-head {
+  margin-bottom: 14px;
+}
+
+.moments-following .gallery {
+  column-count: 2;
+  column-gap: 16px;
+}
+
+.moments-following .gallery-card {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 560px) {
+  .moments-following .gallery {
+    column-count: 1;
+  }
+}
+
+/* 动态详情页与评论区 */
+.moment-actions a,
+.moment-comment-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.moment-actions a:hover {
+  color: var(--ochre);
+}
+
+.moment-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.moment-detail-head .back-link {
+  margin-bottom: 0;
+  padding: 6px 0;
+}
+
+.moment-detail-page .moment-card {
+  padding: 18px;
+}
+
+.moment-comments-panel {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.moment-comments-panel .section-head {
+  margin-bottom: 10px;
+}
+
+.moment-comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.moment-comment:last-child {
+  border-bottom: 0;
+}
+
+.moment-comment__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.moment-comment__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.moment-comment__meta strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.moment-comment__meta time {
+  color: var(--ink-faint);
+  font-size: 10px;
+}
+
+.moment-comment__body p {
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.moment-detail-comment-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.moment-detail-comment-form .input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .moment-detail-page .moment-card,
+  .moment-comments-panel {
+    padding: 14px;
+  }
+
+  .moment-detail-comment-form .btn {
+    padding: 6px 12px;
+  }
+}
+
+/* 动态卡片：复古厚框 + 米白描边 + 硬阴影，适配黑 / 米白配色 */
+.moment-card {
+  padding: 16px 18px 15px !important;
+  background: #08080a !important;
+  border: 1px solid #eadfce !important;
+  border-left: 3px solid #eadfce !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 rgba(234, 223, 206, 0.22) !important;
+}
+
+.moment-head > .moment-head__info {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.moment-head__info strong {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moment-follow-btn {
+  flex: none;
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.moment-lock {
+  flex: none;
+}
+
+/* 作品页顶部：作者紧跟返回画廊，操作按钮留在最右 */
+.work-topbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.work-topbar__back {
+  flex: none;
+  margin: 0;
+  padding: 6px 0;
+}
+
+.work-topbar__author-zone {
+  flex: 0 1 auto;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.work-topbar__author {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.work-topbar__author-name {
+  min-width: 0;
+  max-width: 140px;
+}
+
+.work-topbar__actions {
+  flex: none;
+  flex-wrap: nowrap;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+@media (max-width: 900px) {
+  .work-topbar {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 7px;
+  }
+
+  .work-topbar__author-zone {
+    order: 0;
+    flex: 0 1 auto;
+    gap: 6px;
+  }
+
+  .work-topbar__author-name {
+    max-width: 72px;
+  }
+
+  .work-topbar__actions {
+    order: 0;
+    margin-left: auto;
+  }
+
+  .moment-head__info strong {
+    max-width: 96px;
+  }
+}
+
+/* 动态发布区：Calm Baboon 55  Brutalist 输入风格，黑 / 米白 */
+.moment-compose {
+  padding: 18px !important;
+  background: #08080a !important;
+  border: 1px solid #eadfce !important;
+  border-left: 3px solid #eadfce !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 rgba(234, 223, 206, 0.22) !important;
+}
+
+.moment-compose textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  color: #f1e9da !important;
+  background: #050506 !important;
+  border: 1px solid #eadfce !important;
+  border-radius: 0 !important;
+  font-size: 13.5px;
+  line-height: 1.8;
+  resize: vertical;
+}
+
+.moment-compose textarea::placeholder {
+  color: #8f877b;
+}
+
+.moment-compose textarea:focus {
+  outline: 1px solid #eadfce;
+  outline-offset: 2px;
+}
+
+.moment-compose__row {
+  align-items: stretch;
+  gap: 8px;
+}
+
+.moment-compose .compose-add {
+  width: 42px;
+  height: 42px;
+  color: #f1e9da !important;
+  background: #050506 !important;
+  border: 1px solid #eadfce !important;
+  border-radius: 0 !important;
+}
+
+.moment-compose .compose-add:hover {
+  color: #050506 !important;
+  background: #d8cdbb !important;
+}
+
+.moment-compose .select {
+  flex: 1 1 110px;
+  width: auto;
+  min-width: 0;
+  height: 42px;
+  color: #f1e9da !important;
+  background: #050506 !important;
+  border: 1px solid #eadfce !important;
+  border-radius: 0 !important;
+}
+
+.moment-compose .moment-publish-btn {
+  flex: none;
+  min-height: 42px;
+  padding: 8px 14px;
+  color: #050506 !important;
+  background: #d8cdbb !important;
+  border-color: #d8cdbb !important;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.moment-compose .moment-publish-btn:hover {
+  color: #f1e9da !important;
+  background: transparent !important;
+  border-color: #d8cdbb !important;
+}
+
+.moment-draft-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 108px));
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+  background: #050506;
+  border: 1px dashed rgba(216, 205, 187, 0.45);
+}
+
+.moment-draft-images[hidden] {
+  display: none;
+}
+
+.moment-draft-images__note {
+  grid-column: 1 / -1;
+  color: #c4bbad;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.moment-draft-image {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #050506;
+  border: 1px solid #d8cdbb;
+}
+
+.moment-draft-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.moment-draft-image button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #f1e9da;
+  background: rgba(5, 5, 6, 0.88);
+  border: 1px solid #d8cdbb;
+  cursor: pointer;
+}
+
+/* 动态图片：单图限制最大高度，多图自动缩成网格 */
+.moment-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 11px;
+  max-width: 100%;
+}
+
+.moment-images:not(.moment-images--multi) {
+  max-width: min(100%, 520px);
+}
+
+.moment-images .moment-image {
+  margin-top: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #050506;
+  border: 1px solid rgba(216, 205, 187, 0.35);
+}
+
+.moment-images:not(.moment-images--multi) .moment-image {
+  width: 100%;
+  max-width: 520px;
+}
+
+.moment-images:not(.moment-images--multi) .moment-image img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 340px;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.moment-images--multi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 560px;
+}
+
+.moment-images--multi .moment-image {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.moment-images--multi .moment-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+}
+
+/* 评论入口做成明显按钮 */
+.moment-actions .moment-comment-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  color: #d8cdbb;
+  background: rgba(216, 205, 187, 0.06);
+  border: 1px solid rgba(216, 205, 187, 0.5);
+  border-radius: 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.moment-actions .moment-comment-link:hover {
+  color: #050506;
+  background: #d8cdbb;
+  border-color: #d8cdbb;
+}
+
+.moment-actions .moment-comment-link b,
+.moment-actions .moment-comment-count b {
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .moment-compose {
+    padding: 14px !important;
+  }
+
+  .moment-compose__row {
+    gap: 6px;
+  }
+
+  .moment-compose .moment-publish-btn {
+    padding: 7px 10px;
+    font-size: 11.5px;
+  }
+}
+
+.work-topbar__actions .work-follow-btn {
+  margin-right: 4px;
+}
+
+/* 动态最多九张图，三列九宫格 */
+.moment-images--multi {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 560px;
+}
+
+.moment-images--multi.moment-images--cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 360px;
+}
+
+.moment-draft-images {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  max-width: 360px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.moment-draft-image {
+  min-width: 0;
+}
+
+/* 我的页面：发布的作品 / 我喜欢 / 收藏 三个小板块 */
+.profile-shelf-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.profile-shelf-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
+  color: #c4bbad;
+  background: transparent;
+  border: 1px solid rgba(216, 205, 187, 0.35);
+  border-radius: 0;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.profile-shelf-tab b {
+  color: inherit;
+  font-family: var(--font-latin);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.profile-shelf-tab:hover {
+  color: #f1e9da;
+  border-color: #d8cdbb;
+}
+
+.profile-shelf-tab.is-active {
+  color: #050506;
+  background: #d8cdbb;
+  border-color: #d8cdbb;
+}
+
+.profile-shelf-panel[hidden] {
+  display: none;
+}
+
+/* 发布作品：最多九张图片的上传与预览 */
+.post-images-uploader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.post-images-add {
+  flex: none;
+  width: 74px;
+  height: 74px;
+  display: grid;
+  place-items: center;
+  color: #f1e9da;
+  background: #050506;
+  border: 1px solid #d8cdbb;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.post-images-add:hover {
+  color: #050506;
+  background: #d8cdbb;
+}
+
+.post-images-add .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.post-images-preview {
+  flex: 0 1 100%;
+  width: 100%;
+  max-width: 360px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* 作品多图轮播：手机左右滑动，电脑点击箭头切换 */
+.work-carousel {
+  position: relative;
+  overflow: hidden;
+  background: #050506;
+}
+
+.work-carousel__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.work-carousel__arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 32px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #f1e9da;
+  background: rgba(5, 5, 6, 0.72);
+  border: 1px solid rgba(216, 205, 187, 0.55);
+  border-radius: 0;
+  font-family: var(--font-body);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.86;
+  transform: translateY(-50%);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.work-carousel__arrow:hover {
+  color: #050506;
+  background: #d8cdbb;
+  border-color: #d8cdbb;
+  opacity: 1;
+}
+
+.work-carousel__arrow--prev {
+  left: 12px;
+}
+
+.work-carousel__arrow--next {
+  right: 12px;
+}
+
+.work-carousel__counter {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 2;
+  padding: 4px 10px;
+  color: #f1e9da;
+  background: rgba(5, 5, 6, 0.78);
+  border: 1px solid rgba(216, 205, 187, 0.45);
+  font-size: 11px;
+  line-height: 1.4;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 600px) {
+  .work-carousel__arrow {
+    width: 28px;
+    height: 36px;
+    font-size: 19px;
+  }
+
+  .work-carousel__arrow--prev {
+    left: 8px;
+  }
+
+  .work-carousel__arrow--next {
+    right: 8px;
+  }
+}

@@ -17,8 +17,8 @@ import {
   dropzoneMarkup,
   initDropzone,
   getDropzoneValue,
-  resetDropzone,
   fileToRawDataUrl,
+  fileToDataUrl,
   lightbox,
   loadingBlock,
   emptyBlock,
@@ -234,17 +234,6 @@ function pendingView(me, summary, checkins, postsData) {
 
         ${state.onboarding && state.onboarding.canPublish ? postFormHtml(me) : ''}
 
-        ${
-          postsData && postsData.posts && postsData.posts.length
-            ? `<section class="card">
-                <div class="card-head">
-                  <div><h3>我的作品</h3><p>${postsData.counts?.approved || 0} 幅已公开 · ${postsData.counts?.pending || 0} 幅待审核</p></div>
-                </div>
-                <div class="card-body">${memberWorks(postsData.posts)}</div>
-              </section>`
-            : ''
-        }
-
         ${applicationCard(summary.formalApplication)}
 
         ${
@@ -448,8 +437,11 @@ function postFormHtml(me) {
               <p class="field-hint">支持 MP4 / WebM，最大 50MB。视频也可以像画作一样展示和下滑浏览。</p>
             </div>
             <div data-post-image-zone>
-              <span class="field-label" data-post-image-label>作品图片</span>
-              ${dropzoneMarkup({ label: '上传作品图片', hint: '手绘直接拍纸；板绘导出成图' })}
+              <span class="field-label" data-post-image-label>作品图片（最多 9 张）</span>
+              <div class="post-images-uploader">
+                <label class="post-images-add" title="添加作品图片（最多 9 张）" aria-label="添加作品图片">${icon('plus')}<input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+                <div class="moment-draft-images post-images-preview" data-post-images-preview hidden></div>
+              </div>
             </div>
             <div class="painter-scene" data-character="painter">
               <img src="/painter.png?v=4" alt="作品管理员">
@@ -505,27 +497,6 @@ function memberView(me, postsData, checkins, meData, favoritesData, eventsData) 
     <div class="dash-grid">
       <div class="stack">
         ${state.onboarding && state.onboarding.canPublish ? postFormHtml(me) : ''}
-
-        <section class="card">
-          <div class="card-head">
-            <div><h3>我的作品</h3><p>${approved} 幅已公开 · ${pending} 幅待审核</p></div>
-          </div>
-          <div class="card-body">${memberWorks(postsData.posts)}</div>
-        </section>
-
-        <section class="card" id="favorites">
-          <div class="card-head">
-            <div><h3>我的收藏</h3><p>${favorites.length} 幅喜欢的画</p></div>
-            <a class="link-btn" href="#/studio?tab=favorites">查看全部</a>
-          </div>
-          <div class="card-body">
-            ${
-              favorites.length
-                ? memberWorks(favorites.slice(0, 6), { manage: false })
-                : emptyBlock('还没有收藏', '在作品页点「收藏」，喜欢的画会留在这里。')
-            }
-          </div>
-        </section>
 
         <section class="card" id="my-events">
           <div class="card-head">
@@ -729,8 +700,43 @@ export async function renderStudio(root) {
   }
 
   const postForm = root.querySelector('[data-post-form]');
-  const postDropzone = postForm ? postForm.querySelector('[data-dropzone]') : null;
-  if (postDropzone) initDropzone(postDropzone);
+  const postImageInput = postForm ? postForm.querySelector('input[name="images"]') : null;
+  const postImagePreview = postForm ? postForm.querySelector('[data-post-images-preview]') : null;
+  let postImageUrls = [];
+  const clearPostImageUrls = () => {
+    postImageUrls.forEach((url) => URL.revokeObjectURL(url));
+    postImageUrls = [];
+  };
+  const renderPostImages = () => {
+    if (!postImageInput || !postImagePreview) return;
+    clearPostImageUrls();
+    const files = Array.from(postImageInput.files || []);
+    if (!files.length) {
+      postImagePreview.hidden = true;
+      postImagePreview.innerHTML = '';
+      return;
+    }
+    postImageUrls = files.map((file) => URL.createObjectURL(file));
+    postImagePreview.hidden = false;
+    postImagePreview.innerHTML = `<div class="moment-draft-images__note">已选择 ${files.length} 张图片（最多 9 张）</div>${postImageUrls
+      .map(
+        (url, index) =>
+          `<div class="moment-draft-image"><img src="${url}" alt="待发布作品图片 ${index + 1}"><button type="button" data-remove-post-image="${index}" aria-label="移除这张图片">×</button></div>`,
+      )
+      .join('')}`;
+  };
+  postImageInput?.addEventListener('change', renderPostImages);
+  postImagePreview?.addEventListener('click', (event) => {
+    const removeButton = event.target.closest('[data-remove-post-image]');
+    if (!removeButton || !postImageInput) return;
+    const index = Number(removeButton.dataset.removePostImage);
+    const files = Array.from(postImageInput.files || []);
+    files.splice(index, 1);
+    const transfer = new DataTransfer();
+    files.forEach((file) => transfer.items.add(file));
+    postImageInput.files = transfer.files;
+    renderPostImages();
+  });
   if (postForm) {
     const mediaRadios = postForm.querySelectorAll('input[name="mediaType"]');
     const imageZone = postForm.querySelector('[data-post-image-zone]');
@@ -741,10 +747,9 @@ export async function renderStudio(root) {
       const mediaType = postForm.querySelector('input[name="mediaType"]:checked').value;
       const hasVideo = Boolean(videoInput && videoInput.files && videoInput.files[0]);
       if (imageZone) imageZone.hidden = mediaType === 'video' && !hasVideo;
-      if (imageLabel) imageLabel.textContent = mediaType === 'video' ? '视频封面（选填）' : '作品图片';
+      if (imageLabel) imageLabel.textContent = mediaType === 'video' ? '视频封面（选填）' : '作品图片（最多 9 张）';
       if (videoZone) videoZone.hidden = mediaType !== 'video';
       if (videoInput) videoInput.required = mediaType === 'video';
-      if (mediaType === 'image' && postDropzone) resetDropzone(postDropzone);
     };
     mediaRadios.forEach((radio) => radio.addEventListener('change', syncMedia));
     videoInput?.addEventListener('change', syncMedia);
@@ -791,10 +796,11 @@ export async function renderStudio(root) {
       if (['whitelist', 'blacklist'].includes(visibility) && !selectedUserIds.length) {
         return showFormError(postForm, visibility === 'whitelist' ? '请选择至少一个可见的人。' : '请选择至少一个不可见的人。');
       }
-      const image = getDropzoneValue(postForm.querySelector('[data-dropzone]'));
+      const imageFiles = Array.from(postImageInput?.files || []);
       const title = postForm.title.value.trim();
       if (!title || title.length < 2) return showFormError(postForm, '作品名至少需要 2 个字符。');
-      if (mediaType === 'image' && !image) return showFormError(postForm, '请上传作品图片。');
+      if (mediaType === 'image' && !imageFiles.length) return showFormError(postForm, '请上传至少一张作品图片。');
+      if (mediaType === 'image' && imageFiles.length > 9) return showFormError(postForm, '最多上传 9 张作品图片。');
       const videoFile = videoInput && videoInput.files ? videoInput.files[0] : null;
       if (mediaType === 'video' && !videoFile) return showFormError(postForm, '请上传作品视频。');
       if (videoFile && videoFile.size > 50 * 1024 * 1024) {
@@ -812,11 +818,20 @@ export async function renderStudio(root) {
       setBusy(button, true, '正在提交…');
       try {
         const video = mediaType === 'video' ? await fileToRawDataUrl(videoFile) : '';
+        let images = [];
+        let image = '';
+        if (mediaType === 'image') {
+          for (const file of imageFiles) images.push(await fileToDataUrl(file));
+          image = images[0] || '';
+        } else if (imageFiles.length) {
+          image = await fileToDataUrl(imageFiles[0]);
+        }
         const created = await api('/api/posts', {
           method: 'POST',
           body: {
             mediaType,
             image,
+            images,
             video,
             visibility,
             allowedUserIds: visibility === 'whitelist' ? selectedUserIds : [],
@@ -827,6 +842,7 @@ export async function renderStudio(root) {
             policyAgreed: true,
           },
         });
+        clearPostImageUrls();
         toast(created.post && created.post.status === 'approved' ? '作品已发布并公开。' : '作品已提交审核。', 'success');
         await renderStudio(root);
       } catch (error) {
