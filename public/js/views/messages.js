@@ -226,7 +226,7 @@ export async function renderConversation(root, userId, query = new URLSearchPara
               : ''
           }
           <button class="icon-btn" type="button" data-conversation-refresh aria-label="刷新对话">${icon('refresh')}</button>
-          <button class="icon-btn" type="button" data-delete-conversation aria-label="删除全部消息" title="删除全部消息">${icon('trash')}</button>
+          <button class="icon-btn delete-fx" type="button" data-delete-conversation aria-label="删除全部消息" title="删除全部消息">${icon('trash')}</button>
           <button class="icon-btn" type="button" data-report-user aria-label="举报">${icon('alert')}</button>
         </div>
       </header>

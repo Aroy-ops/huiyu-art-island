@@ -28,7 +28,7 @@ function renderMoment(moment) {
       <div class="moment-actions">
         <button class="${moment.liked ? 'is-liked' : ''}" type="button" data-moment-like="${moment.id}">${icon('heart')} ${moment.likeCount}</button>
         <span>${icon('send')} ${moment.commentCount}</span>
-        ${moment.canDelete ? `<button type="button" data-moment-delete="${moment.id}" aria-label="撤回动态" title="撤回">${icon('trash')}</button>` : ''}
+        ${moment.canDelete ? `<button class="delete-fx" type="button" data-moment-delete="${moment.id}" aria-label="撤回动态" title="撤回">${icon('trash')}</button>` : ''}
       </div>
       ${
         moment.comments && moment.comments.length

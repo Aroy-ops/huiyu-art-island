@@ -10,31 +10,31 @@ import {
   roleLabel,
   toast,
   formatDate,
-  openModal,
+  openAnnouncementDialog,
   onboardingLockHtml,
 } from './ui.js';
 import { renderHome } from './views/home.js';
 import { renderLogin, renderRegister, renderForgotPassword } from './views/auth.js?v=20261224day1publish';
-import { renderWork } from './views/work.js';
+import { renderWork } from './views/work.js?v=20261226workinfo2';
 import { renderShorts } from './views/shorts.js';
 import { renderStudio } from './views/studio.js?v=20261224day1publish';
 import { renderReview } from './views/review.js?v=20261224day1publish';
-import { renderAdmin } from './views/admin.js?v=20261224day1publish';
+import { renderAdmin } from './views/admin.js?v=20261226announce';
 import { renderSettings } from './views/settings.js';
 import { renderNotifications } from './views/notifications.js';
 import { renderProfile } from './views/profile.js';
-import { renderMessages, renderConversation } from './views/messages.js?v=20261223worship';
+import { renderMessages, renderConversation } from './views/messages.js?v=20261226deletefx';
 import { renderTags, renderTag } from './views/tags.js';
 import { renderWishes } from './views/wishes.js';
 import { renderLeaderboard } from './views/leaderboard.js';
 import { renderTeaching } from './views/teaching.js';
 import { renderJobs } from './views/jobs.js';
-import { renderBestowals, renderBestowalDetail } from './views/bestowals.js';
+import { renderBestowals, renderBestowalDetail } from './views/bestowals.js?v=20261226deletefx';
 import { renderExecutions } from './views/executions.js';
 import { renderWorship } from './views/worship.js?v=20261223worshiptouch';
-import { renderOcs, renderOcDetail, renderOcEditor } from './views/ocs.js';
-import { renderMoments } from './views/moments.js';
-import { renderLobby } from './views/lobby.js';
+import { renderOcs, renderOcDetail, renderOcEditor } from './views/ocs.js?v=20261226deletefx';
+import { renderMoments } from './views/moments.js?v=20261226deletefx';
+import { renderLobby } from './views/lobby.js?v=20261226deletefx';
 import { renderEvents, renderEvent } from './views/events.js';
 import { renderRules, renderAnnouncements, renderNotFound } from './views/static.js?v=20261224day1publish';
 import { renderBanned } from './views/banned.js';
@@ -399,29 +399,25 @@ async function maybeShowAnnouncement() {
       /* 无痕模式无法写入，本次仍然展示 */
     }
   }
-  return openModal({
+  return openAnnouncementDialog({
     title: announcement.title,
     subtitle: `${announcement.author ? announcement.author.nickname : '初屿'} · ${formatDate(announcement.createdAt)}`,
-    body: `<div class="announcement-content">${escapeHtml(announcement.content).replace(/\n/g, '<br>')}</div>`,
-    wide: true,
-    footer: `<button class="btn btn--cinnabar" type="button" data-accept>我已知晓，关闭公告</button>`,
-    onMount(element, close) {
-      element.querySelector('[data-accept]').addEventListener('click', async () => {
-        if (!state.me) {
-          try {
-            localStorage.setItem(localKey, new Date().toISOString());
-          } catch {
-            /* ignore */
-          }
-        } else {
-          try {
-            await api(`/api/announcements/${encodeURIComponent(announcement.id)}/dismiss`, { method: 'POST' });
-          } catch {
-            /* 公告可能已被撤回 */
-          }
+    content: announcement.content,
+    confirmText: '我已知晓',
+    async onConfirm() {
+      if (!state.me) {
+        try {
+          localStorage.setItem(localKey, new Date().toISOString());
+        } catch {
+          /* ignore */
         }
-        close();
-      });
+      } else {
+        try {
+          await api(`/api/announcements/${encodeURIComponent(announcement.id)}/dismiss`, { method: 'POST' });
+        } catch {
+          /* 公告可能已被撤回 */
+        }
+      }
     },
   });
 }
@@ -517,6 +513,7 @@ async function showOwnerReviewNotification(body) {
 }
 
 async function pollOwnerReviews() {
+  if (document.hidden) return;
   if (!state.me || state.me.role !== 'admin') {
     if (ownerReviewTimer) window.clearInterval(ownerReviewTimer);
     ownerReviewTimer = null;
@@ -1081,11 +1078,20 @@ function bindGlobal() {
   document.addEventListener('click', (event) => {
     if (!event.target.closest('[data-menu-root]')) closeAllPanels();
   });
+  let scrollFrame = 0;
   window.addEventListener(
     'scroll',
     () => {
-      const header = document.getElementById('site-header');
-      if (header) header.classList.toggle('is-scrolled', window.scrollY > 8);
+      if (scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = 0;
+        const header = document.getElementById('site-header');
+        if (!header) return;
+        const scrolled = window.scrollY > 8;
+        if (header.classList.contains('is-scrolled') !== scrolled) {
+          header.classList.toggle('is-scrolled', scrolled);
+        }
+      });
     },
     { passive: true },
   );
@@ -1200,8 +1206,18 @@ async function boot() {
   startOwnerReviewAlerts();
   refreshLobbyUnread();
   refreshReviewCount();
-  window.setInterval(refreshLobbyUnread, 15000);
-  window.setInterval(refreshReviewCount, 15000);
+  window.setInterval(() => {
+    if (!document.hidden) refreshLobbyUnread();
+  }, 15000);
+  window.setInterval(() => {
+    if (!document.hidden) refreshReviewCount();
+  }, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    refreshLobbyUnread();
+    refreshReviewCount();
+    pollOwnerReviews();
+  });
   window.setTimeout(maybeShowAnnouncement, 700);
 }
 

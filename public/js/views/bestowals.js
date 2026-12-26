@@ -63,7 +63,7 @@ function bestowalCard(item) {
       <div class="bestowal-row__actions">
         ${item.status !== 'approved' ? `<span class="bestowal-status is-${item.status}">${statusText(item.status)}</span>` : ''}
         ${item.canEdit ? `<button class="icon-btn" type="button" data-edit-bestowal="${item.id}" aria-label="修改馈赠" title="修改">${icon('edit')}</button>` : ''}
-        ${item.canDelete ? `<button class="icon-btn" type="button" data-delete-bestowal="${item.id}" aria-label="删除馈赠" title="删除">${icon('trash')}</button>` : ''}
+        ${item.canDelete ? `<button class="icon-btn delete-fx" type="button" data-delete-bestowal="${item.id}" aria-label="删除馈赠" title="删除">${icon('trash')}</button>` : ''}
         <a class="icon-btn" href="#/bestowals/${escapeHtml(item.id)}" aria-label="查看详情" title="查看详情">${icon('arrow-right')}</a>
       </div>
     </div>`;

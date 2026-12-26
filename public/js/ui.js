@@ -170,6 +170,66 @@ export function openModal({ title = '', subtitle = '', body = '', footer = '', w
   return { close, element: backdrop };
 }
 
+export function openAnnouncementDialog({
+  title = '社区公告',
+  subtitle = '',
+  content = '',
+  confirmText = '我已知晓',
+  onConfirm = null,
+} = {}) {
+  const overlay = document.createElement('div');
+  overlay.className = 'announcement-overlay';
+  const titleId = `announcement-dialog-title-${Date.now()}`;
+  overlay.innerHTML = `
+    <div class="announcement-card" role="dialog" aria-modal="true" aria-labelledby="${titleId}">
+      <div class="announcement-card__header">
+        <div class="announcement-card__icon" aria-hidden="true">${icon('bell')}</div>
+        <div class="announcement-card__heading">
+          <span class="announcement-card__eyebrow">社区公告 · NOTICE</span>
+          <h2 id="${titleId}">${escapeHtml(title)}</h2>
+        </div>
+        <button class="announcement-card__close" type="button" aria-label="关闭公告" data-announcement-close>${icon('close')}</button>
+      </div>
+      ${subtitle ? `<p class="announcement-card__meta">${escapeHtml(subtitle)}</p>` : ''}
+      <div class="announcement-card__message">${escapeHtml(content).replace(/\n/g, '<br>')}</div>
+      <div class="announcement-card__actions">
+        <button class="announcement-card__button announcement-card__button--primary" type="button" data-announcement-accept>
+          ${icon('check')}<span>${escapeHtml(confirmText)}</span>
+        </button>
+      </div>
+    </div>`;
+  document.getElementById('modal-root').appendChild(overlay);
+
+  let closed = false;
+  const acceptButton = overlay.querySelector('[data-announcement-accept]');
+  const onKey = (event) => {
+    if (event.key === 'Escape') close();
+  };
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKey);
+    overlay.remove();
+  };
+  const accept = async () => {
+    if (closed || acceptButton.disabled) return;
+    acceptButton.disabled = true;
+    try {
+      if (typeof onConfirm === 'function') await onConfirm();
+    } finally {
+      close();
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  overlay.querySelector('[data-announcement-close]').addEventListener('click', close);
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) close();
+  });
+  acceptButton.addEventListener('click', accept);
+  requestAnimationFrame(() => acceptButton.focus());
+  return { close, element: overlay };
+}
+
 export function confirmDialog({
   title,
   message,
@@ -178,26 +238,46 @@ export function confirmDialog({
   danger = false,
 } = {}) {
   return new Promise((resolve) => {
-    const modal = openModal({
-      title,
-      body: `<p>${escapeHtml(message)}</p>`,
-      footer: `
-        <button class="btn btn--ghost btn--small" data-cancel type="button">${escapeHtml(cancelText)}</button>
-        <button class="btn ${danger ? 'btn--cinnabar' : 'btn--cinnabar'} btn--small" data-confirm type="button">${escapeHtml(confirmText)}</button>`,
-      onMount(element, close) {
-        element.querySelector('[data-cancel]').addEventListener('click', () => {
-          close();
-          resolve(false);
-        });
-        element.querySelector('[data-confirm]').addEventListener('click', () => {
-          close();
-          resolve(true);
-        });
-      },
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    const titleId = `confirm-dialog-title-${Date.now()}`;
+    const messageId = `confirm-dialog-message-${Date.now()}`;
+    const isDelete = /删除|移除|撤回|清除/.test(title);
+    const iconName = isDelete ? 'trash' : danger ? 'alert' : 'check';
+    overlay.innerHTML = `
+      <div class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${messageId}">
+        <button class="confirm-card__dismiss" type="button" aria-label="关闭" data-cancel>${icon('close')}</button>
+        <div class="confirm-card__icon" aria-hidden="true">${icon(iconName)}</div>
+        <h2 class="confirm-card__title" id="${titleId}">${escapeHtml(title)}</h2>
+        <p class="confirm-card__message" id="${messageId}">${escapeHtml(message || '')}</p>
+        <div class="confirm-card__actions">
+          <button class="confirm-card__button confirm-card__button--primary" type="button" data-confirm>${escapeHtml(confirmText)}</button>
+          <button class="confirm-card__button confirm-card__button--secondary" type="button" data-cancel>${escapeHtml(cancelText)}</button>
+        </div>
+      </div>`;
+    document.getElementById('modal-root').appendChild(overlay);
+    let settled = false;
+    const onKey = (event) => {
+      if (event.key === 'Escape') finish(false);
+    };
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      document.removeEventListener('keydown', onKey);
+      overlay.remove();
+      resolve(value);
+    };
+    document.addEventListener('keydown', onKey);
+    overlay.querySelectorAll('[data-cancel]').forEach((button) => {
+      button.addEventListener('click', () => finish(false));
     });
-    modal.element.classList.add('modal--confirm');
-    modal.element.addEventListener('click', (event) => {
-      if (event.target === modal.element) resolve(false);
+    overlay.querySelector('[data-confirm]').addEventListener('click', () => finish(true));
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) finish(false);
+    });
+    const firstCancel = overlay.querySelector('[data-cancel]');
+    requestAnimationFrame(() => {
+      if (overlay.isConnected) firstCancel.focus();
     });
   });
 }

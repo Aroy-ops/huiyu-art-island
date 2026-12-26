@@ -21,7 +21,7 @@ function messageHtml(message) {
         ${message.content ? `<p>${escapeHtml(message.content)}</p>` : ''}
         ${message.image ? `<img class="lobby-image" src="${escapeHtml(message.image)}" alt="">` : ''}
       </div>
-      ${message.canDelete ? `<button class="lobby-delete-trigger" type="button" data-lobby-delete="${escapeHtml(message.id)}" aria-label="删除消息" title="删除消息">${icon('trash')}</button>` : ''}
+      ${message.canDelete ? `<button class="lobby-delete-trigger delete-fx" type="button" data-lobby-delete="${escapeHtml(message.id)}" aria-label="删除消息" title="删除消息">${icon('trash')}</button>` : ''}
     </div>`;
 }
 
@@ -197,6 +197,7 @@ export async function renderLobby(root) {
       cleanup();
       return;
     }
+    if (document.hidden) return;
     refreshing = true;
     try {
       const nearBottom =

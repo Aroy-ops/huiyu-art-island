@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state, navigate, canView, canLike, canFull, canComment, canMessage, hasRole } from '../store.js';
+import { state, navigate, canView, canLike, canFull, canComment, hasRole } from '../store.js';
 import {
   icon,
   escapeHtml,
@@ -231,6 +231,24 @@ export async function renderWork(root, id) {
   const canSeeStats = Boolean(own || isAdmin);
   const likeAllowed = Boolean(me && canLike());
   const fullAllowed = Boolean(me && canFull());
+  const relationship = data.relationship || null;
+  const canFollowAuthor = Boolean(me && !own && canFull() && relationship && relationship.canFollow);
+  const isFollowingAuthor = Boolean(relationship && relationship.isFollowing);
+  const followButton = canFollowAuthor
+    ? `<button class="btn btn--small work-follow-btn ${isFollowingAuthor ? 'btn--ghost' : 'btn--cinnabar'}" type="button" data-work-follow aria-pressed="${isFollowingAuthor ? 'true' : 'false'}">${isFollowingAuthor ? '已关注' : '关注'}</button>`
+    : '';
+  const statsLabel = post.mediaType === 'video' ? '视频数据' : '作品数据';
+  const workStatsHtml = canSeeStats
+    ? `<div class="work-info-stats">
+        <span class="work-info-stats__title">${statsLabel}</span>
+        <div class="work-owner-stats" aria-label="${statsLabel}">
+          <span class="work-owner-stat" title="浏览次数">${icon('eye')}<b>${post.viewCount || 0}</b><small>浏览</small></span>
+          <span class="work-owner-stat" title="点赞数">${icon('heart')}<b>${post.likeCount || 0}</b><small>点赞</small></span>
+          <span class="work-owner-stat" title="评论数">${icon('send')}<b>${post.commentCount || 0}</b><small>评论</small></span>
+          <span class="work-owner-stat" title="收藏数">${icon('book')}<b>${post.favoriteCount || 0}</b><small>收藏</small></span>
+        </div>
+      </div>`
+    : '';
   const hiddenNote = post.author.hideWorks
     ? `<div class="status-banner status-banner--pending">
         <div>${icon('eye-off')}</div>
@@ -257,6 +275,7 @@ export async function renderWork(root, id) {
     <div class="review-sheet">
       ${hiddenNote}
       ${statusNote}
+      ${workStatsHtml}
       <div class="review-sheet__row">
         <span>当前状态</span>
         <b>${post.status === 'approved' ? '已通过审核' : post.status === 'pending' ? '等待审核' : '未通过审核'}</b>
@@ -302,28 +321,29 @@ export async function renderWork(root, id) {
           ? `<div style="margin-top:18px"><a class="btn btn--ghost btn--small" href="#/review?tab=posts">去审核台处理 ${icon('arrow-right')}</a></div>`
           : ''
       }
+      ${
+        !own
+          ? `<div class="work-info-report"><button class="link-btn" type="button" data-report-work>${icon('alert')} 举报作品</button></div>`
+          : ''
+      }
     </div>`;
 
   root.innerHTML = `
     <div class="work-page container">
       <div class="work-topbar">
-        <a class="back-link" href="#/">${icon('arrow-left')}回到画廊</a>
-        <div class="work-topbar__actions">
-          ${
-            canSeeStats
-              ? `<div class="work-owner-stats" aria-label="${post.mediaType === 'video' ? '视频数据' : '作品数据'}">
-                  <span class="work-owner-stats__label">${post.mediaType === 'video' ? '视频数据' : '作品数据'}</span>
-                  <span class="work-owner-stat" title="浏览次数">${icon('eye')}<b>${post.viewCount || 0}</b><small>浏览</small></span>
-                  <span class="work-owner-stat" title="点赞数">${icon('heart')}<b>${post.likeCount || 0}</b><small>点赞</small></span>
-                  <span class="work-owner-stat" title="评论数">${icon('send')}<b>${post.commentCount || 0}</b><small>评论</small></span>
-                  <span class="work-owner-stat" title="收藏数">${icon('book')}<b>${post.favoriteCount || 0}</b><small>收藏</small></span>
-                </div>`
-              : ''
-          }
-          ${own ? `<button class="icon-btn" type="button" data-edit-visibility aria-label="可见范围" title="可见范围">${icon('eye')}</button>` : ''}
-          <button class="icon-btn work-review-btn ${post.status !== 'approved' || post.author.hideWorks ? 'has-alert' : ''}" type="button" data-review-info aria-label="审核信息" title="审核信息">
-            ${icon('shield')}
-          </button>
+        <a class="back-link work-topbar__back" href="#/">${icon('arrow-left')}回到画廊</a>
+        <div class="work-topbar__author-zone">
+          <a class="work-topbar__author" href="#/u/${escapeHtml(post.author.id)}">
+            ${avatarHtml(post.author, 'avatar--xs')}
+            <span class="work-topbar__author-name">${escapeHtml(post.author.nickname)}</span>
+          </a>
+          ${followButton}
+          <div class="work-topbar__actions">
+            ${own ? `<button class="icon-btn" type="button" data-edit-visibility aria-label="可见范围" title="可见范围">${icon('eye')}</button>` : ''}
+            <button class="icon-btn work-review-btn ${post.status !== 'approved' || post.author.hideWorks ? 'has-alert' : ''}" type="button" data-review-info aria-label="审核信息" title="审核信息">
+              ${icon('shield')}
+            </button>
+          </div>
         </div>
       </div>
       <article class="work-main">
@@ -353,21 +373,6 @@ export async function renderWork(root, id) {
                   .join('')}</div>`
               : ''
           }
-          <div class="work-author">
-            ${avatarHtml(post.author, 'avatar--sm')}
-            <div class="work-author__text">
-              <a class="work-author__name" href="#/u/${escapeHtml(post.author.id)}">${escapeHtml(post.author.nickname)}</a>
-              <span class="work-author__bio">${escapeHtml(post.author.bio || '这位岛民还没有写简介。')}</span>
-            </div>
-            ${
-              me && !own
-                ? `<div class="work-author-actions">
-                    ${canMessage() ? `<a class="link-btn" href="#/messages/${escapeHtml(post.author.id)}">${icon('send')}私信</a>` : ''}
-                    <button class="link-btn" type="button" data-report-post>举报</button>
-                  </div>`
-                : ''
-            }
-          </div>
           <div class="work-social">
             <button class="like-btn ${post.liked ? 'is-active' : ''}" type="button" data-like-post ${likeAllowed ? '' : 'disabled'} title="${likeAllowed ? '点赞' : '通过 2 天打卡后可以点赞'}">
               ${icon('heart')}<span>${post.liked ? '已点赞' : '点赞'}</span><b data-like-count>${post.likeCount || 0}</b>
@@ -376,7 +381,6 @@ export async function renderWork(root, id) {
               ${icon('book')}<span>${post.favorited ? '已收藏' : '收藏'}</span><b data-favorite-count>${post.favoriteCount || 0}</b>
             </button>
             <span class="work-social__stat">${icon('send')} <span data-comment-total>${post.commentCount || 0}</span> 条评论</span>
-            <button class="link-btn" type="button" data-report-post>${icon('alert')} 举报</button>
           </div>
         </div>
       </article>
@@ -425,10 +429,34 @@ export async function renderWork(root, id) {
     openVisibilityModal(post, () => renderWork(root, post.id));
   });
 
+  const workFollowButton = root.querySelector('[data-work-follow]');
+  if (workFollowButton) {
+    workFollowButton.addEventListener('click', async () => {
+      if (workFollowButton.disabled) return;
+      const wasFollowing = workFollowButton.getAttribute('aria-pressed') === 'true';
+      workFollowButton.disabled = true;
+      workFollowButton.textContent = '处理中…';
+      try {
+        const result = await api(`/api/users/${encodeURIComponent(post.author.id)}/follow`, { method: 'POST' });
+        const following = Boolean(result.following);
+        workFollowButton.textContent = following ? '已关注' : '关注';
+        workFollowButton.setAttribute('aria-pressed', following ? 'true' : 'false');
+        workFollowButton.classList.toggle('btn--ghost', following);
+        workFollowButton.classList.toggle('btn--cinnabar', !following);
+        toast(following ? '已关注。' : '已取消关注。', 'success');
+      } catch (error) {
+        workFollowButton.textContent = wasFollowing ? '已关注' : '关注';
+        toast(error.message, 'error');
+      } finally {
+        workFollowButton.disabled = false;
+      }
+    });
+  }
+
   root.querySelector('[data-review-info]')?.addEventListener('click', () => {
     openModal({
       title: '作品信息',
-      subtitle: '审核状态、审核记录与作品编号。',
+      subtitle: '作品数据、审核状态与作品编号。',
       body: reviewInfoHtml,
       onMount(modal, close) {
         modal.querySelector('[data-admin-delete-post]')?.addEventListener('click', async () => {
@@ -448,17 +476,16 @@ export async function renderWork(root, id) {
             toast(error.message, 'error');
           }
         });
+        modal.querySelector('[data-report-work]')?.addEventListener('click', () => {
+          if (!me) {
+            close();
+            navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
+            return;
+          }
+          close();
+          openReportModal({ type: 'post', id: post.id, title: post.title });
+        });
       },
-    });
-  });
-
-  root.querySelectorAll('[data-report-post]').forEach((button) => {
-    button.addEventListener('click', () => {
-      if (!me) {
-        navigate(`/login?next=${encodeURIComponent(`/work/${post.id}`)}`);
-        return;
-      }
-      openReportModal({ type: 'post', id: post.id, title: post.title });
     });
   });
 

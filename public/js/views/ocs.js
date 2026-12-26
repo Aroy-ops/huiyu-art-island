@@ -34,7 +34,7 @@ function ocCard(oc, manage = false) {
         manage
           ? `<div class="oc-card__manage">
               <a class="icon-btn" href="#/ocs/${escapeHtml(oc.id)}/edit" aria-label="修改人物" title="修改">${icon('edit')}</a>
-              <button class="icon-btn" type="button" data-oc-delete="${escapeHtml(oc.id)}" aria-label="删除人物" title="删除">${icon('trash')}</button>
+              <button class="icon-btn delete-fx" type="button" data-oc-delete="${escapeHtml(oc.id)}" aria-label="删除人物" title="删除">${icon('trash')}</button>
             </div>`
           : ''
       }

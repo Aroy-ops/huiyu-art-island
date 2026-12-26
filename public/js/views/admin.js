@@ -17,6 +17,7 @@ import {
   promptDialog,
   confirmDialog,
   openModal,
+  openAnnouncementDialog,
   setBusy,
   fileToDataUrl,
 } from '../ui.js';
@@ -624,11 +625,10 @@ function bindAnnouncement(root, data) {
   root.querySelector('[data-preview-announcement]')?.addEventListener('click', () => {
     const active = data && data.active;
     if (!active) return;
-    openModal({
+    openAnnouncementDialog({
       title: active.title,
       subtitle: '公告预览',
-      wide: true,
-      body: `<div class="announcement-content">${escapeHtml(active.content).replace(/\n/g, '<br>')}</div>`,
+      content: active.content,
     });
   });
   root.querySelector('[data-cancel-announcement]')?.addEventListener('click', async (event) => {

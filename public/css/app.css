@@ -18905,3 +18905,789 @@ body[data-route="banned"] #app {
     bottom: auto;
   }
 }
+
+/* 主按钮悬停：保留现有黑 / 米白配色，实心按钮过渡为同色描边 */
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(.btn--ghost):not(.btn--quiet):not(.btn--danger) {
+    transition:
+      background-color 0.28s var(--ease),
+      color 0.28s var(--ease),
+      border-color 0.28s var(--ease),
+      transform 0.12s ease,
+      box-shadow 0.15s ease,
+      opacity 0.15s ease;
+  }
+
+  .btn:not(.btn--ghost):not(.btn--quiet):not(.btn--danger):hover {
+    background: transparent !important;
+    color: #f1e9da !important;
+    border-color: #d8cdbb !important;
+  }
+}
+
+/* 公告弹窗：参考 Uiverse Thin Crab 36 的粗描边、硬阴影、扫光按钮，改用初屿的黑 / 米白配色 */
+.announcement-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 560;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 4, 7, 0.8);
+  animation: announcement-backdrop-in 0.18s ease both;
+}
+
+.announcement-card {
+  width: min(540px, 100%);
+  max-height: min(86dvh, 760px);
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  background: #09090b;
+  color: #f1e9da;
+  border: 3px solid #d8cdbb;
+  border-radius: 0;
+  box-shadow: 8px 8px 0 rgba(216, 205, 187, 0.42);
+  animation: announcement-card-in 0.24s var(--ease) both;
+}
+
+.announcement-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #d8cdbb;
+}
+
+.announcement-card__icon {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  color: #050506;
+  background: #d8cdbb;
+  border: 2px solid #d8cdbb;
+  box-shadow: 3px 3px 0 rgba(216, 205, 187, 0.35);
+}
+
+.announcement-card__icon .icon {
+  width: 23px;
+  height: 23px;
+}
+
+.announcement-card__heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.announcement-card__eyebrow {
+  display: block;
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  line-height: 1.6;
+  letter-spacing: 0.05em;
+  color: #c4bbad;
+}
+
+.announcement-card h2 {
+  margin: 2px 0 0;
+  font-family: var(--font-pixel);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: #f1e9da;
+  overflow-wrap: anywhere;
+}
+
+.announcement-card__close {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #d8cdbb;
+  background: transparent;
+  border: 2px solid #d8cdbb;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.announcement-card__close .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.announcement-card__close:hover {
+  color: #050506;
+  background: #d8cdbb;
+  border-color: #d8cdbb;
+}
+
+.announcement-card__meta {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #9a9083;
+}
+
+.announcement-card__message {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 14px;
+  padding: 0 0 16px;
+  overflow-y: auto;
+  color: #e8dfcf;
+  border-bottom: 2px solid rgba(216, 205, 187, 0.35);
+  font-size: 13.5px;
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(216, 205, 187, 0.35) transparent;
+}
+
+.announcement-card__actions {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.announcement-card__button {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 16px;
+  color: #050506;
+  background: #d8cdbb;
+  border: 2px solid #d8cdbb;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 rgba(216, 205, 187, 0.32);
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.announcement-card__button .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.announcement-card__button::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -110%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 0.55s var(--ease);
+  pointer-events: none;
+}
+
+.announcement-card__button:hover::before {
+  left: 110%;
+}
+
+.announcement-card__button:hover {
+  color: #f1e9da;
+  background: #050506;
+  border-color: #d8cdbb;
+  box-shadow: 6px 6px 0 rgba(216, 205, 187, 0.38);
+  transform: translate(-2px, -2px);
+}
+
+.announcement-card__button:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+.announcement-card__button:focus-visible,
+.announcement-card__close:focus-visible {
+  outline: 2px solid #fff8e9;
+  outline-offset: 3px;
+}
+
+.announcement-card__button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@keyframes announcement-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes announcement-card-in {
+  from { opacity: 0; transform: translate(8px, 10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 480px) {
+  .announcement-overlay {
+    padding: 14px;
+  }
+
+  .announcement-card {
+    padding: 18px;
+    border-width: 2px;
+    box-shadow: 5px 5px 0 rgba(216, 205, 187, 0.42);
+  }
+
+  .announcement-card__icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .announcement-card h2 {
+    font-size: 15px;
+  }
+
+  .announcement-card__message {
+    font-size: 13px;
+    line-height: 1.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-overlay,
+  .announcement-card,
+  .announcement-card__button,
+  .announcement-card__close {
+    animation: none;
+    transition: none;
+  }
+
+  .announcement-card__button::before {
+    display: none;
+  }
+}
+
+/* 删除 / 撤回按钮：参考 Uiverse Smart Emu 83，悬停时圆形按钮展开为红色胶囊并显示文字 */
+.delete-fx {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  transition:
+    width 0.3s var(--ease),
+    border-radius 0.3s var(--ease),
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.delete-fx .icon {
+  transition:
+    width 0.3s var(--ease),
+    height 0.3s var(--ease),
+    transform 0.3s var(--ease),
+    opacity 0.3s ease;
+}
+
+.delete-fx::before {
+  content: "删除";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -20%);
+  color: #fff8e9;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.3s var(--ease),
+    opacity 0.2s ease;
+}
+
+.moment-actions .delete-fx::before {
+  content: "撤回";
+}
+
+.moment-actions .delete-fx {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .delete-fx:hover {
+    width: 76px;
+    border-radius: 999px;
+    background-color: #df4938;
+    border-color: #df4938;
+    color: #fff8e9;
+  }
+
+  .delete-fx:hover .icon {
+    width: 18px;
+    height: 18px;
+    opacity: 0.35;
+    transform: translateY(78%);
+  }
+
+  .delete-fx:hover::before {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delete-fx,
+  .delete-fx .icon,
+  .delete-fx::before {
+    transition: none;
+  }
+}
+
+/* 删除确认弹窗：参考 Uiverse Nasty Firefox 13，保持黑色 / 米白配色 */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 570;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 4, 7, 0.78);
+  animation: confirm-backdrop-in 0.18s ease both;
+}
+
+.confirm-card {
+  position: relative;
+  width: min(340px, 100%);
+  padding: 30px 24px 22px;
+  background: #09090b;
+  color: #f1e9da;
+  border: 1px solid rgba(216, 205, 187, 0.55);
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  text-align: center;
+  animation: confirm-card-in 0.22s var(--ease) both;
+}
+
+.confirm-card__dismiss {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #d8cdbb;
+  background: transparent;
+  border: 1.5px solid rgba(216, 205, 187, 0.4);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.confirm-card__dismiss .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.confirm-card__dismiss:hover {
+  color: #050506;
+  background: #d8cdbb;
+  border-color: #d8cdbb;
+}
+
+.confirm-card__icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  display: grid;
+  place-items: center;
+  color: #050506;
+  background: #d8cdbb;
+  border-radius: 50%;
+  animation: confirm-icon-pulse 1.1s ease-in-out infinite alternate;
+}
+
+.confirm-card__icon .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.confirm-card__title {
+  margin: 0;
+  color: #f1e9da;
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.confirm-card__message {
+  margin: 8px 0 0;
+  color: #c4bbad;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.confirm-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.confirm-card__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 7px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.confirm-card__button--primary {
+  color: #050506;
+  background: #d8cdbb;
+  border: 1.5px solid #d8cdbb;
+}
+
+.confirm-card__button--primary:hover {
+  background: #fff8e9;
+  border-color: #fff8e9;
+}
+
+.confirm-card__button--secondary {
+  color: #f1e9da;
+  background: transparent;
+  border: 1.5px solid rgba(216, 205, 187, 0.45);
+}
+
+.confirm-card__button--secondary:hover {
+  background: rgba(216, 205, 187, 0.12);
+  border-color: #d8cdbb;
+}
+
+.confirm-card__button:active {
+  transform: scale(0.985);
+}
+
+.confirm-card__button:focus-visible,
+.confirm-card__dismiss:focus-visible {
+  outline: 2px solid #fff8e9;
+  outline-offset: 3px;
+}
+
+@keyframes confirm-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes confirm-card-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes confirm-icon-pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.09); }
+}
+
+@media (max-width: 480px) {
+  .confirm-overlay {
+    padding: 14px;
+  }
+
+  .confirm-card {
+    padding: 28px 20px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-overlay,
+  .confirm-card,
+  .confirm-card__icon {
+    animation: none;
+  }
+
+  .confirm-card__button,
+  .confirm-card__dismiss {
+    transition: none;
+  }
+}
+
+/* 个人主页头像收进卡片边框；作品页作者头像与名称移到顶部右侧栏 */
+.profile-hero {
+  padding: 20px 20px 22px;
+  gap: 18px;
+  overflow: hidden;
+}
+
+.profile-hero .avatar--lg,
+.profile-avatar .avatar--lg {
+  width: 66px;
+  height: 66px;
+  font-size: 25px;
+}
+
+.profile-joined {
+  right: 18px;
+  top: 18px;
+}
+
+.work-topbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "back stats author";
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.work-topbar__back {
+  grid-area: back;
+  margin-bottom: 0;
+  padding: 6px 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.work-topbar__middle {
+  grid-area: stats;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.work-topbar__author-zone {
+  grid-area: author;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.work-topbar__author {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.work-topbar__author .avatar {
+  flex: none;
+}
+
+.work-topbar__author-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.work-topbar__author:hover .work-topbar__author-name {
+  color: var(--ochre);
+}
+
+.work-topbar__author-zone .work-topbar__actions {
+  flex: none;
+}
+
+.work-follow-btn {
+  min-height: 30px;
+  padding: 4px 11px;
+  font-size: 11.5px;
+}
+
+.work-author.work-author--compact {
+  gap: 12px;
+  padding: 12px 0;
+  align-items: center;
+}
+
+.work-author.work-author--compact .work-author__bio {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.work-author.work-author--compact .work-author-actions {
+  flex: none;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .profile-hero,
+  body.mobile-immersive .profile-hero {
+    padding: 14px;
+    gap: 12px;
+    flex-wrap: nowrap;
+  }
+
+  .profile-hero .avatar--lg,
+  .profile-avatar .avatar--lg {
+    width: 52px;
+    height: 52px;
+    font-size: 20px;
+  }
+
+  .profile-hero__name {
+    font-size: 20px;
+  }
+
+  .work-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .work-topbar__back {
+    margin-right: auto;
+  }
+
+  .work-topbar__middle {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .work-topbar__author-zone {
+    order: 2;
+    flex: 0 1 auto;
+    gap: 6px;
+  }
+
+  .work-topbar__author {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .work-topbar__author-name {
+    max-width: 78px;
+  }
+
+  .work-topbar__author .avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+  }
+
+  .work-follow-btn {
+    min-height: 28px;
+    padding: 4px 9px;
+    font-size: 10.5px;
+  }
+
+  .work-topbar__actions {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  .work-topbar__actions .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .work-author.work-author--compact {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+}
+
+/* 作品信息弹窗：收纳作品数据与举报入口 */
+.work-info-stats {
+  margin: 4px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(241, 233, 218, 0.14);
+  background: rgba(241, 233, 218, 0.035);
+}
+
+.work-info-stats__title {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink-faint);
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+}
+
+.work-info-stats .work-owner-stats {
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.work-info-stats .work-owner-stat small {
+  display: inline;
+}
+
+.work-info-report {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+}
+
+.work-info-report .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 900px) {
+  .work-info-stats .work-owner-stats {
+    gap: 10px;
+  }
+
+  .work-info-stats {
+    padding: 10px 12px;
+  }
+}
